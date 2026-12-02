@@ -10,6 +10,7 @@ import { drawJungle } from './jungleView.js';
 import { LAND, PARKOUR_VINE, QUICKSAND, WORLD } from './stage02Layout.js';
 import { drawJungleTerrain, drawQuicksand } from './stage02View.js';
 import { HINT_REACH, Vine } from './objects/vine.js';
+import { Plank } from './objects/plank.js';
 import { PortalOpening } from '../stage01/portalOpening.js';
 
 const { width: WIDTH, height: HEIGHT, trailY: GROUND } = WORLD;
@@ -89,6 +90,7 @@ export class Stage2 {
     this.motion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
     this.solids = Object.values(LAND);
     this.vine = new Vine(PARKOUR_VINE);
+    this.plank = new Plank();
     this.vineHints = new WeakSet();
     this.players = characters.map((character, index) => spawnPlayer(index, character));
     this.respawns = this.players.map(() => null);
@@ -105,7 +107,12 @@ export class Stage2 {
   }
 
   tryGrab(player, offset) {
-    if (this.sinking[player.id] || !this.vine.grab(player, this.solids, offset)) return false;
+    if (
+      this.plank.carrier === player.id ||
+      this.sinking[player.id] ||
+      !this.vine.grab(player, this.solids, offset)
+    )
+      return false;
     const request = this.vineInput[player.id];
     request.grabUntil = 0;
     request.manualDrop = null;
@@ -114,6 +121,9 @@ export class Stage2 {
 
   respawn(player) {
     const { id, character } = player;
+    if (this.plank.carrier === id) this.plank.recover();
+    this.plank.crossed.delete(id);
+    this.plank.approached.delete(id);
     const health = this.health[id];
     health.value = Math.max(0, health.value - 1);
     if (health.value === 0) {
@@ -138,6 +148,8 @@ export class Stage2 {
   update(dt, inputs) {
     if (this.opening?.active) return;
     this.time += dt;
+    this.plank.update(dt, this);
+    this.solids = [...Object.values(LAND), ...this.plank.solids];
     const pendingGrabs = [];
     for (const [index, player] of this.players.entries()) {
       const request = this.vineInput[index];
@@ -157,11 +169,21 @@ export class Stage2 {
         if (player.y >= QUICKSAND.y + 16 && this.respawn(player)) return;
         continue;
       }
-      const { move, jump, crouch, interact } = inputs[index];
+      const { move, jump, crouch } = inputs[index];
+      let { interact } = inputs[index];
+      if (interact && this.plank.interact(player)) {
+        interact = false;
+        request.grabUntil = 0;
+      }
       const { hanging } = player;
       let jumping = jump;
       if (hanging) {
-        if (hanging.active && hanging === this.vine && index !== PARKOUR_VINE.swingPlayerId) {
+        if (
+          hanging.active &&
+          hanging === this.vine &&
+          index !== PARKOUR_VINE.swingPlayerId &&
+          (!jump || interact || request.slipAt)
+        ) {
           if (!interact) {
             if (!request.slipAt) {
               if (player.x + player.w / 2 > QUICKSAND_MIDPOINT && hanging.angularVelocity > 0)
@@ -195,6 +217,7 @@ export class Stage2 {
       const movement = request.failedSwing
         ? { move: 0, jump: false, crouch: false }
         : { move, jump: jumping, crouch: hanging && jumping ? false : crouch };
+      this.plank.stepOnto(player, move, dt);
       player.update(movement, request.failedSwing ? dt * FAILED_FALL_RATE : dt, this.solids, WIDTH);
       if (player.grounded) {
         request.failedSwing = false;
@@ -231,6 +254,8 @@ export class Stage2 {
       const request = this.vineInput[player.id];
       if (request.grabUntil > this.time) this.tryGrab(player, offset);
     }
+    // Follow the final player positions and detect arrival in this same simulation step.
+    this.plank.update(0, this);
   }
 
   getVineHints(bindings) {
@@ -240,6 +265,7 @@ export class Stage2 {
       const reach = HINT_REACH + (this.vineHints.has(player) ? 10 : 0);
       if (
         !binding ||
+        this.plank.carrier === player.id ||
         this.respawns[player.id] ||
         this.sinking[player.id] ||
         this.vineInput[player.id].failedSwing ||
@@ -256,6 +282,12 @@ export class Stage2 {
   }
 
   getHintMessage() {
+    if (this.plank.state === 'carried')
+      return 'Breng de plank naar de linkerrand van het stenen platform bij het drijfzand. Druk op je interactietoets om de brug neer te leggen.';
+    if (this.plank.state === 'placed')
+      return 'De brug ligt klaar! Spring vanaf de boomstam op de plank en steek samen over.';
+    if (this.players.some((player) => this.plank.canPickUp(player)))
+      return 'Pak de houten plank met je interactietoets en help je partner over het drijfzand.';
     if (
       this.vine.occupant ||
       this.players.some((player) => this.vine.distanceToGrip(player) <= HINT_REACH)
@@ -275,6 +307,7 @@ export class Stage2 {
     const wobble = Math.sin(slip * Math.PI) * Math.sin(slip * Math.PI * 8);
     drawQuicksand(ctx, sceneryTime, this.sinking, this.time);
     drawJungleTerrain(ctx, sceneryTime, this.vine, wobble * 10);
+    this.plank.draw(ctx, sceneryTime);
     this.players.forEach((player, index) => {
       const respawn = this.respawns[index];
       ctx.save();
@@ -294,7 +327,15 @@ export class Stage2 {
       ctx.restore();
       respawn?.draw(ctx, [player]);
     });
-    drawControlHints(ctx, this, this.getVineHints(bindings), undefined, 72);
+    const plankHints = this.players.flatMap((player) =>
+      bindings[player.id] &&
+      !this.respawns[player.id] &&
+      !this.sinking[player.id] &&
+      (this.plank.carrier === player.id || this.plank.canPickUp(player))
+        ? [{ player, object: player, binding: bindings[player.id] }]
+        : [],
+    );
+    drawControlHints(ctx, this, [...this.getVineHints(bindings), ...plankHints], undefined, 72);
     const fallingPlayer = this.players.find(
       ({ id }) =>
         (this.vineInput[id].failedSwing || this.vineInput[id].manualDrop?.quicksandAhead) &&
@@ -318,6 +359,17 @@ export class Stage2 {
         this.players[index],
         SLIP_MESSAGE,
         Math.min(1, (until - this.time) * 5),
+        WORLD,
+        { pointer: true },
+      );
+    }
+    if (this.plank.speech?.until > this.time && !this.respawns[this.plank.speech.index]) {
+      const { index, until } = this.plank.speech;
+      drawSpeechBubble(
+        ctx,
+        this.players[index],
+        'Dankjewel!',
+        Math.min(1, (until - this.time) * 8),
         WORLD,
         { pointer: true },
       );

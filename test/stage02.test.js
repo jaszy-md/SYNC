@@ -146,26 +146,28 @@ test('a running jump from the very edge falls short and sinks before a local res
   }
 });
 
-test('Player 2 reaches the far shore from the log using only jump, grab and swing inputs', () => {
-  const stage = new Stage2(CHARACTERS.slice(2, 4).reverse());
-  const { vine } = stage;
-  const player = grabFromLog(stage, 1);
-  for (let i = 0; i < 140 && !(vine.angle > 0.25 && vine.angularVelocity > 0.35); i++) {
-    stepPlayer(stage, 1, { move: 1 });
-    assert.equal(player.y + 12, vine.grip.y);
+test('either player reaches the far shore from the log using a timed jump, grab and swing', () => {
+  for (const id of [0, 1]) {
+    const stage = new Stage2(CHARACTERS.slice(2, 4).reverse());
+    const { vine } = stage;
+    const player = grabFromLog(stage, id);
+    for (let i = 0; i < 140 && !(vine.angle > 0.25 && vine.angularVelocity > 0.35); i++) {
+      stepPlayer(stage, id, { move: 1 });
+      assert.equal(player.y + 12, vine.grip.y);
+    }
+    assert.ok(vine.angle > 0.25 && vine.angularVelocity > 0.35);
+    stepPlayer(stage, id, { move: 1, jump: true });
+    assert.equal(player.hanging, null);
+    assert.ok(player.swingMomentum > 0 && player.vy < 0);
+    assert.ok(player.vx > 0 && player.vx <= MAX_LAUNCH_X);
+    for (let i = 0; i < 140 && !player.grounded; i++) stepPlayer(stage, id, { move: 1 });
+    assertOn(player, LAND.lower);
+    advance(stage, id, 646);
+    advance(stage, id, 710, true);
+    assertOn(player, LAND.nearBank);
+    advance(stage, id, 760, true);
+    assertOn(player, LAND.perch);
   }
-  assert.ok(vine.angle > 0.25 && vine.angularVelocity > 0.35);
-  stepPlayer(stage, 1, { move: 1, jump: true });
-  assert.equal(player.hanging, null);
-  assert.ok(player.swingMomentum > 0 && player.vy < 0);
-  assert.ok(player.vx > 0 && player.vx <= MAX_LAUNCH_X);
-  for (let i = 0; i < 140 && !player.grounded; i++) stepPlayer(stage, 1, { move: 1 });
-  assertOn(player, LAND.lower);
-  advance(stage, 1, 646);
-  advance(stage, 1, 710, true);
-  assertOn(player, LAND.nearBank);
-  advance(stage, 1, 760, true);
-  assertOn(player, LAND.perch);
 });
 
 test('Player 1 slips past the midpoint and keeps the recovery reply for after respawn', () => {

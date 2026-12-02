@@ -11,6 +11,9 @@ import { LAND, PARKOUR_VINE, QUICKSAND, WORLD } from './stage02Layout.js';
 import { drawJungleTerrain, drawQuicksand } from './stage02View.js';
 import { HINT_REACH, Vine } from './objects/vine.js';
 import { Plank } from './objects/plank.js';
+import { BridgeCrafting } from './crafting/bridgeCrafting.js';
+import { drawCrafting } from './crafting/craftingView.js';
+import { playWoodImpact } from './crafting/craftingAudio.js';
 import { PortalOpening } from '../stage01/portalOpening.js';
 
 const { width: WIDTH, height: HEIGHT, trailY: GROUND } = WORLD;
@@ -91,6 +94,7 @@ export class Stage2 {
     this.solids = Object.values(LAND);
     this.vine = new Vine(PARKOUR_VINE);
     this.plank = new Plank();
+    this.crafting = new BridgeCrafting(playWoodImpact);
     this.vineHints = new WeakSet();
     this.players = characters.map((character, index) => spawnPlayer(index, character));
     this.respawns = this.players.map(() => null);
@@ -121,6 +125,7 @@ export class Stage2 {
 
   respawn(player) {
     const { id, character } = player;
+    if (this.crafting.owner === id) this.crafting.close();
     if (this.plank.carrier === id) this.plank.recover();
     this.plank.crossed.delete(id);
     this.plank.approached.delete(id);
@@ -148,6 +153,7 @@ export class Stage2 {
   update(dt, inputs) {
     if (this.opening?.active) return;
     this.time += dt;
+    this.crafting.update(dt, this);
     this.plank.update(dt, this);
     this.solids = [...Object.values(LAND), ...this.plank.solids];
     const pendingGrabs = [];
@@ -169,11 +175,23 @@ export class Stage2 {
         if (player.y >= QUICKSAND.y + 16 && this.respawn(player)) return;
         continue;
       }
+      if (this.crafting.busy && this.crafting.owner === index) {
+        player.vx = player.vy = 0;
+        request.grabUntil = 0;
+        continue;
+      }
       const { move, jump, crouch } = inputs[index];
       let { interact } = inputs[index];
-      if (interact && this.plank.interact(player)) {
+      if (interact && this.plank.canDiscover(player) && this.crafting.open(player)) {
+        player.facing = 1;
+        player.vx = player.vy = 0;
+        request.grabUntil = 0;
+        continue;
+      }
+      if (interact && this.plank.interact(player, this.players)) {
         interact = false;
         request.grabUntil = 0;
+        this.solids = [...Object.values(LAND), ...this.plank.solids];
       }
       const { hanging } = player;
       let jumping = jump;
@@ -266,6 +284,7 @@ export class Stage2 {
       if (
         !binding ||
         this.plank.carrier === player.id ||
+        (this.crafting.busy && this.crafting.owner === player.id) ||
         this.respawns[player.id] ||
         this.sinking[player.id] ||
         this.vineInput[player.id].failedSwing ||
@@ -282,6 +301,8 @@ export class Stage2 {
   }
 
   getHintMessage() {
+    if (this.players.some((player) => this.plank.canDiscover(player)))
+      return 'Tegen de stenen verhoging liggen twee planken. Gebruik je interactietoets om er een brug van te bouwen.';
     if (this.plank.state === 'carried')
       return 'Breng de plank naar de linkerrand van het stenen platform bij het drijfzand. Druk op je interactietoets om de brug neer te leggen.';
     if (this.plank.state === 'placed')
@@ -331,7 +352,10 @@ export class Stage2 {
       bindings[player.id] &&
       !this.respawns[player.id] &&
       !this.sinking[player.id] &&
-      (this.plank.carrier === player.id || this.plank.canPickUp(player))
+      !(this.crafting.busy && this.crafting.owner === player.id) &&
+      (this.plank.carrier === player.id ||
+        this.plank.canPickUp(player, this.players) ||
+        (!this.crafting.busy && this.plank.canDiscover(player)))
         ? [{ player, object: player, binding: bindings[player.id] }]
         : [],
     );
@@ -374,11 +398,21 @@ export class Stage2 {
         { pointer: true },
       );
     }
+    if (this.crafting.state === 'intro' && this.crafting.owner !== null)
+      drawSpeechBubble(
+        ctx,
+        this.players[this.crafting.owner],
+        'Hey! Ik kan hier een brug van maken!',
+        1,
+        WORLD,
+        { pointer: true },
+      );
     drawHealth(ctx, this);
     this.opening?.draw(ctx, this.players);
     if (debug) {
       ctx.strokeStyle = '#ff7493';
       [...this.solids, ...this.players].forEach(({ x, y, w, h }) => ctx.strokeRect(x, y, w, h));
     }
+    drawCrafting(ctx, this.crafting, WORLD, this.motion?.matches);
   }
 }

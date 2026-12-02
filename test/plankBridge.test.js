@@ -4,6 +4,7 @@ import { Stage2 } from '../src/stages/stage02/stage02.js';
 import { LAND, QUICKSAND } from '../src/stages/stage02/stage02Layout.js';
 import { CHARACTERS } from '../src/entities/player/characters.js';
 import { idle } from '../test-support/stage.js';
+import { craftBridge } from '../test-support/crafting.js';
 
 const DT = 1 / 120;
 const create = () => new Stage2(CHARACTERS.slice(0, 2));
@@ -19,8 +20,12 @@ function stand(player, x, surface) {
 }
 function deploy(stage, id, x = 610) {
   const helper = stage.players[id];
+  if (stage.plank.state === 'materials') craftBridge(stage, id);
+  else {
+    stand(helper, 710, LAND.nearBank);
+    step(stage, id, { interact: true });
+  }
   stand(helper, 710, LAND.nearBank);
-  step(stage, id, { interact: true });
   assert.equal(stage.plank.carrier, id);
   // Walk down to the broad placement zone through the normal player physics.
   for (let i = 0; i < 100 && helper.x > x; i++) step(stage, id, { move: -1 });
@@ -71,7 +76,9 @@ for (const helperId of [0, 1]) {
 test('pickup is exclusive, uses a fresh interaction, follows walking, and permits dropping and re-pickup', () => {
   const stage = create();
   const [a, b] = stage.players;
+  craftBridge(stage, 0);
   stand(a, 710, LAND.nearBank);
+  step(stage, 0, { interact: true });
   stand(b, 710, LAND.nearBank);
   stage.update(DT, [
     { ...idle(), interact: true },
@@ -100,7 +107,7 @@ test('multiple edge positions deploy identically and restarting resets every puz
     old.speech = { index: 1, until: stage.time + 2 };
     stage.reset();
     assert.notEqual(stage.plank, old);
-    assert.equal(stage.plank.state, 'resting');
+    assert.equal(stage.plank.state, 'materials');
     assert.equal(stage.plank.carrier, null);
     assert.equal(stage.plank.speech, null);
     assert.equal(stage.plank.thanked, false);
@@ -111,8 +118,8 @@ test('multiple edge positions deploy identically and restarting resets every puz
 
 test('losing a carried plank recovers it and preserves quicksand damage and local respawn', () => {
   const stage = create();
+  craftBridge(stage, 0);
   stand(stage.players[0], 710, LAND.nearBank);
-  step(stage, 0, { interact: true });
   Object.assign(stage.players[0], { x: 470, y: QUICKSAND.y - stage.players[0].h, grounded: false });
   step(stage, 0);
   assert.ok(stage.sinking[0]);
@@ -135,8 +142,8 @@ test('a bridge does not protect a player who falls into the sand below its colli
 
 test('dropping in the air recovers the plank and a right-to-left excursion does not trigger thanks', () => {
   const stage = create();
+  craftBridge(stage, 0);
   stand(stage.players[0], 710, LAND.nearBank);
-  step(stage, 0, { interact: true });
   step(stage, 0, { jump: true });
   step(stage, 0, { interact: true });
   assert.equal(stage.plank.state, 'resting');

@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SYNC · Crafting visual QA</title>
+    <style>
+      body {
+        margin: 0;
+        background: #101e1c;
+        color: #ead9b5;
+        font: 14px monospace;
+      }
+      nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 12px;
+        align-items: center;
+      }
+      button {
+        padding: 8px 12px;
+        color: #ead9b5;
+        background: #3e4c34;
+        border: 1px solid #83966d;
+        cursor: pointer;
+      }
+      canvas {
+        display: block;
+        width: min(100%, 1200px);
+        height: auto;
+        margin: auto;
+        touch-action: none;
+      }
+      p {
+        max-width: 1160px;
+        margin: 10px auto;
+        padding: 0 15px;
+      }
+    </style>
+  </head>
+  <body>
+    <nav aria-label="Visuele testscènes">
+      <button data-scene="materials">Losse planken</button>
+      <button data-scene="intro">Ontdekken</button>
+      <button data-scene="planks">Planken</button>
+      <button data-scene="connectors">Verbindingen</button>
+      <button data-scene="nails">Spijkers</button>
+      <button data-scene="hammer">Hameren</button>
+      <button data-scene="complete">Voltooid</button>
+      <output id="status" aria-live="polite"></output>
+    </nav>
+    <canvas width="1200" height="660" aria-label="Interactieve craftingtest"></canvas>
+    <p>
+      Alleen voor ontwikkelcontrole. De scèneknoppen laden vaste testopstellingen; in de game
+      doorloop je alle stappen zelf. Slepen en hameren gebruiken dezelfde input en modellen als
+      Stage 2.
+    </p>
+    <script type="module">
+      import { Stage2, STAGE2_BACKGROUND } from '../src/stages/stage02/stage02.js';
+      import { CHARACTERS } from '../src/entities/player/characters.js';
+      import {
+        preloadImage,
+        preloadCharacterSprites,
+      } from '../src/entities/player/characterAssets.js';
+      import { bindCraftingInput } from '../src/ui/craftingInput.js';
+      import { CRAFT_STEPS } from '../src/stages/stage02/crafting/craftingConfig.js';
+      const canvas = document.querySelector('canvas'),
+        ctx = canvas.getContext('2d');
+      const status = document.querySelector('#status');
+      const characters = CHARACTERS.slice(0, 2);
+      await Promise.all([preloadImage(STAGE2_BACKGROUND), preloadCharacterSprites(characters)]);
+      let stage, scene;
+      function choose(value) {
+        scene = value;
+        stage = new Stage2(characters);
+        Object.assign(stage.players[0], { x: 620, y: 531 - stage.players[0].h, grounded: true });
+        Object.assign(stage.players[1], { x: 350, y: 561 - stage.players[1].h, grounded: true });
+        if (value === 'materials') return;
+        stage.crafting.open(stage.players[0]);
+        if (value === 'intro') return;
+        const index = CRAFT_STEPS.findIndex((step) => step.state === value);
+        for (const part of stage.crafting.parts) {
+          if (
+            value === 'complete' ||
+            CRAFT_STEPS.findIndex((step) => step.state === part.phase) < index
+          ) {
+            Object.assign(part, part.target, { angle: 0, placed: true });
+            if (value === 'complete' && part.kind === 'nail') part.hits = 3;
+          }
+        }
+        stage.crafting.state = value;
+        stage.crafting.visible = true;
+      }
+      document
+        .querySelectorAll('[data-scene]')
+        .forEach((button) => button.addEventListener('click', () => choose(button.dataset.scene)));
+      const binding = bindCraftingInput(
+        canvas,
+        () => stage,
+        () => true,
+        () => {},
+      );
+      if (import.meta.hot) import.meta.hot.dispose(() => binding.destroy());
+      choose('materials');
+      const idle = () => ({ move: 0, jump: false, crouch: false, interact: false });
+      let last = 0,
+        accumulator = 0;
+      function frame(time) {
+        accumulator += Math.min((time - last) / 1000, 0.05);
+        last = time;
+        while (accumulator >= 1 / 120) {
+          if (scene === 'complete') stage.crafting.age = 0;
+          stage.update(1 / 120, [idle(), idle()]);
+          accumulator -= 1 / 120;
+        }
+        ctx.imageSmoothingEnabled = false;
+        stage.draw(ctx, false, [{ label: 'E' }, { label: 'Enter' }]);
+        status.value = `${stage.crafting.state} · spijkers ${stage.crafting.nails.map((n) => n.hits).join('/')}`;
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    </script>
+  </body>
+</html>

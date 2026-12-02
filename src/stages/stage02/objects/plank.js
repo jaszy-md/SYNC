@@ -1,4 +1,7 @@
 import { LAND, QUICKSAND } from '../stage02Layout.js';
+import { drawCraftAsset } from '../crafting/craftingAssets.js';
+import { drawMaterials } from '../crafting/craftingView.js';
+import { MATERIALS } from '../crafting/craftingConfig.js';
 
 const THICKNESS = 10;
 const DURATION = 0.65;
@@ -12,7 +15,7 @@ const BRIDGE = {
 
 export class Plank {
   constructor() {
-    this.state = 'resting';
+    this.state = 'materials';
     this.carrier = null;
     this.pose = { x: LAND.nearBank.x - 40, y: LAND.nearBank.y - THICKNESS, angle: 0 };
     this.bridge = { ...BRIDGE };
@@ -28,14 +31,43 @@ export class Plank {
     return this.state === 'placed' ? [this.bridge, this.support] : [];
   }
 
-  canPickUp(player) {
+  canDiscover(player) {
     return (
-      this.state === 'resting' &&
+      this.state === 'materials' &&
       player.grounded &&
       !player.hanging &&
       player.x >= LAND.lower.x &&
-      Math.abs(player.x + player.w / 2 - (this.pose.x + BRIDGE.w / 2)) <= 78 &&
-      Math.abs(player.y + player.h - (this.pose.y + THICKNESS)) <= 12
+      player.x < LAND.nearBank.x &&
+      Math.abs(player.x + player.w / 2 - (MATERIALS.x + MATERIALS.w / 2)) <= 80 &&
+      Math.abs(player.y + player.h - LAND.lower.y) <= 2
+    );
+  }
+
+  finishCrafting(player) {
+    this.state = 'carried';
+    this.carrier = player.id;
+    this.pose = this.carriedPose(player);
+  }
+
+  canPickUp(player, players = []) {
+    const occupied =
+      this.state === 'placed' &&
+      players.some(
+        (other) =>
+          other.grounded &&
+          Math.abs(other.y + other.h - this.bridge.y) < 1 &&
+          other.x + other.w > this.bridge.x &&
+          other.x < this.bridge.x + this.bridge.w,
+      );
+    const center = player.x + player.w / 2;
+    return (
+      (this.state === 'resting' || this.state === 'placed') &&
+      !occupied &&
+      player.grounded &&
+      !player.hanging &&
+      Math.max(this.pose.x - center, center - (this.pose.x + BRIDGE.w), 0) <= 42 &&
+      Math.abs(player.y + player.h - (this.pose.y + THICKNESS)) <=
+        (this.state === 'placed' ? 42 : 12)
     );
   }
 
@@ -54,7 +86,7 @@ export class Plank {
     return { x: player.x + player.w / 2 - BRIDGE.w / 2, y: player.y + 16, angle: -0.12 };
   }
 
-  interact(player) {
+  interact(player, players = []) {
     if (this.carrier === player.id) {
       this.pose = this.carriedPose(player);
       this.carrier = null;
@@ -63,13 +95,15 @@ export class Plank {
         this.elapsed = 0;
         this.from = { ...this.pose };
         this.helper = player.id;
-      } else if (player.grounded && player.x >= LAND.lower.x && !player.hanging) {
+      } else if (player.grounded && !player.hanging) {
         this.state = 'resting';
         this.pose = { x: this.pose.x, y: player.y + player.h - THICKNESS, angle: 0 };
       } else this.recover();
       return true;
     }
-    if (!this.canPickUp(player)) return false;
+    if (!this.canPickUp(player, players)) return false;
+    this.crossed.clear();
+    this.approached.clear();
     this.state = 'carried';
     this.carrier = player.id;
     this.pose = this.carriedPose(player);
@@ -79,7 +113,7 @@ export class Plank {
   recover() {
     if (this.state !== 'carried') return;
     const fresh = new Plank();
-    this.state = fresh.state;
+    this.state = 'resting';
     this.pose = fresh.pose;
     this.carrier = null;
   }
@@ -159,35 +193,32 @@ export class Plank {
   }
 
   draw(ctx, time) {
+    if (this.state === 'materials') {
+      drawMaterials(ctx);
+      return;
+    }
     // The left bank is lower: a timber bearing supports the horizontal bridge.
     const { x, y, w, h } = this.support;
     ctx.fillStyle = '#493425';
     ctx.fillRect(x, y, w, h);
     ctx.fillStyle = '#a47a46';
     for (let row = 0; row < h; row += 10) ctx.fillRect(x + 2, y + row, w - 4, 3);
-    ctx.save();
-    ctx.translate(this.pose.x + BRIDGE.w / 2, this.pose.y + THICKNESS / 2);
-    ctx.rotate(this.pose.angle);
-    ctx.fillStyle = '#3e291d';
-    ctx.fillRect(-BRIDGE.w / 2 - 1, -6, BRIDGE.w + 2, 12);
-    ctx.fillStyle = '#986337';
-    ctx.fillRect(-BRIDGE.w / 2, -5, BRIDGE.w, 10);
-    ctx.fillStyle = '#d1a462';
-    ctx.fillRect(-BRIDGE.w / 2, -5, BRIDGE.w, 2);
-    ctx.fillStyle = '#694326';
-    for (let grain = 12; grain < BRIDGE.w - 8; grain += 27)
-      ctx.fillRect(-BRIDGE.w / 2 + grain, (grain % 3) - 1, 18, 2);
-    for (const end of [-1, 1]) {
-      ctx.fillStyle = '#d1b480';
-      ctx.fillRect(end * (BRIDGE.w / 2 - 14) - 2, -4, 4, 8);
-      ctx.fillStyle = '#443d30';
-      ctx.fillRect(end * (BRIDGE.w / 2 - 14) - 1, -1, 2, 2);
-    }
+    drawCraftAsset(
+      ctx,
+      'bridge',
+      this.pose.x + BRIDGE.w / 2,
+      this.pose.y + THICKNESS / 2,
+      BRIDGE.w,
+      THICKNESS,
+      this.pose.angle,
+    );
     if (this.state === 'resting') {
+      ctx.save();
+      ctx.translate(this.pose.x + BRIDGE.w / 2, this.pose.y + THICKNESS / 2);
       ctx.globalAlpha *= 0.65 + Math.sin(time * 3) * 0.15;
       ctx.strokeStyle = '#e6cc86';
       ctx.strokeRect(-BRIDGE.w / 2 - 2, -7, BRIDGE.w + 4, 14);
+      ctx.restore();
     }
-    ctx.restore();
   }
 }

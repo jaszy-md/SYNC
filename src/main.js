@@ -12,6 +12,7 @@ import { StageManager } from './core/stageManager.js';
 import { createUI } from './ui/ui.js';
 import { preloadTravelerSprites } from './ui/menuTravelers.js';
 import { gameplayAudio, homepageMusic } from './core/audio.js';
+import { bindCraftingInput } from './ui/craftingInput.js';
 
 gameplayAudio.initialize(window);
 homepageMusic.initialize(window);
@@ -34,11 +35,20 @@ let stage,
   accumulator = 0,
   lastTime = 0;
 const state = new GameState(() => {
+  if (state.current !== State.PLAYING) stage?.crafting?.cancelPointer();
   input.clear();
   ui.render();
   hud.sync(state.current);
 });
 const hud = createFacilityHud({ state, getStage: () => stage, returnToWorld });
+const craftingInput = bindCraftingInput(
+  canvas,
+  () => stage,
+  () => state.current === State.PLAYING && !stage?.opening?.active && !hud.controlsFocused,
+  // Keep the partner's held movement keys intact while the mouse is on the workbench.
+  () => input.pressed.delete('Escape'),
+);
+if (import.meta.hot) import.meta.hot.dispose(() => craftingInput.destroy());
 let starting = false;
 async function start(stageId) {
   gameplayAudio.unlock();

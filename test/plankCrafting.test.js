@@ -1,10 +1,11 @@
+import { hammerActionPoint } from '../src/stages/stage02/crafting/hammerInteraction.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Stage2 } from '../src/stages/stage02/stage02.js';
 import { CHARACTERS } from '../src/entities/player/characters.js';
 import { preloadImage } from '../src/entities/player/characterAssets.js';
 import { LAND, WORLD } from '../src/stages/stage02/stage02Layout.js';
-import { BridgeCrafting } from '../src/stages/stage02/crafting/bridgeCrafting.js';
+import { PlankCrafting } from '../src/stages/stage02/crafting/plankCrafting.js';
 import {
   HAMMER_HOME,
   MATERIAL_POSES,
@@ -16,7 +17,7 @@ import { CRAFT_ASSETS, drawCraftAsset } from '../src/stages/stage02/crafting/cra
 import { drawCrafting, drawMaterials } from '../src/stages/stage02/crafting/craftingView.js';
 import { craftingPoint, bindCraftingInput } from '../src/ui/craftingInput.js';
 import { idle } from '../test-support/stage.js';
-import { craftBridge, placeCraftPart, solveCraft } from '../test-support/crafting.js';
+import { placeCraftPart, solveCraft, settleHammer } from '../test-support/crafting.js';
 
 const create = () => new Stage2(CHARACTERS.slice(0, 2));
 const actions = () => [idle(), idle()];
@@ -72,10 +73,13 @@ test('dragging has offset, tolerance, locked placement and invalid drops give no
   const [a, b] = craft.parts;
   const home = { x: a.x, y: a.y };
   craft.pointerDown({ x: a.x + 10, y: a.y });
-  craft.pointerMove({ x: 75, y: 200 }, 1);
-  assert.equal(a.x, 65);
+  craft.pointerMove({ x: 200, y: 200 }, 1);
+  assert.equal(a.x, 190);
   craft.pointerUp();
+  assert.equal(craft.drag.part, a);
+  craft.pointerDown({ x: 200, y: 200 });
   assert.equal(a.placed, false);
+  craft.cancelPointer();
   assert.deepEqual({ x: a.x, y: a.y }, home);
   placeCraftPart(craft, a, { x: a.target.x + 30, y: a.target.y });
   assert.equal(a.placed, true);
@@ -106,6 +110,7 @@ test('connectors precede nails and nails can choose any unoccupied hole without 
   assert.notDeepEqual(b.target, a.target);
   placeCraftPart(craft, b, target);
   assert.equal(b.placed, false);
+  craft.cancelPointer();
   placeCraftPart(craft, b);
   placeCraftPart(craft, c);
   placeCraftPart(craft, d);
@@ -114,41 +119,41 @@ test('connectors precede nails and nails can choose any unoccupied hole without 
   assert.ok(craft.nails.every((n) => n.hits === 0));
 });
 
-test('stationary, clicking, slow motion, upward motion and stale pointer samples cannot drive nails', () => {
+test('moving a held hammer never drives nails; only an action starts a timed strike', () => {
   const { craft } = hammerPhase();
   const nail = craft.nails[0],
-    x = nail.target.x,
-    y = nailHead(nail);
-  for (let i = 0; i < 20; i++) {
-    craft.pointerDown({ x, y });
-    craft.pointerUp();
-  }
-  assert.equal(nail.hits, 0);
+    point = { x: nail.target.x, y: nailHead(nail) };
   craft.pointerDown({ x: HAMMER_HOME.x, y: HAMMER_HOME.y + 30 });
-  for (let i = 0; i < 30; i++) craft.pointerMove({ x, y }, 100 + i * 16);
-  craft.pointerMove({ x, y: y + 20 }, 800);
-  craft.pointerMove({ x, y: y - 45 }, 840);
-  craft.pointerMove({ x, y: y + 10 }, 1500);
-  craft.pointerMove({ x, y: y - 45 }, 1540);
-  for (let i = 0; i < 55; i++) craft.pointerMove({ x, y: y - 44 + i }, 1560 + i * 30);
+  settleHammer(craft);
+  for (let i = 0; i < 30; i++) craft.pointerMove({ x: point.x, y: point.y + i - 15 });
   assert.equal(nail.hits, 0);
-  assert.equal(craft.state, 'hammer');
+  craft.pointerDown(hammerActionPoint(craft.hammer));
+  assert.ok(craft.hammer.strike);
+  assert.equal(nail.hits, 0);
+  craft.update(0.1);
+  assert.equal(nail.hits, 0);
+  craft.update(0.08);
+  assert.equal(nail.hits, 1);
 });
 
-test('each nail requires three armed downward strokes, feedback appears and over-hammering cannot count', () => {
-  const { craft } = hammerPhase();
-  const nail = craft.nails[0];
+test('each nail needs three actions with impact feedback, no overlap and no over-hammering', () => {
+  const { craft } = hammerPhase(),
+    nail = craft.nails[0];
   craft.pointerDown({ x: HAMMER_HOME.x, y: HAMMER_HOME.y + 30 });
-  let time = 0;
+  settleHammer(craft);
   for (let i = 1; i <= 3; i++) {
-    const y = nailHead(nail);
-    craft.pointerMove({ x: nail.target.x, y: y - 45 }, (time += 40));
-    craft.pointerMove({ x: nail.target.x, y: y + 8 }, (time += 50));
+    const point = hammerActionPoint(craft.hammer);
+    craft.pointerDown(point);
+    const strike = craft.hammer.strike;
+    craft.pointerDown(point);
+    assert.equal(craft.hammer.strike, strike);
+    craft.update(0.18);
     assert.equal(nail.hits, i);
-    assert.ok(nail.feedback > 0 && craft.particles.length >= 7);
+    assert.ok(nail.impact > 0 && craft.particles.length >= 7);
+    settleHammer(craft);
   }
-  craft.pointerMove({ x: nail.target.x, y: nail.target.y - 60 }, (time += 30));
-  craft.pointerMove({ x: nail.target.x, y: nail.target.y + 20 }, (time += 50));
+  craft.pointerDown({ x: nail.target.x, y: nailHead(nail) });
+  craft.update(0.35);
   assert.equal(nail.hits, 3);
   assert.ok(craft.nails.slice(1).every((n) => n.hits === 0));
   assert.equal(craft.state, 'hammer');
@@ -176,8 +181,9 @@ test('local respawn keeps crafting progress, including individual nail depths, a
   const { stage, craft } = hammerPhase();
   const nail = craft.nails[0];
   craft.pointerDown({ x: HAMMER_HOME.x, y: HAMMER_HOME.y + 30 });
-  craft.pointerMove({ x: nail.target.x, y: nailHead(nail) - 40 }, 100);
-  craft.pointerMove({ x: nail.target.x, y: nailHead(nail) + 10 }, 150);
+  settleHammer(craft);
+  craft.pointerDown(hammerActionPoint(craft.hammer));
+  craft.update(0.18);
   stage.respawn(stage.players[0]);
   assert.equal(craft.visible, false);
   assert.equal(nail.hits, 1);
@@ -192,7 +198,7 @@ test('local respawn keeps crafting progress, including individual nail depths, a
   assert.equal(stage.plank.state, 'materials');
 });
 
-test('completion shows success before transferring the bridge and cannot be triggered early', () => {
+test('completion shows success before transferring the crossing planks and cannot be triggered early', () => {
   const stage = create(),
     craft = begin(stage);
   for (let i = 0; i < 360; i++) stage.update(1 / 120, actions());
@@ -206,43 +212,8 @@ test('completion shows success before transferring the bridge and cannot be trig
   assert.equal(craft.state, 'delivered');
   assert.equal(craft.visible, false);
   assert.equal(stage.plank.carrier, 0);
-  assert.equal(stage.plank.state, 'carried');
+  assert.equal(stage.plank.state, 'auto-carry');
   assert.equal(craft.open(stage.players[1]), false);
-});
-
-test('placed bridge cannot be lifted with a player on it but can be retrieved when clear', () => {
-  const stage = create();
-  craftBridge(stage, 0);
-  const helper = stage.players[0],
-    partner = stage.players[1];
-  const input = actions();
-  input[0].interact = true;
-  stage.update(1 / 120, input);
-  for (let i = 0; i < 90; i++) stage.update(1 / 120, actions());
-  assert.equal(stage.plank.state, 'placed');
-  Object.assign(partner, { x: 490, y: stage.plank.bridge.y - partner.h, grounded: true });
-  Object.assign(helper, { x: 622, y: LAND.lower.y - helper.h, grounded: true });
-  assert.equal(stage.plank.canPickUp(helper, stage.players), false);
-  stage.update(1 / 120, input);
-  assert.equal(stage.plank.state, 'placed');
-  Object.assign(partner, { x: 200, y: LAND.entrance.y - partner.h });
-  stage.update(1 / 120, input);
-  assert.equal(stage.plank.carrier, 0);
-  assert.equal(stage.solids.length, Object.keys(LAND).length);
-});
-
-test('built bridge can be dropped on multiple ordinary platforms and retains crafting completion', () => {
-  const stage = create();
-  craftBridge(stage, 0);
-  const player = stage.players[0];
-  for (const surface of [LAND.nearBank, LAND.entrance, LAND.low, LAND.perch, LAND.farBank]) {
-    Object.assign(player, { x: surface.x + 10, y: surface.y - player.h, grounded: true });
-    assert.equal(stage.plank.interact(player, stage.players), true);
-    assert.equal(stage.plank.state, 'resting');
-    assert.equal(stage.plank.interact(player, stage.players), true);
-    assert.equal(stage.plank.carrier, 0);
-    assert.equal(stage.crafting.state, 'delivered');
-  }
 });
 
 function drawingContext() {
@@ -284,13 +255,15 @@ test('every overlay phase renders without characters and all step titles and suc
     const ctx = drawingContext();
     drawCrafting(ctx, craft, WORLD);
     const text = ctx.calls.filter(([name]) => name === 'fillText').map(([, value]) => value);
-    assert.ok(text.includes('Bouw een brug'));
-    assert.ok(text.some((value) => value.includes('Vasttimmeren')));
+    assert.ok(text.includes(state === 'complete' ? 'Oversteekplanken klaar' : 'Oversteekplanken'));
+    assert.equal(
+      text.some((value) => /Klik|Cursor|Sluiten|HAMER|SPIJKERS/.test(value)),
+      false,
+    );
     assert.equal(
       ctx.calls.some(([name]) => name === 'drawPlayer'),
       false,
     );
-    if (state === 'complete') assert.ok(text.includes('Brug voltooid!'));
   }
   const frame = benchFrame(WORLD);
   assert.equal((960 * frame.scale) / WORLD.width, 0.78);
@@ -301,7 +274,7 @@ test('replacement images use the asset manager and never alter placement bounds'
   const ctx = drawingContext();
   for (const kind of Object.keys(CRAFT_ASSETS)) drawCraftAsset(ctx, kind, 100, 100, 80, 40);
   assert.ok(ctx.calls.some(([name]) => name === 'fillRect'));
-  assert.equal(Object.keys(CRAFT_ASSETS).length, 7);
+  assert.equal(Object.keys(CRAFT_ASSETS).length, 8);
   const saved = Object.getOwnPropertyDescriptor(globalThis, 'Image');
   t.after(() => {
     if (saved) Object.defineProperty(globalThis, 'Image', saved);
@@ -318,14 +291,14 @@ test('replacement images use the asset manager and never alter placement bounds'
       }
     },
   });
-  const craft = new BridgeCrafting(),
+  const craft = new PlankCrafting(),
     bounds = JSON.stringify(craft.parts);
   const image = await preloadImage(CRAFT_ASSETS.plankA);
   ctx.calls.length = 0;
   drawCraftAsset(ctx, 'plankA', 100, 100, 245, 112);
   assert.deepEqual(
     ctx.calls.find(([name]) => name === 'drawImage'),
-    ['drawImage', image, -122.5, -56, 245, 112],
+    ['drawImage', image, 0, 0, 490, 224, -122.5, -56, 245, 112],
   );
   assert.equal(JSON.stringify(craft.parts), bounds);
 });
@@ -438,5 +411,5 @@ test('two simultaneous fatal health states replace the whole crafting model exac
 });
 
 test('model can be created without browser globals or installed dependencies', () => {
-  assert.equal(new BridgeCrafting().state, 'available');
+  assert.equal(new PlankCrafting().state, 'available');
 });

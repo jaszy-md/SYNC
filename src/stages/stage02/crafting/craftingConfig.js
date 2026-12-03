@@ -1,3 +1,4 @@
+import { connectorHole, nailHeadPoint } from './assetGeometry.js';
 export const CRAFT_STATES = Object.freeze({
   AVAILABLE: 'available',
   INTRO: 'intro',
@@ -8,20 +9,7 @@ export const CRAFT_STATES = Object.freeze({
   COMPLETE: 'complete',
   DELIVERED: 'delivered',
 });
-export const CRAFT_STEPS = [
-  { state: 'planks', label: 'Planken', instruction: 'Sleep de planken naar de juiste positie.' },
-  { state: 'connectors', label: 'Verbindingen', instruction: 'Plaats de verbindingsstukken.' },
-  {
-    state: 'nails',
-    label: 'Spijkers',
-    instruction: 'Plaats de spijkers op de bevestigingspunten.',
-  },
-  {
-    state: 'hammer',
-    label: 'Vasttimmeren',
-    instruction: 'Pak de hamer. Hef hem op en sla omlaag op elke spijker.',
-  },
-];
+export const CRAFT_STEPS = ['planks', 'connectors', 'nails', 'hammer'].map((state) => ({ state }));
 export const BENCH = { width: 960, height: 500 };
 export const CLOSE = { x: 814, y: 20, w: 122, h: 36 };
 export const MATERIALS = { x: 655, y: 485, w: 36, h: 46 };
@@ -29,11 +17,13 @@ export const MATERIAL_POSES = [
   { x: 652, y: 474, angle: -1.3, w: 118, h: 12 },
   { x: 669, y: 477, angle: -1.39, w: 110, h: 12 },
 ];
-export const HAMMER_HOME = { x: 824, y: 368 };
+export const HAMMER_HOME = { x: 824, y: 190 };
+export const HAMMER_STORAGE = { kind: 'hammer', x: 824, y: 229, w: 84, h: 106, angle: -0.12 };
+export const RACK = { x: 710, y: 140, w: 222, h: 308 };
 export const HITS_REQUIRED = 3;
 export const SNAP_DISTANCE = 38;
 export function createCraftParts() {
-  return [
+  const parts = [
     {
       id: 'plank-a',
       kind: 'plank',
@@ -42,8 +32,8 @@ export function createCraftParts() {
       y: 200,
       angle: -0.1,
       w: 245,
-      h: 112,
-      target: { x: 250, y: 265 },
+      h: 48,
+      target: { x: 250, y: 280 },
     },
     {
       id: 'plank-b',
@@ -53,37 +43,19 @@ export function createCraftParts() {
       y: 365,
       angle: 0.12,
       w: 245,
-      h: 112,
-      target: { x: 495, y: 265 },
+      h: 48,
+      target: { x: 495, y: 280 },
     },
-    ...[225, 305].map((y, i) => ({
+    ...[268, 292].map((y, i) => ({
       id: `connector-${i}`,
       kind: 'connector',
       phase: 'connectors',
       x: 824,
-      y: 174 + i * 44,
+      y: 397 + i * 27,
       angle: 0,
-      w: 110,
-      h: 20,
-      target: { x: 372.5, y },
-    })),
-    ...[
-      [338, 225],
-      [408, 225],
-      [338, 305],
-      [408, 305],
-    ].map(([x, y], i) => ({
-      id: `nail-${i}`,
-      kind: 'nail',
-      phase: 'nails',
-      x: 772 + i * 34,
-      y: 296,
-      angle: 0,
-      w: 24,
-      h: 36,
-      target: { x, y },
-      hits: 0,
-      armed: false,
+      w: 75,
+      h: 24,
+      target: { x: i === 0 ? 360 : 385, y },
     })),
   ].map((part) => ({
     ...part,
@@ -91,6 +63,30 @@ export function createCraftParts() {
     placed: false,
     feedback: 0,
   }));
+  const connectors = parts.filter((part) => part.kind === 'connector');
+  connectors.forEach((connector) => {
+    for (let hole = 0; hole < 2; hole++) {
+      const target = connectorHole({ ...connector, ...connector.target }, hole);
+      const index = parts.filter((part) => part.kind === 'nail').length;
+      const home = { x: 772 + index * 34, y: 324, angle: 0 };
+      parts.push({
+        id: 'nail-' + index,
+        kind: 'nail',
+        phase: 'nails',
+        ...home,
+        w: 12,
+        h: 32,
+        home,
+        target,
+        connectorId: connector.id,
+        holeIndex: hole,
+        hits: 0,
+        placed: false,
+        feedback: 0,
+      });
+    }
+  });
+  return parts;
 }
 export function benchFrame(world) {
   const scale = Math.min((world.width * 0.78) / BENCH.width, (world.height * 0.78) / BENCH.height);
@@ -101,7 +97,7 @@ export function benchFrame(world) {
   };
 }
 export function nailHead(nail) {
-  return nail.target.y - 24 * (1 - nail.hits / HITS_REQUIRED);
+  return nailHeadPoint(nail).y;
 }
 export function contains(point, rect) {
   return (

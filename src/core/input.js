@@ -74,6 +74,7 @@ export class InputManager {
     this.pressed = new Set();
     this.previousPads = new Map();
     this.previousUI = new Map();
+    this.previousCraftPads = new Map();
     this.assignments = [null, null];
     this.padSessions = new Map();
     this.nextPadSession = 0;
@@ -84,7 +85,13 @@ export class InputManager {
       this.forgetPad(gamepad.index);
       this.pads();
     });
-    const codes = new Set([...KEYBOARD.flatMap((m) => Object.values(m)), 'Escape', ...SHOOT_KEYS]);
+    const codes = new Set([
+      ...KEYBOARD.flatMap((m) => Object.values(m)),
+      'Escape',
+      'KeyQ',
+      'Backspace',
+      ...SHOOT_KEYS,
+    ]);
     const isTextInput = (element) =>
       !!element?.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(element?.tagName);
     target.addEventListener('focusin', (e) => {
@@ -175,6 +182,71 @@ export class InputManager {
     return method.type === 'controller'
       ? { ...method, controllerId: this.padSessions.get(method.index)?.id }
       : method;
+  }
+  sampleCrafting(player) {
+    const pads = this.pads();
+    const method = this.methodFor(player);
+    if (method.type === 'keyboard') {
+      const keys = KEYBOARD[method.layout];
+      return {
+        player,
+        method,
+        x: Number(this.keys.has(keys.right)) - Number(this.keys.has(keys.left)),
+        y: Number(this.keys.has(keys.crouch)) - Number(this.keys.has(keys.jump)),
+        primary: this.pressed.has(keys.interact),
+        cancel: this.pressed.has(method.layout === 0 ? 'KeyQ' : 'Backspace'),
+        close: this.pressed.has('Escape'),
+      };
+    }
+    const pad = pads.find((p) => p.index === method.index);
+    const buttons = pad?.buttons.map((button) => button.pressed || button.value > 0.5) ?? [];
+    const previous = this.previousCraftPads.get(player);
+    const last =
+      previous && previous.serial === this.padSessions.get(method.index)?.serial
+        ? previous.buttons
+        : [];
+    this.previousCraftPads.set(player, {
+      serial: this.padSessions.get(method.index)?.serial,
+      buttons,
+    });
+    const x = pad?.axes[0] ?? 0,
+      y = pad?.axes[1] ?? 0;
+    const magnitude = Math.hypot(x, y);
+    const response = Math.max(0, Math.min(1, (magnitude - 0.2) / 0.8)) ** 1.5;
+    return {
+      player,
+      method,
+      x:
+        magnitude > 0.2
+          ? (x / magnitude) * response
+          : Number(!!buttons[15]) - Number(!!buttons[14]),
+      y:
+        magnitude > 0.2
+          ? (y / magnitude) * response
+          : Number(!!buttons[13]) - Number(!!buttons[12]),
+      primary: !!buttons[0] && !last[0],
+      cancel: !!buttons[1] && !last[1],
+      close: !!buttons[9] && !last[9],
+      targetStep:
+        (buttons[14] && !last[14]) || (buttons[12] && !last[12])
+          ? -1
+          : (buttons[15] && !last[15]) || (buttons[13] && !last[13])
+            ? 1
+            : 0,
+      dpadActive: !!(buttons[12] || buttons[13] || buttons[14] || buttons[15]),
+      vibrate: () => {
+        try {
+          const effect = pad?.vibrationActuator?.playEffect?.('dual-rumble', {
+            duration: 35,
+            strongMagnitude: 0.12,
+            weakMagnitude: 0.2,
+          });
+          effect?.catch(() => {});
+        } catch {
+          /* Haptics are optional. */
+        }
+      },
+    };
   }
   sample(weaponOwner = null) {
     const pads = this.pads();

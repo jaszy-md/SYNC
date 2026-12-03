@@ -9,80 +9,62 @@ export function craftingPoint(canvas, event) {
   };
 }
 
-// One binding for the canvas lifetime; resetting a stage only replaces its model.
+// Click-to-carry has no held-button lifecycle: pointer capture is intentionally unnecessary.
 export function bindCraftingInput(canvas, getStage, isPlaying, clearInput, target = window) {
-  let captured = null;
-  let activeCraft = null;
   const listeners = [];
   const listen = (element, type, fn) => {
     element.addEventListener(type, fn, { capture: true });
     listeners.push(() => element.removeEventListener(type, fn, { capture: true }));
   };
-  const release = () => {
-    const pointer = captured;
-    captured = null;
-    activeCraft = null;
-    if (pointer !== null && canvas.hasPointerCapture?.(pointer))
-      canvas.releasePointerCapture(pointer);
-  };
+  const active = () => (isPlaying() && getStage()?.crafting?.visible ? getStage().crafting : null);
   const consume = (event) => {
     event.preventDefault();
     event.stopImmediatePropagation();
   };
   listen(canvas, 'pointerdown', (event) => {
-    const craft = getStage()?.crafting;
-    if (!isPlaying() || !craft?.visible) return;
+    const craft = active();
+    if (!craft) return;
     consume(event);
-    if (event.button !== 0 || captured !== null) return;
+    if (event.isPrimary === false) return;
+    if (event.button === 2) {
+      craft.cancelPointer();
+      return;
+    }
+    if (event.button !== 0) return;
     clearInput();
-    activeCraft = craft;
-    captured = event.pointerId;
-    canvas.setPointerCapture?.(captured);
     craft.pointerDown(craftingPoint(canvas, event));
   });
   listen(canvas, 'pointermove', (event) => {
-    const craft = getStage()?.crafting;
-    if (!isPlaying() || !craft?.visible) return;
+    const craft = active();
+    if (!craft) return;
     consume(event);
-    if (captured !== null && captured !== event.pointerId) return;
-    craft.pointerMove(craftingPoint(canvas, event), event.timeStamp);
+    if (event.isPrimary !== false) craft.pointerMove(craftingPoint(canvas, event));
   });
   listen(canvas, 'pointerup', (event) => {
-    const craft = getStage()?.crafting;
-    if (captured !== event.pointerId) return;
-    consume(event);
-    if (isPlaying() && craft === activeCraft && craft?.visible) craft.pointerUp();
-    else activeCraft?.cancelPointer();
-    release();
+    if (active()) consume(event);
   });
-  listen(canvas, 'pointercancel', () => {
-    activeCraft?.cancelPointer();
-    release();
-  });
-  listen(canvas, 'lostpointercapture', () => {
-    activeCraft?.cancelPointer();
-    release();
-  });
+  listen(canvas, 'pointercancel', () => getStage()?.crafting?.cancelPointer());
   listen(canvas, 'contextmenu', (event) => {
-    if (isPlaying() && getStage()?.crafting?.visible) consume(event);
+    if (active()) consume(event);
   });
   listen(target, 'keydown', (event) => {
-    const craft = getStage()?.crafting;
-    if (isPlaying() && craft?.busy && event.code === 'Escape') {
+    const stage = getStage(),
+      craft = stage?.crafting;
+    if (
+      isPlaying() &&
+      craft?.busy &&
+      event.code === 'Escape' &&
+      stage.players[craft.owner]?.inputMethod?.type !== 'controller'
+    ) {
       consume(event);
       craft.close();
       clearInput();
-      release();
     }
   });
-  listen(target, 'blur', () => {
-    getStage()?.crafting?.cancelPointer();
-    release();
-  });
+  listen(target, 'blur', () => getStage()?.crafting?.cancelPointer());
   return {
     destroy() {
-      activeCraft?.cancelPointer();
-      release();
+      getStage()?.crafting?.cancelPointer();
       listeners.forEach((remove) => remove());
     },
   };

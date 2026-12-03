@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SYNC · Team Up responsive QA</title>
+    <link rel="stylesheet" href="/src/style.css" />
+    <link rel="stylesheet" href="/src/ui/menuTheme.css" />
+    <link rel="stylesheet" href="/src/ui/stagePresentation.css" />
+  </head>
+  <body>
+    <main id="app">
+      <header>
+        <span class="brand">SYNC</span
+        ><label
+          >Stage
+          <select id="stage">
+            <option value="2">Jungle</option>
+            <option value="1">Facility</option>
+          </select></label
+        >
+      </header>
+      <div id="content">
+        <section id="screen" class="setup-screen" aria-label="Team Up"></section>
+      </div>
+      <footer>SYNC · Responsive component test</footer>
+    </main>
+    <script type="module">
+      import { rolesView } from '../src/ui/screens/rolesScreen.js';
+      import { getStageBriefing } from '../src/ui/stageBriefings.js';
+      import { updateCharacterAvatars } from '../src/ui/components/avatar.js';
+      import { CHARACTERS } from '../src/entities/player/characters.js';
+      import { preloadCharacterSprites } from '../src/entities/player/characterAssets.js';
+      await preloadCharacterSprites(CHARACTERS.slice(0, 2));
+      const screen = document.querySelector('#screen');
+      function render() {
+        screen.innerHTML = rolesView(
+          [0, 1],
+          [null, null],
+          getStageBriefing(Number(document.querySelector('#stage').value)),
+        );
+        updateCharacterAvatars(screen);
+      }
+      document.querySelector('#stage').addEventListener('change', render);
+      render();
+    </script>
+  </body>
+</html>

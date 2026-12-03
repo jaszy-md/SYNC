@@ -470,3 +470,226 @@
   border-color: #506367;
   box-shadow: 0 12px 36px #030c1840;
 }
+
+/* Team Up: content-sized rows, with room reserved for navigation at every height. */
+.setup-screen .sheet.briefing-sheet {
+  --setup-height: min(760px, calc(100dvh - 124px));
+  --setup-padding: clamp(14px, 2vh, 24px);
+  gap: clamp(10px, 1.5vh, 16px);
+}
+.briefing-sheet .setup-content {
+  overflow: visible;
+}
+.briefing-team {
+  min-height: 0;
+  height: auto;
+}
+.briefing-player {
+  grid-template-rows: auto auto auto;
+  align-content: start;
+  gap: 12px;
+  padding: 16px;
+}
+.briefing-player-body {
+  grid-template-columns: 1fr;
+  grid-template-rows: auto auto;
+  gap: 16px;
+}
+.briefing-portrait {
+  gap: 6px;
+}
+.briefing-portrait .avatar {
+  flex: none;
+  width: 100px;
+  height: clamp(64px, 13vh, 140px);
+  max-height: none;
+}
+.briefing-abilities {
+  height: auto;
+  grid-template-rows: auto auto;
+  align-content: start;
+  gap: 16px;
+}
+.briefing-ability p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.35;
+}
+.briefing-ability h4 {
+  margin-bottom: 4px;
+}
+.briefing-ability .ability-kind {
+  margin-bottom: 4px;
+}
+.briefing-input {
+  margin-top: 2px;
+  padding-top: 8px;
+}
+@media (max-height: 800px) and (min-width: 801px) {
+  .briefing-heading h2 {
+    font-size: 32px;
+    margin-bottom: 6px;
+  }
+  .briefing-subtitles {
+    font-size: 11px;
+    line-height: 1.3;
+  }
+  .briefing-player {
+    padding: 12px;
+    gap: 8px;
+  }
+  .briefing-player-body {
+    gap: 10px;
+  }
+  .briefing-portrait .avatar {
+    height: 74px;
+    width: 74px;
+  }
+  .briefing-portrait h3 {
+    font-size: 16px;
+  }
+  .briefing-abilities {
+    gap: 12px;
+  }
+  .briefing-ability {
+    grid-template-columns: 26px minmax(0, 1fr);
+    gap: 8px;
+  }
+  .briefing-ability .ability-icon {
+    width: 26px;
+    height: 26px;
+  }
+  .briefing-ability p {
+    font-size: 12px;
+  }
+  .briefing-ability h4 {
+    font-size: 12px;
+  }
+  .briefing-input {
+    padding-top: 6px;
+  }
+}
+@media (max-height: 650px) and (min-width: 801px) {
+  .briefing-heading .eyebrow {
+    font-size: 9px;
+  }
+  .briefing-heading h2 {
+    font-size: 26px;
+    margin-bottom: 4px;
+  }
+  .briefing-portrait .avatar {
+    height: 46px;
+    width: 56px;
+  }
+  .briefing-player {
+    gap: 6px;
+    padding: 10px;
+  }
+  .briefing-player-body {
+    gap: 6px;
+  }
+  .briefing-abilities {
+    gap: 8px;
+  }
+  .briefing-ability p {
+    font-size: 11px;
+    line-height: 1.25;
+  }
+  .briefing-ability h4 {
+    font-size: 11px;
+    margin-bottom: 2px;
+  }
+  .briefing-ability .ability-kind {
+    margin-bottom: 2px;
+    font-size: 8px;
+  }
+}
+@media (max-width: 800px) {
+  #app:has(.briefing-sheet) {
+    height: auto;
+    min-height: 100dvh;
+    grid-template-rows: 52px auto 28px;
+  }
+  #screen.setup-screen:has(.briefing-sheet) {
+    align-items: start;
+  }
+  .setup-screen .sheet.briefing-sheet {
+    height: auto;
+    max-height: none;
+    grid-template-rows: auto auto 46px;
+    padding-bottom: 90px;
+  }
+  .briefing-sheet .briefing-footer {
+    position: fixed;
+    bottom: 0;
+    left: 22px;
+    right: 22px;
+    padding: 8px;
+    z-index: 3;
+    background: #102238;
+    border-radius: 10px 10px 0 0;
+  }
+  .briefing-team {
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr);
+  }
+  .briefing-player {
+    grid-template-rows: auto auto auto;
+    gap: 10px;
+  }
+  .briefing-player-body {
+    grid-template-rows: auto auto;
+  }
+  .briefing-portrait .avatar {
+    height: 78px;
+    width: 78px;
+  }
+  .briefing-abilities {
+    gap: 12px;
+  }
+  .briefing-link {
+    display: flex;
+  }
+  .briefing-role {
+    font-size: 9px;
+  }
+}
+@media (max-width: 520px) {
+  .briefing-team {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 1fr auto 1fr;
+  }
+  .briefing-link {
+    flex-direction: row;
+    padding: 4px;
+  }
+  .briefing-link::before {
+    top: 50%;
+    left: 18%;
+    right: 18%;
+  }
+  .briefing-link span {
+    position: relative;
+    background: #14283a;
+    padding: 4px;
+  }
+  .briefing-player-head {
+    flex-direction: row;
+  }
+  .briefing-player-body {
+    grid-template-columns: 1fr;
+  }
+  .briefing-ability h4 {
+    font-size: 12px;
+  }
+  .briefing-ability p {
+    font-size: 12px;
+  }
+  .briefing-footer {
+    position: sticky;
+    bottom: 0;
+    padding: 8px 0;
+    background: #102238;
+    z-index: 2;
+  }
+}

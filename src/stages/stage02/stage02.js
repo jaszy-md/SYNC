@@ -11,7 +11,7 @@ import { LAND, PARKOUR_VINE, QUICKSAND, WORLD } from './stage02Layout.js';
 import { drawJungleTerrain, drawQuicksand } from './stage02View.js';
 import { HINT_REACH, Vine } from './objects/vine.js';
 import { Plank } from './objects/plank.js';
-import { BridgeCrafting } from './crafting/bridgeCrafting.js';
+import { PlankCrafting } from './crafting/plankCrafting.js';
 import { drawCrafting } from './crafting/craftingView.js';
 import { playWoodImpact } from './crafting/craftingAudio.js';
 import { PortalOpening } from '../stage01/portalOpening.js';
@@ -94,7 +94,7 @@ export class Stage2 {
     this.solids = Object.values(LAND);
     this.vine = new Vine(PARKOUR_VINE);
     this.plank = new Plank();
-    this.crafting = new BridgeCrafting(playWoodImpact);
+    this.crafting = new PlankCrafting(playWoodImpact);
     this.vineHints = new WeakSet();
     this.players = characters.map((character, index) => spawnPlayer(index, character));
     this.respawns = this.players.map(() => null);
@@ -140,6 +140,13 @@ export class Stage2 {
     Object.assign(request, { grabUntil: 0, regrabAt: 0, slipAt: 0, failedSwing, manualDrop: null });
     this.sinking[id] = null;
     this.players[id] = spawnPlayer(id, character);
+    if (this.plank.safeCheckpoint || (this.plank.auto && this.plank.helper === id)) {
+      Object.assign(this.players[id], {
+        x: LAND.lower.x + 36,
+        y: LAND.lower.y - this.players[id].h,
+        grounded: true,
+      });
+    }
     this.respawns[id] = new PortalOpening({ local: true });
     return false;
   }
@@ -153,6 +160,8 @@ export class Stage2 {
   update(dt, inputs) {
     if (this.opening?.active) return;
     this.time += dt;
+    const craftingOwner = this.crafting.busy ? this.crafting.owner : null;
+    if (craftingOwner !== null) this.crafting.handleControls(dt, inputs[craftingOwner]?.crafting);
     this.crafting.update(dt, this);
     this.plank.update(dt, this);
     this.solids = [...Object.values(LAND), ...this.plank.solids];
@@ -175,7 +184,13 @@ export class Stage2 {
         if (player.y >= QUICKSAND.y + 16 && this.respawn(player)) return;
         continue;
       }
-      if (this.crafting.busy && this.crafting.owner === index) {
+      const autoControls = this.plank.controls(player, dt);
+      if (autoControls) {
+        request.grabUntil = 0;
+        player.update(autoControls, dt, this.solids, WIDTH);
+        continue;
+      }
+      if (craftingOwner === index || (this.crafting.busy && this.crafting.owner === index)) {
         player.vx = player.vy = 0;
         request.grabUntil = 0;
         continue;
@@ -302,13 +317,10 @@ export class Stage2 {
 
   getHintMessage() {
     if (this.players.some((player) => this.plank.canDiscover(player)))
-      return 'Tegen de stenen verhoging liggen twee planken. Gebruik je interactietoets om er een brug van te bouwen.';
-    if (this.plank.state === 'carried')
-      return 'Breng de plank naar de linkerrand van het stenen platform bij het drijfzand. Druk op je interactietoets om de brug neer te leggen.';
+      return 'Twee losse planken liggen tegen de stenen verhoging.';
+    if (this.plank.auto) return 'De oversteekplanken worden neergelegd.';
     if (this.plank.state === 'placed')
-      return 'De brug ligt klaar! Spring vanaf de boomstam op de plank en steek samen over.';
-    if (this.players.some((player) => this.plank.canPickUp(player)))
-      return 'Pak de houten plank met je interactietoets en help je partner over het drijfzand.';
+      return 'De oversteekplanken liggen klaar. Je partner kan oversteken.';
     if (
       this.vine.occupant ||
       this.players.some((player) => this.vine.distanceToGrip(player) <= HINT_REACH)
@@ -353,9 +365,8 @@ export class Stage2 {
       !this.respawns[player.id] &&
       !this.sinking[player.id] &&
       !(this.crafting.busy && this.crafting.owner === player.id) &&
-      (this.plank.carrier === player.id ||
-        this.plank.canPickUp(player, this.players) ||
-        (!this.crafting.busy && this.plank.canDiscover(player)))
+      !this.crafting.busy &&
+      this.plank.canDiscover(player)
         ? [{ player, object: player, binding: bindings[player.id] }]
         : [],
     );
@@ -402,7 +413,7 @@ export class Stage2 {
       drawSpeechBubble(
         ctx,
         this.players[this.crafting.owner],
-        'Hey! Ik kan hier een brug van maken!',
+        'Hey! Met deze planken kun jij oversteken!',
         1,
         WORLD,
         { pointer: true },

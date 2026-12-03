@@ -13,6 +13,7 @@ import { createUI } from './ui/ui.js';
 import { preloadTravelerSprites } from './ui/menuTravelers.js';
 import { gameplayAudio, homepageMusic } from './core/audio.js';
 import { bindCraftingInput } from './ui/craftingInput.js';
+import { preloadCraftAssets } from './stages/stage02/crafting/assetGeometry.js';
 
 gameplayAudio.initialize(window);
 homepageMusic.initialize(window);
@@ -61,6 +62,7 @@ async function start(stageId) {
       preloadCharacterSprites(characters),
       preloadImage(stageId === 1 ? BLASTER_GUN_SPRITE : STAGE2_BACKGROUND),
       gameplayAudio.preload(),
+      stageId === 2 ? preloadCraftAssets() : Promise.resolve(),
     ]);
     if (state.current !== startingState) return;
     input.clear();
@@ -125,6 +127,10 @@ function updateSimulation() {
     stage.players.forEach((player) => {
       player.inputMethod = input.methodFor(player.id);
     });
+    if (stage.crafting?.busy && stage.crafting.owner !== null) {
+      const owner = stage.crafting.owner;
+      actions[owner].crafting = input.sampleCrafting(owner);
+    }
     while (accumulator >= FIXED_STEP) {
       const requestedHint = stage.helpMarker;
       stage.update(FIXED_STEP, actions);
@@ -137,6 +143,12 @@ function updateSimulation() {
         a.jump = false;
         a.interact = false;
         a.shoot = false;
+        if (a.crafting) {
+          a.crafting.primary = false;
+          a.crafting.cancel = false;
+          a.crafting.close = false;
+          a.crafting.targetStep = 0;
+        }
       });
       if (stage.opening?.active) {
         hud.reset();
@@ -190,7 +202,13 @@ function frame(time) {
   lastTime = time;
   const navigation = input.sampleUI();
   const panelButton = input.pads().some((pad) => pad.buttons[8]?.pressed);
-  if (state.current === State.PLAYING && !stage.exitAnimation && panelButton && !panelButtonHeld) {
+  if (
+    state.current === State.PLAYING &&
+    !stage.exitAnimation &&
+    !stage.crafting?.busy &&
+    panelButton &&
+    !panelButtonHeld
+  ) {
     if (hud.controlsFocused) returnToWorld();
     else {
       hud.focusControls();
@@ -200,11 +218,14 @@ function frame(time) {
   panelButtonHeld = panelButton;
   if (state.current === State.MAP) hud.navigate(navigation);
   else if (state.current === State.PLAYING) {
-    if (navigation.menu && !stage.exitAnimation) document.querySelector('#pause').click();
+    if (navigation.menu && !stage.exitAnimation && !stage.crafting?.busy)
+      document.querySelector('#pause').click();
   } else ui.navigate(navigation);
   if (input.pressed.has('Escape') && !(state.current === State.PLAYING && stage?.exitAnimation)) {
     if (state.current === State.MAP) hud.closeMap();
-    else if (state.current === State.PLAYING && hud.controlsFocused) returnToWorld();
+    else if (state.current === State.PLAYING && stage.crafting?.busy) {
+      /* Owned crafting input handles Escape. */
+    } else if (state.current === State.PLAYING && hud.controlsFocused) returnToWorld();
     else if (state.current === State.PLAYING && hud.speechVisible) hud.dismissSpeech();
     else if (state.current === State.PLAYING) pause();
     else if (!ui.closePanel() && state.current === State.PAUSED) resume();

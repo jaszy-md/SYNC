@@ -48,6 +48,40 @@
       <button data-scene="nails">Spijkers</button>
       <button data-scene="hammer">Hameren</button>
       <button data-scene="complete">Voltooid</button>
+      <button id="gamepad-run">Controller doorloop + oversteek</button>
+      <button id="sequence-run">Plaatsen + zinken</button>
+      <label
+        >Wereldpauze
+        <select id="world-pause">
+          <option value="live">Live</option>
+          <option value="auto-carry">Dragen</option>
+          <option value="auto-place">Neerleggen</option>
+          <option value="breaking">Breken</option>
+          <option value="sinking">Zinken</option>
+          <option value="consumed">Verdwenen</option>
+        </select>
+      </label>
+      <button id="equip-hammer">Hamer uitrusten</button>
+      <label
+        >Animatie
+        <select id="animation-phase">
+          <option value="live">Live</option>
+          <option value="idle">Rust</option>
+          <option value="wind-up">Maximale wind-up</option>
+          <option value="swing">Zwaai</option>
+          <option value="impact">Impact</option>
+          <option value="rebound">Terugslag</option>
+          <option value="recovery">Herstel</option>
+        </select></label
+      >
+      <label
+        >Diepte
+        <select id="nail-depth">
+          <option value="0">0/3</option>
+          <option value="1">1/3</option>
+          <option value="2">2/3</option>
+        </select></label
+      >
       <output id="status" aria-live="polite"></output>
     </nav>
     <canvas width="1200" height="660" aria-label="Interactieve craftingtest"></canvas>
@@ -65,14 +99,89 @@
       } from '../src/entities/player/characterAssets.js';
       import { bindCraftingInput } from '../src/ui/craftingInput.js';
       import { CRAFT_STEPS } from '../src/stages/stage02/crafting/craftingConfig.js';
+      import { preloadCraftAssets } from '../src/stages/stage02/crafting/assetGeometry.js';
+      import { HAMMER_STORAGE } from '../src/stages/stage02/crafting/craftingConfig.js';
+      import { startStrike } from '../src/stages/stage02/crafting/hammerInteraction.js';
+      import { aimHammer } from '../src/stages/stage02/crafting/hammerEquipment.js';
+      import { InputManager } from '../src/core/input.js';
+      import { CraftingPilot, simulatedPad } from './craftingPilot.js';
       const canvas = document.querySelector('canvas'),
         ctx = canvas.getContext('2d');
       const status = document.querySelector('#status');
       const characters = CHARACTERS.slice(0, 2);
-      await Promise.all([preloadImage(STAGE2_BACKGROUND), preloadCharacterSprites(characters)]);
-      let stage, scene;
+      await Promise.all([
+        preloadImage(STAGE2_BACKGROUND),
+        preloadCharacterSprites(characters),
+        preloadCraftAssets(),
+      ]);
+      let stage, scene, pilot;
+      const phaseSelect = document.querySelector('#animation-phase');
+      const worldPause = document.querySelector('#world-pause');
+      const phaseTimes = {
+        'wind-up': 0.11,
+        swing: 0.15,
+        impact: 0.18,
+        rebound: 0.245,
+        recovery: 0.32,
+      };
+      document
+        .querySelector('#equip-hammer')
+        .addEventListener('click', () => stage.crafting.pointerDown(HAMMER_STORAGE));
+      phaseSelect.addEventListener('change', () => {
+        const h = stage.crafting.hammer;
+        if (h.strike && h.snapshot) {
+          h.strike = null;
+          h.state = 'ready';
+          h.snapshot = false;
+        }
+      });
+      document.querySelector('#nail-depth').addEventListener('change', (event) => {
+        const craft = stage.crafting,
+          h = craft.hammer;
+        if (h.strike) {
+          h.strike = null;
+          h.state = 'ready';
+          h.snapshot = false;
+        }
+        craft.nails.forEach((nail) => {
+          nail.hits = Number(event.target.value);
+          nail.visualHits = nail.hits;
+          nail.depthTween = null;
+        });
+        if (h.equipped) aimHammer(h, h.target);
+      });
+      const physicalPads = navigator.getGamepads.bind(navigator);
+      let virtualPads = null;
+      Object.defineProperty(navigator, 'getGamepads', {
+        configurable: true,
+        value: () => virtualPads ?? physicalPads(),
+      });
+      const input = new InputManager(window);
+      document.querySelector('#gamepad-run').addEventListener('click', () => {
+        choose('materials');
+        const a = simulatedPad(3),
+          b = simulatedPad(7, 'Sony DualSense');
+        virtualPads = [a, b];
+        input.pads();
+        input.assignments = [3, 7];
+        pilot = new CraftingPilot(a, b);
+      });
+      document.querySelector('#sequence-run').addEventListener('click', () => {
+        choose('complete');
+        scene = 'sequence';
+        const a = simulatedPad(3),
+          b = simulatedPad(7, 'Sony DualSense');
+        virtualPads = [a, b];
+        input.pads();
+        input.assignments = [3, 7];
+        pilot = new CraftingPilot(a, b);
+      });
       function choose(value) {
+        phaseSelect.value = 'live';
         scene = value;
+        pilot = null;
+        virtualPads = null;
+        input.assignments = [null, null];
         stage = new Stage2(characters);
         Object.assign(stage.players[0], { x: 620, y: 531 - stage.players[0].h, grounded: true });
         Object.assign(stage.players[1], { x: 350, y: 561 - stage.players[1].h, grounded: true });
@@ -103,20 +212,52 @@
       );
       if (import.meta.hot) import.meta.hot.dispose(() => binding.destroy());
       choose('materials');
-      const idle = () => ({ move: 0, jump: false, crouch: false, interact: false });
       let last = 0,
         accumulator = 0;
       function frame(time) {
         accumulator += Math.min((time - last) / 1000, 0.05);
         last = time;
         while (accumulator >= 1 / 120) {
+          const plank = stage.plank;
+          if (
+            worldPause.value === plank.state &&
+            (plank.state === 'consumed' ||
+              (plank.auto?.elapsed ?? plank.elapsed) >= (plank.state === 'sinking' ? 0.9 : 0.22))
+          ) {
+            accumulator -= 1 / 120;
+            continue;
+          }
           if (scene === 'complete') stage.crafting.age = 0;
-          stage.update(1 / 120, [idle(), idle()]);
+          const craft = stage.crafting,
+            h = craft.hammer,
+            phase = phaseSelect.value;
+          if (phase !== 'live' && (h.state === 'ready' || h.snapshot)) {
+            if (phase !== 'idle') {
+              if (!h.strike) startStrike(h);
+              h.strike.elapsed = phaseTimes[phase];
+              h.strike.justImpacted = phase === 'impact';
+              h.snapshot = true;
+              h.state = phase;
+            }
+            accumulator -= 1 / 120;
+            continue;
+          }
+          pilot?.update(stage);
+          stage.players.forEach((p) => (p.inputMethod = input.methodFor(p.id)));
+          const actions = input.sample();
+          if (stage.crafting.busy && stage.crafting.owner !== null) {
+            const owner = stage.crafting.owner;
+            actions[owner].crafting = input.sampleCrafting(owner);
+          }
+          stage.update(1 / 120, actions);
+          input.endFrame();
           accumulator -= 1 / 120;
         }
         ctx.imageSmoothingEnabled = false;
         stage.draw(ctx, false, [{ label: 'E' }, { label: 'Enter' }]);
-        status.value = `${stage.crafting.state} · spijkers ${stage.crafting.nails.map((n) => n.hits).join('/')}`;
+        document.querySelector('#equip-hammer').disabled =
+          stage.crafting.state !== 'hammer' || stage.crafting.hammer.state !== 'available';
+        status.value = `${pilot?.done ? 'Oversteek voltooid · Dankjewel! · ' : ''}${stage.crafting.state} · planken ${stage.plank.state} · hamer ${stage.crafting.hammer.state} · spijkers ${stage.crafting.nails.map((n) => n.hits).join('/')}`;
         requestAnimationFrame(frame);
       }
       requestAnimationFrame(frame);

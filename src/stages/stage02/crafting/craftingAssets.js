@@ -42,7 +42,7 @@ function wood(ctx, w, h, dark = false) {
   }
 }
 
-export function drawCraftAsset(ctx, kind, x, y, w, h, angle = 0) {
+export function drawCraftAsset(ctx, kind, x, y, w, h, angle = 0, options = {}) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(angle);
@@ -150,16 +150,18 @@ export function drawCraftAsset(ctx, kind, x, y, w, h, angle = 0) {
       wood(ctx, w - 16, (h - 20) / 8 - 2, true);
       ctx.restore();
     }
-    ctx.strokeStyle = '#bd9256';
-    ctx.lineWidth = 4;
-    ctx.strokeRect(-w / 2 + 5, -h / 2 + 5, w - 10, h - 10);
-    for (const side of [-1, 1])
-      for (const row of [-1, 1]) {
-        ctx.fillStyle = '#302e28';
-        ctx.fillRect(side * (w / 2 - 17) - 4, row * (h / 2 - 17) - 4, 8, 8);
-        ctx.fillStyle = '#a1aaa0';
-        ctx.fillRect(side * (w / 2 - 17) - 2, row * (h / 2 - 17) - 3, 4, 2);
-      }
+    if (options.border !== false) {
+      ctx.strokeStyle = '#bd9256';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(-w / 2 + 5, -h / 2 + 5, w - 10, h - 10);
+      for (const side of [-1, 1])
+        for (const row of [-1, 1]) {
+          ctx.fillStyle = '#302e28';
+          ctx.fillRect(side * (w / 2 - 17) - 4, row * (h / 2 - 17) - 4, 8, 8);
+          ctx.fillStyle = '#a1aaa0';
+          ctx.fillRect(side * (w / 2 - 17) - 2, row * (h / 2 - 17) - 3, 4, 2);
+        }
+    }
   } else {
     wood(ctx, layout.w, layout.h, kind === 'connector');
     if (kind === 'connector')

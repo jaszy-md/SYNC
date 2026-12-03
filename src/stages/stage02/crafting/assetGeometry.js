@@ -7,7 +7,7 @@ export const assetKind = (part) =>
   part.kind === 'plank' ? (part.id === 'plank-b' ? 'plankB' : 'plankA') : part.kind;
 export function preloadCraftAssets() {
   return Promise.all(
-    ['hammer', 'nail', 'connector'].map((kind) => preloadImage(CRAFT_ASSETS[kind])),
+    ['hammer', 'nail', 'connector', 'frame'].map((kind) => preloadImage(CRAFT_ASSETS[kind])),
   );
 }
 function imageMask(image) {

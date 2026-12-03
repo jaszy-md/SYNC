@@ -35,6 +35,7 @@ export class PlankCrafting {
     this.cursor = { x: 220, y: 200 };
     this.method = { type: 'mouse' };
     this.age = 0;
+    this.closePressedAt = null;
     this.opacity = 0;
     this.particles = [];
     this.onImpact = onImpact;
@@ -69,6 +70,7 @@ export class PlankCrafting {
     this.owner = player.id;
     this.method = player.inputMethod ?? { type: 'mouse' };
     this.age = 0;
+    this.closePressedAt = null;
     if (this.state === S.AVAILABLE) this.state = S.INTRO;
     else this.visible = true;
     return true;
@@ -212,7 +214,10 @@ export class PlankCrafting {
   activate() {
     if (!this.visible || this.hammer.strike) return false;
     const point = this.cursor;
-    if (contains(point, CLOSE)) return this.close();
+    if (contains(point, CLOSE)) {
+      this.closePressedAt = this.age;
+      return this.close();
+    }
     if (this.state === S.COMPLETE) return false;
     if (this.hammer.state === 'returning') return false;
     if (this.hammer.equipped) {

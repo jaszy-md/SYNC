@@ -1,12 +1,11 @@
 import {
-  BENCH,
-  CRAFT_STEPS,
-  CLOSE,
-  HAMMER_STORAGE,
-  RACK,
-  benchFrame,
-  MATERIAL_POSES,
-} from './craftingConfig.js';
+  drawProgression,
+  drawDecorativeFrame,
+  drawFrameTitle,
+  drawCloseButton,
+} from './craftingChrome.js';
+import { CRAFT_UI } from './visualConfig.js';
+import { HAMMER_STORAGE, RACK, benchFrame, MATERIAL_POSES } from './craftingConfig.js';
 import { drawCraftAsset, drawHammer, drawAssetHighlight } from './craftingAssets.js';
 import { partPose, withObjectTransform } from './objectTransform.js';
 import { hammerPose, hammerImagePose } from './hammerInteraction.js';
@@ -23,22 +22,6 @@ export function stepGlow(age, reducedMotion = false) {
 export function drawMaterials(ctx) {
   for (const [i, pose] of MATERIAL_POSES.entries())
     drawCraftAsset(ctx, i ? 'plankB' : 'plankA', pose.x, pose.y, pose.w, pose.h, pose.angle);
-}
-function label(ctx, text, x, y, color = '#ead9b5', size = 14, align = 'left') {
-  ctx.fillStyle = color;
-  ctx.font = 'bold ' + size + 'px monospace';
-  ctx.textAlign = align;
-  ctx.textBaseline = 'middle';
-  ctx.fillText(text, x, y);
-}
-function tick(ctx, x, y) {
-  ctx.strokeStyle = '#9ed68d';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(x - 5, y);
-  ctx.lineTo(x - 1, y + 4);
-  ctx.lineTo(x + 7, y - 5);
-  ctx.stroke();
 }
 function outline(ctx, pose, color, pad = 2) {
   withObjectTransform(ctx, pose, () => {
@@ -94,30 +77,16 @@ export function drawCrafting(ctx, craft, world, reducedMotion = false) {
   ctx.fillRect(0, 0, world.width, world.height);
   ctx.translate(frame.x, frame.y);
   ctx.scale(frame.scale, frame.scale);
-  ctx.fillStyle = '#09100f80';
-  ctx.fillRect(6, 9, BENCH.width, BENCH.height);
-  drawCraftAsset(ctx, 'bench', 480, 250, 960, 500);
+  const inset = CRAFT_UI.content;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 0, 960, 480);
+  ctx.clip();
+  drawCraftAsset(ctx, 'bench', 480, 250, 960, 500, 0, { border: false });
+  ctx.restore();
   ctx.fillStyle = '#171d18ed';
-  ctx.fillRect(20, 17, 920, 109);
-  label(ctx, complete ? 'Oversteekplanken klaar' : 'Oversteekplanken', 38, 48, '#f2d89b', 25);
-  CRAFT_STEPS.forEach((item, index) => {
-    const done = complete || craft.stepIndex > index,
-      active = craft.state === item.state,
-      x = 40 + index * 205;
-    ctx.fillStyle = active ? '#b79855' : '#363d2c';
-    ctx.fillRect(x, 98, 182, 3);
-    if (done) tick(ctx, x + 7, 111);
-    drawCraftAsset(ctx, ['plankA', 'connector', 'nail', 'hammer'][index], x + 100, 112, 42, 24);
-  });
-  ctx.fillStyle = '#4f4430';
-  ctx.fillRect(CLOSE.x, CLOSE.y, CLOSE.w, CLOSE.h);
-  outline(
-    ctx,
-    { x: CLOSE.x + CLOSE.w / 2, y: CLOSE.y + CLOSE.h / 2, w: CLOSE.w, h: CLOSE.h },
-    '#b49868',
-    0,
-  );
-  label(ctx, '×', CLOSE.x + CLOSE.w / 2, 38, '#ebdcb9', 26, 'center');
+  ctx.fillRect(inset.x, inset.y, inset.w, 100);
+  drawProgression(ctx, craft, reducedMotion);
   ctx.fillStyle = '#151d1bb3';
   ctx.fillRect(28, 140, 662, 308);
   drawCraftAsset(ctx, 'rack', RACK.x + RACK.w / 2, RACK.y + RACK.h / 2, RACK.w, RACK.h);
@@ -199,15 +168,6 @@ export function drawCrafting(ctx, craft, world, reducedMotion = false) {
     for (const nail of craft.nails)
       if (!nail.placed) contour(ctx, { ...nail, w: 12, h: 12 }, nail.target);
   if (craft.drag && craft.placement) contour(ctx, craft.drag.part, craft.placement, true);
-  if (craft.targetNail) {
-    const nail = craft.targetNail;
-    const head = nailHeadPoint(nail);
-    ctx.strokeStyle = '#e5d58b';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.arc(head.x, head.y, 7, 0, Math.PI * 2);
-    ctx.stroke();
-  }
   if (craft.hammer.state !== 'available') {
     drawHammer(ctx, hammerPose(craft.hammer));
     if (craft.hammer.state === 'ready')
@@ -244,14 +204,8 @@ export function drawCrafting(ctx, craft, world, reducedMotion = false) {
     ctx.lineTo(x, y + 10);
     ctx.stroke();
   }
-  if (craft.state === 'hammer') {
-    const hits = craft.nails.reduce((sum, nail) => sum + nail.hits, 0);
-    for (let i = 0; i < 12; i++) {
-      ctx.fillStyle = i < hits ? '#bce19d' : '#514d39';
-      ctx.beginPath();
-      ctx.arc(392 + i * 16, 466, 3, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
+  drawDecorativeFrame(ctx);
+  drawFrameTitle(ctx);
+  drawCloseButton(ctx, craft);
   ctx.restore();
 }

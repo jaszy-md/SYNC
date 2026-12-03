@@ -1,0 +1,33 @@
+// All positions share the existing workbench's logical coordinate system.
+export const CRAFT_UI = {
+  viewportFill: 0.88,
+  frame: { x: -60, y: -82, w: 1080, h: (1080 * 941) / 1672 },
+  content: { x: 28, y: 20, w: 904, h: 448 },
+  title: { x: 480, y: -39, maxWidth: 232, fontSize: 22, color: '#fff0cc' },
+  close: { x: 884, y: 36, w: 36, h: 36, bevel: 4, pressedTime: 0.13 },
+  tracker: {
+    x: 150,
+    y: 69,
+    spacing: 220,
+    w: 44,
+    h: 38,
+    iconW: 28,
+    iconH: 25,
+    icons: [
+      { kind: 'plankA', w: 30, h: 12, angle: -0.12 },
+      { kind: 'connector', w: 28, h: 18 },
+      { kind: 'nail', w: 12, h: 25 },
+      { kind: 'hammer', w: 24, h: 27, angle: 0.25 },
+    ],
+    lineWidth: 2,
+    neutral: '#605b4b',
+    gold: '#e5c76f',
+    green: '#9eb787',
+    background: '#252720',
+    glow: 5,
+    futureAlpha: 0.5,
+    checkTime: 0.12,
+    lineTime: 0.2,
+    activateTime: 0.12,
+  },
+};

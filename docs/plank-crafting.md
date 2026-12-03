@@ -157,3 +157,17 @@ en zinkfasen afzonderlijk bekeken. Deze pauzepunten veranderen de productiegame 
 De complete testset bevat 209 geslaagde tests; lint, opmaak en productiebuild slagen.
 
 Fysieke Xbox/PlayStation-hardware en daadwerkelijke rumble zijn nog niet gevalideerd.
+
+## V6 · Omlijsting en voortgang
+
+De actuele visuele configuratie staat in [bridge-crafting.md](bridge-crafting.md).
+V6 voegt het meegeleverde transparante `crafting-frame.png` toe, verplaatst de titel
+naar het middenbordje en tekent één verbonden tracker met vier identieke vakjes.
+Vinkjes staan binnen de vakjes. De nieuwe vierkante sluitknop deelt haar hitbox met
+de zichtbare geometrie. De ronde spijkerdoelring en impactstipjes zijn verwijderd;
+plaatsingscontouren en alle V5-spelmechanieken blijven behouden.
+
+De decoratieve buitenomtrek wordt samen met inhoud en hit-testing uniform geschaald;
+alleen de oude procedurele buitenrand wordt vervangen. Bij ontbrekende frame-PNG
+blijft een houten fallback beschikbaar. `craftingChrome.js` en `visualConfig.js`
+scheiden omlijsting en presentatie-instellingen van de puzzellogica.

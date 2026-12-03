@@ -324,7 +324,7 @@ test('fallback still renders when no browser image loader exists', () => {
   );
 });
 
-test('asset manager loads the three supplied English PNGs and rendering uses source trim with aspect-preserving rectangles', async (t) => {
+test('asset manager loads the supplied tools and decorative frame and rendering uses source trim with aspect-preserving rectangles', async (t) => {
   const saved = Object.getOwnPropertyDescriptor(globalThis, 'Image');
   t.after(() =>
     saved ? Object.defineProperty(globalThis, 'Image', saved) : delete globalThis.Image,
@@ -342,7 +342,7 @@ test('asset manager loads the three supplied English PNGs and rendering uses sou
     },
   });
   const images = await preloadCraftAssets();
-  assert.equal(images.length, 3);
+  assert.equal(images.length, 4);
   assert.ok(images.every(Boolean));
   const calls = [],
     ctx = new Proxy(

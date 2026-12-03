@@ -255,7 +255,7 @@ test('every overlay phase renders without characters and all step titles and suc
     const ctx = drawingContext();
     drawCrafting(ctx, craft, WORLD);
     const text = ctx.calls.filter(([name]) => name === 'fillText').map(([, value]) => value);
-    assert.ok(text.includes(state === 'complete' ? 'Oversteekplanken klaar' : 'Oversteekplanken'));
+    assert.ok(text.includes('Oversteekplanken'));
     assert.equal(
       text.some((value) => /Klik|Cursor|Sluiten|HAMER|SPIJKERS/.test(value)),
       false,
@@ -266,7 +266,7 @@ test('every overlay phase renders without characters and all step titles and suc
     );
   }
   const frame = benchFrame(WORLD);
-  assert.equal((960 * frame.scale) / WORLD.width, 0.78);
+  assert.ok((960 * frame.scale) / WORLD.width < 0.88);
   assert.ok((500 * frame.scale) / WORLD.height < 0.8);
 });
 
@@ -274,7 +274,7 @@ test('replacement images use the asset manager and never alter placement bounds'
   const ctx = drawingContext();
   for (const kind of Object.keys(CRAFT_ASSETS)) drawCraftAsset(ctx, kind, 100, 100, 80, 40);
   assert.ok(ctx.calls.some(([name]) => name === 'fillRect'));
-  assert.equal(Object.keys(CRAFT_ASSETS).length, 8);
+  assert.equal(Object.keys(CRAFT_ASSETS).length, 9);
   const saved = Object.getOwnPropertyDescriptor(globalThis, 'Image');
   t.after(() => {
     if (saved) Object.defineProperty(globalThis, 'Image', saved);

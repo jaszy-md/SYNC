@@ -1,4 +1,5 @@
 import { connectorHole, nailHeadPoint } from './assetGeometry.js';
+import { CRAFT_UI } from './visualConfig.js';
 export const CRAFT_STATES = Object.freeze({
   AVAILABLE: 'available',
   INTRO: 'intro',
@@ -11,7 +12,7 @@ export const CRAFT_STATES = Object.freeze({
 });
 export const CRAFT_STEPS = ['planks', 'connectors', 'nails', 'hammer'].map((state) => ({ state }));
 export const BENCH = { width: 960, height: 500 };
-export const CLOSE = { x: 814, y: 20, w: 122, h: 36 };
+export const CLOSE = CRAFT_UI.close;
 export const MATERIALS = { x: 655, y: 485, w: 36, h: 46 };
 export const MATERIAL_POSES = [
   { x: 652, y: 474, angle: -1.3, w: 118, h: 12 },
@@ -89,10 +90,14 @@ export function createCraftParts() {
   return parts;
 }
 export function benchFrame(world) {
-  const scale = Math.min((world.width * 0.78) / BENCH.width, (world.height * 0.78) / BENCH.height);
+  const outer = CRAFT_UI.frame;
+  const scale = Math.min(
+    (world.width * CRAFT_UI.viewportFill) / outer.w,
+    (world.height * CRAFT_UI.viewportFill) / outer.h,
+  );
   return {
-    x: (world.width - BENCH.width * scale) / 2,
-    y: (world.height - BENCH.height * scale) / 2,
+    x: (world.width - outer.w * scale) / 2 - outer.x * scale,
+    y: (world.height - outer.h * scale) / 2 - outer.y * scale,
     scale,
   };
 }

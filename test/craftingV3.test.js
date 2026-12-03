@@ -113,7 +113,7 @@ test('object feedback disappears after 550ms while permanent checkmarks only bel
   drawCrafting(ctx, craft, WORLD);
   const strokes = ctx.calls.filter(([name]) => name === 'moveTo');
   assert.equal(
-    strokes.some(([, , y]) => y === 111),
+    strokes.some(([, x, y]) => x === -4 && y === 0),
     false,
     'no complete step yet',
   );
@@ -121,7 +121,10 @@ test('object feedback disappears after 550ms while permanent checkmarks only bel
   craft.update(0.7);
   const done = ctxRecorder();
   drawCrafting(done, craft, WORLD);
-  assert.equal(done.calls.filter(([name, , y]) => name === 'moveTo' && y === 111).length, 1);
+  assert.equal(
+    done.calls.filter(([name, x, y]) => name === 'moveTo' && x === -4 && y === 0).length,
+    1,
+  );
 });
 
 test('all rack materials render in the first phase but cannot be selected before their step', () => {

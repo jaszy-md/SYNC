@@ -91,10 +91,7 @@ test('every phase shows only the crossing title and close icon, with pictorial p
     craft.state = state;
     craft.opacity = 1;
     drawCrafting(ctx, craft, WORLD);
-    assert.deepEqual(text, [
-      state === 'complete' ? 'Oversteekplanken klaar' : 'Oversteekplanken',
-      '×',
-    ]);
+    assert.deepEqual(text, ['Oversteekplanken']);
   }
 });
 test('each step begins with three stronger pulses then settles; reduced motion stays steady', () => {

@@ -227,7 +227,7 @@
             accumulator -= 1 / 120;
             continue;
           }
-          if (scene === 'complete') stage.crafting.age = 0;
+          if (scene === 'complete') stage.crafting.age = Math.min(stage.crafting.age, 0.8);
           const craft = stage.crafting,
             h = craft.hammer,
             phase = phaseSelect.value;

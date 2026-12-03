@@ -7,6 +7,7 @@ export const CRAFT_ASSETS = {
   bench: '/assets/images/stage2/crafting/workbench.png',
   crossing: '/assets/images/stage2/crafting/crossing-planks.png',
   rack: '/assets/images/stage2/crafting/tool-rack.png',
+  frame: '/assets/images/stage2/crafting/crafting-frame.png',
 };
 
 // Anchors are normalized in the FULL source PNG, including transparent margins.

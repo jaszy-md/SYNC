@@ -1,5 +1,6 @@
 import { connectorHole, nailHeadPoint } from './assetGeometry.js';
 import { CRAFT_UI } from './visualConfig.js';
+import { PLANK_WORLD } from '../objects/plankConfig.js';
 export const CRAFT_STATES = Object.freeze({
   AVAILABLE: 'available',
   INTRO: 'intro',
@@ -17,7 +18,19 @@ export const MATERIALS = { x: 655, y: 485, w: 36, h: 46 };
 export const MATERIAL_POSES = [
   { x: 652, y: 474, angle: -1.3, w: 118, h: 12 },
   { x: 669, y: 477, angle: -1.39, w: 110, h: 12 },
-];
+].map((pose) => {
+  const scale = PLANK_WORLD.materialScale;
+  const w = pose.w * scale,
+    h = pose.h * scale;
+  return {
+    ...pose,
+    w,
+    h,
+    y:
+      PLANK_WORLD.materialGroundY -
+      (Math.abs(Math.sin(pose.angle)) * w + Math.abs(Math.cos(pose.angle)) * h) / 2,
+  };
+});
 export const HAMMER_HOME = { x: 824, y: 190 };
 export const HAMMER_STORAGE = { kind: 'hammer', x: 824, y: 229, w: 84, h: 106, angle: -0.12 };
 export const RACK = { x: 710, y: 140, w: 222, h: 308 };

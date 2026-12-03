@@ -3,10 +3,14 @@ import { drawCraftAsset } from '../crafting/craftingAssets.js';
 import { drawMaterials } from '../crafting/craftingView.js';
 import { MATERIALS } from '../crafting/craftingConfig.js';
 
-const THICKNESS = 10;
-export const CROSSING_TIMING = { turn: 0.3, place: 0.8, wait: 1.1, break: 0.6, sink: 2 };
-const SUPPORT = { x: QUICKSAND.x - 24, y: LAND.lower.y, w: 24, h: LAND.low.y - LAND.lower.y };
-const PLANK_PATH = { x: SUPPORT.x, y: LAND.lower.y - THICKNESS, w: QUICKSAND.w + 48, h: THICKNESS };
+import { PLANK_WORLD as W, crossingGeometry } from './plankConfig.js';
+
+const THICKNESS = W.thickness;
+const PATH = crossingGeometry();
+const rotatePoint = (pose, x, y) => ({
+  x: pose.x + Math.cos(pose.angle) * x - Math.sin(pose.angle) * y,
+  y: pose.y + Math.sin(pose.angle) * x + Math.cos(pose.angle) * y,
+});
 const PLACE_X = LAND.lower.x + 12;
 
 export class Plank {
@@ -14,8 +18,16 @@ export class Plank {
     this.state = 'materials';
     this.carrier = null;
     this.pose = { x: LAND.nearBank.x - 40, y: LAND.nearBank.y - THICKNESS, angle: 0 };
-    this.crossing = { ...PLANK_PATH };
-    this.support = { ...SUPPORT };
+    this.crossing = {
+      x: PATH.x,
+      y: PATH.rightY,
+      w: PATH.w,
+      h: PATH.leftY - PATH.rightY + THICKNESS,
+      slope: (PATH.rightY - PATH.leftY) / PATH.w,
+      surfaceY: (x) => this.surfaceY(x),
+      stepHeight: THICKNESS + 2,
+    };
+    this.warning = { started: false, age: 0 };
     this.helper = null;
     this.crossed = new Set();
     this.approached = new Set();
@@ -24,10 +36,9 @@ export class Plank {
     this.elapsed = 0;
     this.auto = null;
     this.safeCheckpoint = false;
-    this.fragments = [];
   }
   get solids() {
-    return ['placed', 'breaking'].includes(this.state) ? [this.crossing, this.support] : [];
+    return ['placed', 'unstable'].includes(this.state) ? [this.crossing] : [];
   }
   canDiscover(player) {
     return (
@@ -65,23 +76,35 @@ export class Plank {
     return false;
   }
   carriedPose(player) {
-    return { x: player.x + player.w / 2 - PLANK_PATH.w / 2, y: player.y + 16, angle: -0.12 };
+    return { x: player.x + player.w / 2, y: player.y + 16, angle: -0.12 };
   }
   recover() {
     // A respawn during the short sequence resumes it with the same carrier.
     if (!this.auto) return;
     this.auto = { phase: 'return', elapsed: 0 };
   }
-  stepOnto(player, move, dt) {
-    if (!this.solids.length || !player.grounded || move >= 0) return;
-    const edge = PLANK_PATH.x + PLANK_PATH.w;
-    if (
-      player.x >= edge - player.w &&
-      player.x - 240 * dt < edge &&
-      player.x < edge + 4 &&
-      Math.abs(player.y + player.h - LAND.lower.y) < 1
-    )
-      player.y = PLANK_PATH.y - player.h;
+  surfaceY(x) {
+    const offset = this.wobble();
+    return PATH.leftY + ((x - offset.x - PATH.x) / PATH.w) * (PATH.rightY - PATH.leftY) + offset.y;
+  }
+  wobble() {
+    if (!this.warning.started || !['placed', 'unstable'].includes(this.state))
+      return { x: 0, y: 0 };
+    const strength = Math.min(1, this.warning.age / W.warning.rampTime);
+    const phase = this.warning.age * W.warning.frequency * Math.PI * 2;
+    return {
+      x: Math.cos(phase) * W.warning.intensity * 0.25 * strength,
+      y: (Math.sin(phase) * W.warning.intensity + W.warning.sag) * strength,
+    };
+  }
+  onSurface(player) {
+    const center = player.x + player.w / 2;
+    return (
+      player.grounded &&
+      center >= PATH.x &&
+      center <= PATH.x + PATH.w &&
+      Math.abs(player.y + player.h - this.surfaceY(center)) < 2
+    );
   }
   everyoneSafe(stage) {
     return stage.players.every(
@@ -91,13 +114,18 @@ export class Plank {
         player.grounded &&
         !player.hanging &&
         player.x >= LAND.lower.x &&
-        player.y + player.h <= LAND.lower.y &&
-        !(
-          player.x < PLANK_PATH.x + PLANK_PATH.w &&
-          player.x + player.w > PLANK_PATH.x &&
-          Math.abs(player.y + player.h - PLANK_PATH.y) < 1
+        !this.onSurface(player) &&
+        Object.values(LAND).some(
+          (bank) =>
+            player.x >= bank.x &&
+            player.x + player.w <= bank.x + bank.w &&
+            Math.abs(player.y + player.h - bank.y) < 1,
         ),
     );
+  }
+  visiblePose() {
+    const offset = this.wobble();
+    return { ...this.pose, x: this.pose.x + offset.x, y: this.pose.y + offset.y };
   }
   update(dt, stage) {
     // Remember the waiting partner before they jump as placement finishes.
@@ -130,7 +158,7 @@ export class Plank {
       if (this.state === 'auto-carry') {
         player.facing = -1;
         this.pose = this.carriedPose(player);
-        if (this.auto.phase === 'turn' && this.auto.elapsed >= CROSSING_TIMING.turn)
+        if (this.auto.phase === 'turn' && this.auto.elapsed >= W.placement.turn)
           this.auto = { phase: 'walk', elapsed: 0 };
         if (this.auto.phase === 'walk' && Math.abs(player.x - PLACE_X) < 0.5 && player.grounded) {
           this.state = 'auto-place';
@@ -138,76 +166,90 @@ export class Plank {
           this.from = { ...this.pose };
         }
       } else if (this.state === 'auto-place') {
-        const t = Math.min(1, this.auto.elapsed / CROSSING_TIMING.place);
+        const t = Math.min(1, this.auto.elapsed / W.placement.duration);
         const ease = t * t * (3 - 2 * t);
         this.pose = {
-          x: this.from.x + (PLANK_PATH.x - this.from.x) * ease,
-          y: this.from.y + (PLANK_PATH.y - this.from.y) * t * t,
-          angle: this.from.angle * (1 - ease) - Math.sin(Math.PI * t) * 0.22,
+          x: this.from.x + (PATH.pose.x - this.from.x) * ease,
+          y: this.from.y + (PATH.pose.y - this.from.y) * t * t,
+          angle:
+            this.from.angle +
+            (PATH.angle - this.from.angle) * ease -
+            Math.sin(Math.PI * t) * W.placement.arc,
         };
         if (t === 1) {
           this.state = 'placed';
-          this.pose = { x: PLANK_PATH.x, y: PLANK_PATH.y, angle: 0 };
+          this.pose = { ...PATH.pose };
           this.carrier = null;
           this.auto = { phase: 'step-back', elapsed: 0 };
-          for (const other of stage.players)
+          for (const other of stage.players) {
+            const center = other.x + other.w / 2,
+              top = this.surfaceY(center);
             if (
               other.grounded &&
-              other.x < PLANK_PATH.x + PLANK_PATH.w &&
-              other.x + other.w > PLANK_PATH.x &&
-              other.y + other.h > PLANK_PATH.y &&
-              other.y + other.h <= PLANK_PATH.y + THICKNESS
+              center >= PATH.x &&
+              center <= PATH.x + PATH.w &&
+              other.y + other.h >= top &&
+              other.y + other.h - top <= THICKNESS + 2
             )
-              other.y = PLANK_PATH.y - other.h;
+              other.y = top - other.h;
+          }
         }
       }
       return;
     }
+    if (this.state === 'falling') {
+      this.elapsed = Math.min(W.fall.duration, this.elapsed + dt);
+      const t = this.elapsed / W.fall.duration;
+      const angle = this.fallFrom.angle - W.fall.angle * t * t;
+      const pivot = {
+        x: this.fallPivot.x - W.fall.slide * t * t,
+        y: this.fallPivot.y + W.fall.drop * t * t,
+      };
+      const relative = rotatePoint({ x: 0, y: 0, angle }, PATH.length / 2, -THICKNESS / 2);
+      this.pose = { x: pivot.x - relative.x, y: pivot.y - relative.y, angle };
+      if (t === 1) {
+        this.state = 'sinking';
+        this.elapsed = 0;
+        this.sinkFrom = { ...this.pose };
+      }
+      return;
+    }
     if (this.state === 'sinking') {
-      this.elapsed = Math.min(CROSSING_TIMING.sink, this.elapsed + dt);
-      this.fragments = this.fragmentPoses();
-      if (this.elapsed === CROSSING_TIMING.sink) {
+      this.elapsed = Math.min(W.sink.duration, this.elapsed + dt);
+      this.pose = {
+        ...this.sinkFrom,
+        y: this.sinkFrom.y + this.elapsed * W.sink.speed,
+        angle: this.sinkFrom.angle - (W.sink.tilt * this.elapsed) / W.sink.duration,
+      };
+      if (this.elapsed === W.sink.duration) {
         this.state = 'consumed';
-        this.fragments = [];
         this.speech = null;
       }
       return;
     }
-    if (this.state === 'breaking') {
-      if (!this.everyoneSafe(stage)) {
-        this.state = 'placed';
-        this.elapsed = 0;
-        return;
-      }
-      this.elapsed += dt;
-      if (this.elapsed >= CROSSING_TIMING.break) {
-        this.state = 'sinking';
-        this.elapsed = 0;
-        this.safeCheckpoint = true;
-        this.fragments = this.fragmentPoses();
-      }
-      return;
-    }
-    if (this.state !== 'placed') return;
+    if (!['placed', 'unstable'].includes(this.state)) return;
+    if (this.warning.started) this.warning.age += dt;
     if (!this.thanked)
       for (const player of stage.players) {
         if (player.id === this.helper || stage.sinking[player.id] || stage.respawns[player.id])
           continue;
         if (player.grounded && player.x + player.w / 2 <= QUICKSAND.x)
           this.approached.add(player.id);
-        if (
-          this.approached.has(player.id) &&
-          player.grounded &&
-          Math.abs(player.y + player.h - PLANK_PATH.y) < 1 &&
-          player.x + player.w / 2 > QUICKSAND.x &&
-          player.x + player.w / 2 < LAND.lower.x
-        )
+        if (this.approached.has(player.id) && this.onSurface(player)) {
           this.crossed.add(player.id);
+          const progress = (player.x + player.w / 2 - QUICKSAND.x) / QUICKSAND.w;
+          if (progress >= W.warning.start && !this.warning.started) {
+            this.warning.started = true;
+            this.warning.age = 0;
+            this.state = 'unstable';
+          }
+        }
         if (
           this.crossed.has(player.id) &&
           player.grounded &&
           player.x >= LAND.lower.x &&
-          player.y + player.h <= LAND.lower.y
+          !this.onSurface(player) &&
+          Math.abs(player.y + player.h - LAND.lower.y) < 1
         ) {
           this.thanked = true;
           this.speech = { index: player.id, until: stage.time + 2 };
@@ -215,26 +257,15 @@ export class Plank {
       }
     if (this.thanked && this.everyoneSafe(stage)) {
       this.elapsed += dt;
-      if (this.elapsed >= CROSSING_TIMING.wait) {
-        this.state = 'breaking';
+      if (this.elapsed >= W.fall.wait) {
+        this.pose = this.visiblePose();
+        this.fallFrom = { ...this.pose };
+        this.fallPivot = rotatePoint(this.pose, PATH.length / 2, -THICKNESS / 2);
+        this.state = 'falling';
         this.elapsed = 0;
+        this.safeCheckpoint = true;
       }
     } else this.elapsed = 0;
-  }
-  fragmentPoses() {
-    const t = this.elapsed / CROSSING_TIMING.sink;
-    return [-1, 1].map((side, i) => ({
-      x: PLANK_PATH.x + PLANK_PATH.w * (i ? 0.75 : 0.25) + side * t * 9,
-      y:
-        PLANK_PATH.y +
-        THICKNESS / 2 +
-        t * (QUICKSAND.y - PLANK_PATH.y + 28) +
-        i * Math.sin(t * Math.PI) * 8,
-      w: PLANK_PATH.w / 2 - 2,
-      h: THICKNESS,
-      angle: side * (0.03 + t * 0.5),
-      alpha: 1 - t * t,
-    }));
   }
   draw(ctx) {
     if (this.state === 'consumed') return;
@@ -242,56 +273,41 @@ export class Plank {
       drawMaterials(ctx);
       return;
     }
-    if (this.state === 'sinking') {
-      for (const [i, part] of this.fragments.entries()) {
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(0, 0, 1200, QUICKSAND.y + 2);
-        ctx.clip();
-        ctx.globalAlpha *= part.alpha;
-        drawCraftAsset(ctx, i ? 'plankB' : 'plankA', part.x, part.y, part.w, part.h, part.angle);
-        ctx.restore();
-      }
+    const submerged = ['falling', 'sinking'].includes(this.state);
+    ctx.save();
+    if (submerged) {
+      // Hide timber behind existing bank faces and the opaque mud surface, never by fading it.
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(1200, 0);
+      ctx.lineTo(1200, LAND.lower.y);
+      ctx.lineTo(LAND.lower.x, LAND.lower.y);
+      ctx.lineTo(LAND.lower.x, QUICKSAND.y);
+      ctx.lineTo(QUICKSAND.x, QUICKSAND.y);
+      ctx.lineTo(QUICKSAND.x, LAND.low.y);
+      ctx.lineTo(0, LAND.low.y);
+      ctx.closePath();
+      ctx.clip();
+    }
+    const pose = this.visiblePose();
+    drawCraftAsset(ctx, 'crossing', pose.x, pose.y, PATH.length, THICKNESS, pose.angle);
+    ctx.restore();
+    if (submerged && W.sink.ripples) {
       ctx.save();
-      ctx.globalAlpha *= Math.sin((this.elapsed / CROSSING_TIMING.sink) * Math.PI) * 0.6;
-      ctx.strokeStyle = '#b59a52';
-      ctx.lineWidth = 2;
-      for (let i = 0; i < 2; i++) {
-        const x = QUICKSAND.x + QUICKSAND.w * (i ? 0.75 : 0.25);
-        ctx.beginPath();
-        ctx.ellipse(x, QUICKSAND.y, 12 + this.elapsed * 8, 3, 0, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-      ctx.restore();
-      return;
-    }
-    if (['placed', 'breaking'].includes(this.state)) {
-      const { x, y, w, h } = this.support;
-      ctx.fillStyle = '#493425';
-      ctx.fillRect(x, y, w, h);
-      ctx.fillStyle = '#a47a46';
-      for (let row = 0; row < h; row += 10) ctx.fillRect(x + 2, y + row, w - 4, 3);
-    }
-    if (this.state === 'breaking') {
-      for (const [i, side] of [-1, 1].entries())
-        drawCraftAsset(
-          ctx,
-          i ? 'plankB' : 'plankA',
-          PLANK_PATH.x + PLANK_PATH.w * (i ? 0.75 : 0.25),
-          PLANK_PATH.y + THICKNESS / 2 + this.elapsed * 3,
-          PLANK_PATH.w / 2 - 1,
-          THICKNESS,
-          side * Math.sin(this.elapsed * 24) * 0.018,
-        );
-    } else
-      drawCraftAsset(
-        ctx,
-        'crossing',
-        this.pose.x + PLANK_PATH.w / 2,
-        this.pose.y + THICKNESS / 2,
-        PLANK_PATH.w,
-        THICKNESS,
-        this.pose.angle,
+      ctx.strokeStyle = '#ad9152';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.ellipse(
+        QUICKSAND.x + QUICKSAND.w * 0.45,
+        QUICKSAND.y,
+        12 + Math.sin(this.elapsed * 5) * 4,
+        3,
+        0,
+        0,
+        Math.PI * 2,
       );
+      ctx.stroke();
+      ctx.restore();
+    }
   }
 }

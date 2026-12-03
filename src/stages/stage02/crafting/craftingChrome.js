@@ -132,12 +132,13 @@ export function drawDecorativeFrame(ctx) {
 export function drawFrameTitle(ctx) {
   const title = UI.title;
   ctx.save();
-  ctx.font = `bold ${title.fontSize}px monospace`;
+  ctx.font = `${title.fontWeight} ${title.fontSize}px ${title.fontFamily}`;
+  ctx.letterSpacing = title.letterSpacing;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.shadowColor = '#30180d';
-  ctx.shadowBlur = 2;
-  ctx.shadowOffsetY = 2;
+  ctx.shadowColor = title.shadow.color;
+  ctx.shadowBlur = title.shadow.blur;
+  ctx.shadowOffsetY = title.shadow.offsetY;
   ctx.fillStyle = title.color;
   ctx.fillText('Oversteekplanken', title.x, title.y, title.maxWidth);
   ctx.restore();

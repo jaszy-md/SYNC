@@ -1,0 +1,90 @@
+TAP version 13
+# Subtest: title moves into the board with configurable warm serif typography and grounded materials shrink 18 percent
+ok 1 - title moves into the board with configurable warm serif typography and grounded materials shrink 18 percent
+  ---
+  duration_ms: 8.4969
+  ...
+# Subtest: one continuous inclined surface replaces the bearing and matches the rendered upper edge
+ok 2 - one continuous inclined surface replaces the bearing and matches the rendered upper edge
+  ---
+  duration_ms: 49.1877
+  ...
+# Subtest: walking both ways follows the slope with exact foot contact and no quicksand damage
+ok 3 - walking both ways follows the slope with exact foot contact and no quicksand damage
+  ---
+  duration_ms: 61.4845
+  ...
+# Subtest: warning starts once near 85 percent, ramps in and supports pausing and backtracking indefinitely
+ok 4 - warning starts once near 85 percent, ramps in and supports pausing and backtracking indefinitely
+  ---
+  duration_ms: 83.9831
+  ...
+# Subtest: grounded flag and horizontal position alone cannot trigger the final fall
+ok 5 - grounded flag and horizontal position alone cannot trigger the final fall
+  ---
+  duration_ms: 28.7519
+  ...
+# Subtest: one attached assembly tilts, falls and sinks behind mud/masonry with no opacity fade or fragments
+ok 6 - one attached assembly tilts, falls and sinks behind mud/masonry with no opacity fade or fragments
+  ---
+  duration_ms: 69.2839
+  ...
+# Subtest: one-way ramp catches a falling body but never turns its bounding box into a horizontal platform
+ok 7 - one-way ramp catches a falling body but never turns its bounding box into a horizontal platform
+  ---
+  duration_ms: 36.3444
+  ...
+# Subtest: player 1 automatically carries and places planks; partner crosses and the attached assembly sinks safely
+ok 8 - player 1 automatically carries and places planks; partner crosses and the attached assembly sinks safely
+  ---
+  duration_ms: 113.4619
+  ...
+# Subtest: player 2 automatically carries and places planks; partner crosses and the attached assembly sinks safely
+ok 9 - player 2 automatically carries and places planks; partner crosses and the attached assembly sinks safely
+  ---
+  duration_ms: 117.7267
+  ...
+# Subtest: auto sequence uses continuous physics, ignores owner actions and leaves the partner free
+ok 10 - auto sequence uses continuous physics, ignores owner actions and leaves the partner free
+  ---
+  duration_ms: 31.2948
+  ...
+# Subtest: all valid crafting start positions converge to the same crossing and full reset clears it
+ok 11 - all valid crafting start positions converge to the same crossing and full reset clears it
+  ---
+  duration_ms: 117.1541
+  ...
+# Subtest: crossing is not consumed before a successful left-to-right trip
+ok 12 - crossing is not consumed before a successful left-to-right trip
+  ---
+  duration_ms: 66.3317
+  ...
+# Subtest: collapse waits for grounded bank contacts and resets the wait if someone returns to the planks
+ok 13 - collapse waits for grounded bank contacts and resets the wait if someone returns to the planks
+  ---
+  duration_ms: 43.0082
+  ...
+# Subtest: a fall below the crossing still causes quicksand damage and preserves unconsumed planks
+ok 14 - a fall below the crossing still causes quicksand damage and preserves unconsumed planks
+  ---
+  duration_ms: 8.7661
+  ...
+# Subtest: respawn after consumption stays on the safe bank; reset restores the one-time puzzle
+ok 15 - respawn after consumption stays on the safe bank; reset restores the one-time puzzle
+  ---
+  duration_ms: 28.8283
+  ...
+# Subtest: respawn during an automatic carry resumes placement without leaving a stuck sequence
+ok 16 - respawn during an automatic carry resumes placement without leaving a stuck sequence
+  ---
+  duration_ms: 17.8371
+  ...
+1..16
+# tests 16
+# suites 0
+# pass 16
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1236.77

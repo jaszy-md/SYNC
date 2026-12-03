@@ -1,3 +1,4 @@
+import { crossingGeometry } from '../src/stages/stage02/objects/plankConfig.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Stage2 } from '../src/stages/stage02/stage02.js';
@@ -26,34 +27,34 @@ function cross(stage, id) {
   assert.ok(player.grounded && player.x >= LAND.lower.x);
 }
 for (const helper of [0, 1])
-  test(`player ${helper + 1} automatically carries and places planks; partner crosses and both pieces sink safely`, () => {
+  test(`player ${helper + 1} automatically carries and places planks; partner crosses and the attached assembly sinks safely`, () => {
     const stage = create(),
       partner = 1 - helper;
     stand(stage.players[partner], 350, LAND.low);
     craftPlanks(stage, helper);
     assert.equal(stage.plank.auto, null);
     assert.equal(stage.plank.carrier, null);
-    const { crossing, support } = stage.plank;
+    const { crossing } = stage.plank;
     assert.ok(crossing.x < QUICKSAND.x && crossing.x + crossing.w > LAND.lower.x);
-    assert.equal(crossing.y + crossing.h, LAND.lower.y);
-    assert.equal(support.y + support.h, LAND.low.y);
+    assert.equal('support' in stage.plank, false);
+    assert.equal(crossing.surfaceY(crossing.x) + 10, LAND.low.y);
+    assert.equal(crossing.surfaceY(crossing.x + crossing.w) + 10, LAND.lower.y);
     assert.equal(stage.plank.thanked, false);
     cross(stage, partner);
     assert.equal(stage.plank.speech.index, partner);
     step(stage, helper, {}, 150);
-    assert.equal(stage.plank.state, 'breaking');
-    assert.equal(stage.plank.solids.length, 2);
+    assert.equal(stage.plank.state, 'falling');
+    assert.equal(stage.plank.solids.length, 0);
     step(stage, helper, {}, 80);
     assert.equal(stage.plank.state, 'sinking');
-    assert.equal(stage.plank.fragments.length, 2);
+    assert.equal('fragments' in stage.plank, false);
     assert.equal(stage.plank.solids.length, 0);
-    const before = stage.plank.fragments.map((p) => p.y);
+    const before = stage.plank.pose.y;
     step(stage, helper, {}, 30);
-    assert.ok(stage.plank.fragments.every((p, i) => p.y > before[i]));
-    assert.notEqual(stage.plank.fragments[0].angle, stage.plank.fragments[1].angle);
+    assert.ok(stage.plank.pose.y > before);
     step(stage, helper, {}, 260);
     assert.equal(stage.plank.state, 'consumed');
-    assert.deepEqual(stage.plank.fragments, []);
+    assert.equal('fragments' in stage.plank, false);
     assert.equal(stage.plank.canPickUp(stage.players[helper]), false);
     assert.equal(stage.plank.interact(stage.players[helper]), false);
     assert.deepEqual(
@@ -100,13 +101,13 @@ test('all valid crafting start positions converge to the same crossing and full 
     step(stage, 0, {}, 650);
     assert.equal(stage.plank.state, 'placed');
     assert.equal(stage.plank.auto, null);
-    assert.equal(stage.plank.pose.x, stage.plank.crossing.x);
+    assert.equal(stage.plank.pose.x, crossingGeometry().pose.x);
     const old = stage.plank;
     stage.reset();
     assert.notEqual(stage.plank, old);
     assert.equal(stage.plank.state, 'materials');
     assert.equal(stage.plank.safeCheckpoint, false);
-    assert.deepEqual(stage.plank.fragments, []);
+    assert.equal('fragments' in stage.plank, false);
   }
 });
 
@@ -122,21 +123,30 @@ test('crossing is not consumed before a successful left-to-right trip', () => {
   assert.equal(stage.plank.thanked, false);
 });
 
-test('collapse waits for both players and pauses again if a player steps onto the planks', () => {
+test('collapse waits for grounded bank contacts and resets the wait if someone returns to the planks', () => {
   const stage = create();
   stand(stage.players[1], 350, LAND.low);
   craftPlanks(stage, 0);
   cross(stage, 1);
-  stand(stage.players[0], 490, stage.plank.crossing);
+  const onPlanks = () =>
+    Object.assign(stage.players[0], {
+      x: 490,
+      y: stage.plank.surfaceY(490 + stage.players[0].w / 2) - stage.players[0].h,
+      grounded: true,
+      vx: 0,
+      vy: 0,
+    });
+  onPlanks();
   step(stage, 0, {}, 400);
-  assert.equal(stage.plank.state, 'placed');
+  assert.equal(stage.plank.state, 'unstable');
+  assert.equal(stage.plank.solids.length, 1);
   stand(stage.players[0], 628, LAND.lower);
-  step(stage, 0, {}, 150);
-  assert.equal(stage.plank.state, 'breaking');
-  stand(stage.players[0], 490, stage.plank.crossing);
-  step(stage);
-  assert.equal(stage.plank.state, 'placed');
-  assert.equal(stage.plank.solids.length, 2);
+  step(stage, 0, {}, 60);
+  assert.equal(stage.plank.state, 'unstable');
+  onPlanks();
+  step(stage, 0, {}, 400);
+  assert.equal(stage.plank.state, 'unstable');
+  assert.equal(stage.plank.solids.length, 1);
 });
 
 test('a fall below the crossing still causes quicksand damage and preserves unconsumed planks', () => {

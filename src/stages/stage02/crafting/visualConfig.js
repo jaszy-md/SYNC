@@ -3,7 +3,17 @@ export const CRAFT_UI = {
   viewportFill: 0.88,
   frame: { x: -60, y: -82, w: 1080, h: (1080 * 941) / 1672 },
   content: { x: 28, y: 20, w: 904, h: 448 },
-  title: { x: 480, y: -39, maxWidth: 232, fontSize: 22, color: '#fff0cc' },
+  title: {
+    x: 480,
+    y: -29,
+    maxWidth: 214,
+    fontSize: 23,
+    fontFamily: 'Georgia, "Palatino Linotype", serif',
+    fontWeight: 700,
+    letterSpacing: '0.35px',
+    color: '#f5e1b5',
+    shadow: { color: '#3b2111', blur: 2, offsetY: 1.5 },
+  },
   close: { x: 884, y: 36, w: 36, h: 36, bevel: 4, pressedTime: 0.13 },
   tracker: {
     x: 150,

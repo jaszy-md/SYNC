@@ -1,0 +1,1151 @@
+
+> sync-level-one@0.1.0 check
+> npm run lint && npm run format:check && npm test && npm run build
+
+
+> sync-level-one@0.1.0 lint
+> eslint .
+
+
+> sync-level-one@0.1.0 format:check
+> prettier . --check
+
+Checking formatting...
+All matched files use Prettier code style!
+
+> sync-level-one@0.1.0 test
+> node --test
+
+TAP version 13
+# Subtest: preloads once, unlocks on gesture, overlaps voices and releases ended sources
+ok 1 - preloads once, unlocks on gesture, overlaps voices and releases ended sources
+  ---
+  duration_ms: 4.7691
+  ...
+# Subtest: unavailable audio, failed fetches, unsupported codecs and rejected unlock are harmless
+ok 2 - unavailable audio, failed fetches, unsupported codecs and rejected unlock are harmless
+  ---
+  duration_ms: 4.6235
+  ...
+# Subtest: Stage 1 emits only actual jumps and projectiles, for every character and after restart
+ok 3 - Stage 1 emits only actual jumps and projectiles, for every character and after restart
+  ---
+  duration_ms: 26.2547
+  ...
+# Subtest: shared hints render single-key circles and longer pills using only the current label
+ok 4 - shared hints render single-key circles and longer pills using only the current label
+  ---
+  duration_ms: 13.2883
+  ...
+# Subtest: symbol hints require range and the correct role and disappear after completion
+ok 5 - symbol hints require range and the correct role and disappear after completion
+  ---
+  duration_ms: 10.8249
+  ...
+# Subtest: usable battery, winch and exit hints follow role, input assignment and progression
+ok 6 - usable battery, winch and exit hints follow role, input assignment and progression
+  ---
+  duration_ms: 6.0439
+  ...
+# Subtest: Mica unlock requires collecting the device and world hints reveal only on entering their range
+ok 7 - Mica unlock requires collecting the device and world hints reveal only on entering their range
+  ---
+  duration_ms: 8.6205
+  ...
+# Subtest: the jungle vine accepts the mapped keyboard and controller buttons and shows their labels
+ok 8 - the jungle vine accepts the mapped keyboard and controller buttons and shows their labels
+  ---
+  duration_ms: 34.587
+  ...
+# Subtest: gameplay keys prevent browser defaults, ignore menus/text entry and clear on blur
+ok 9 - gameplay keys prevent browser defaults, ignore menus/text entry and clear on blur
+  ---
+  duration_ms: 2.6494
+  ...
+# Subtest: spatial focus follows all four directions independent of DOM order and does not wrap
+ok 10 - spatial focus follows all four directions independent of DOM order and does not wrap
+  ---
+  duration_ms: 1.4149
+  ...
+# Subtest: armed keyboard layout uses right Ctrl while unarmed controller retains west interaction
+ok 11 - armed keyboard layout uses right Ctrl while unarmed controller retains west interaction
+  ---
+  duration_ms: 1.4598
+  ...
+# Subtest: WASD uses F and shoot ownership follows the sampled owner instead of a fixed player index
+ok 12 - WASD uses F and shoot ownership follows the sampled owner instead of a fixed player index
+  ---
+  duration_ms: 1.3767
+  ...
+# Subtest: armed west/analog trigger share shoot, LB interacts and pickup press never also shoots
+ok 13 - armed west/analog trigger share shoot, LB interacts and pickup press never also shoots
+  ---
+  duration_ms: 2.0972
+  ...
+# Subtest: controller families label pickup instructions and armed interaction hints correctly
+ok 14 - controller families label pickup instructions and armed interaction hints correctly
+  ---
+  duration_ms: 0.9614
+  ...
+# Subtest: D-pad and dominant stick axis expose four directional edges; action mappings stay intact
+ok 15 - D-pad and dominant stick axis expose four directional edges; action mappings stay intact
+  ---
+  duration_ms: 5.6175
+  ...
+# Subtest: equal-name controllers remain independent and disconnect clears only the matching assignment
+ok 16 - equal-name controllers remain independent and disconnect clears only the matching assignment
+  ---
+  duration_ms: 2.3739
+  ...
+# Subtest: first detected controller is assigned automatically without replacing or duplicating assignments
+ok 17 - first detected controller is assigned automatically without replacing or duplicating assignments
+  ---
+  duration_ms: 2.7337
+  ...
+# Subtest: assignments determine one input source and unique keyboard layouts for every combination
+ok 18 - assignments determine one input source and unique keyboard layouts for every combination
+  ---
+  duration_ms: 3.1143
+  ...
+# Subtest: disconnect restores Arrow Keys for the remaining keyboard player and WASD/arrows when both disconnect
+ok 19 - disconnect restores Arrow Keys for the remaining keyboard player and WASD/arrows when both disconnect
+  ---
+  duration_ms: 2.5048
+  ...
+# Subtest: slender boards preserve plank path length, connectors and nails fit the assembled boards
+ok 20 - slender boards preserve plank path length, connectors and nails fit the assembled boards
+  ---
+  duration_ms: 8.1923
+  ...
+# Subtest: rotated and scaled hit testing rejects points outside the true plank shape and rendering uses the same pose
+ok 21 - rotated and scaled hit testing rejects points outside the true plank shape and rendering uses the same pose
+  ---
+  duration_ms: 1.5938
+  ...
+# Subtest: one click picks up, pointer movement without buttons carries, a second click places, cancellation restores
+ok 22 - one click picks up, pointer movement without buttons carries, a second click places, cancellation restores
+  ---
+  duration_ms: 7.0349
+  ...
+# Subtest: object feedback disappears after 550ms while permanent checkmarks only belong to completed steps
+ok 23 - object feedback disappears after 550ms while permanent checkmarks only belong to completed steps
+  ---
+  duration_ms: 57.3647
+  ...
+# Subtest: all rack materials render in the first phase but cannot be selected before their step
+ok 24 - all rack materials render in the first phase but cannot be selected before their step
+  ---
+  duration_ms: 31.916
+  ...
+# Subtest: virtual cursor has deadzone, bounds, continuous movement and does not jump when switching devices
+ok 25 - virtual cursor has deadzone, bounds, continuous movement and does not jump when switching devices
+  ---
+  duration_ms: 18.5684
+  ...
+# Subtest: held A yields a single edge and other controllers cannot act
+ok 26 - held A yields a single edge and other controllers cannot act
+  ---
+  duration_ms: 1.7537
+  ...
+# Subtest: keyboard input respects the owning layout and mixed-controller assignments
+ok 27 - keyboard input respects the owning layout and mixed-controller assignments
+  ---
+  duration_ms: 11.1989
+  ...
+# Subtest: invalid hammer action has no progress; impact target remains fixed if the cursor moves
+ok 28 - invalid hammer action has no progress; impact target remains fixed if the cursor moves
+  ---
+  duration_ms: 5.7163
+  ...
+# Subtest: gamepad A does not repeat a hammer stroke when held through a complete animation
+ok 29 - gamepad A does not repeat a hammer stroke when held through a complete animation
+  ---
+  duration_ms: 13.6328
+  ...
+# Subtest: two simulated controllers complete every crafting step, twelve impacts, plank placement and partner crossing through real input
+ok 30 - two simulated controllers complete every crafting step, twelve impacts, plank placement and partner crossing through real input
+  ---
+  duration_ms: 729.4574
+  ...
+# Subtest: logical interface frame and cursor bounds remain consistent at desktop and smaller resolutions
+ok 31 - logical interface frame and cursor bounds remain consistent at desktop and smaller resolutions
+  ---
+  duration_ms: 49.4258
+  ...
+# Subtest: the full build and crossing also work using only the two assigned keyboard layouts
+ok 32 - the full build and crossing also work using only the two assigned keyboard layouts
+  ---
+  duration_ms: 318.6865
+  ...
+# Subtest: closing before impact cancels a stroke, and a different player cannot close the owned workbench
+ok 33 - closing before impact cancels a stroke, and a different player cannot close the owned workbench
+  ---
+  duration_ms: 1.9945
+  ...
+# Subtest: all supplied PNGs have English filenames, native proportions, transparency and measured visible bounds
+ok 34 - all supplied PNGs have English filenames, native proportions, transparency and measured visible bounds
+  ---
+  duration_ms: 319.7522
+  ...
+# Subtest: alpha hit testing rejects transparent margins, the empty hammer surround and connector holes
+ok 35 - alpha hit testing rejects transparent margins, the empty hammer surround and connector holes
+  ---
+  duration_ms: 285.4367
+  ...
+# Subtest: connector holes are measured centres and nail targets follow both normalized anchors under rotation and scaling
+ok 36 - connector holes are measured centres and nail targets follow both normalized anchors under rotation and scaling
+  ---
+  duration_ms: 64.1466
+  ...
+# Subtest: nails remain upright and keep their native aspect while being occluded deeper into the wood
+ok 37 - nails remain upright and keep their native aspect while being occluded deeper into the wood
+  ---
+  duration_ms: 2.1359
+  ...
+# Subtest: equipping animates from rack to first nail and cursor movement never moves the equipped hammer
+ok 38 - equipping animates from rack to first nail and cursor movement never moves the equipped hammer
+  ---
+  duration_ms: 15.3499
+  ...
+# Subtest: a different target starts travel only; actions during travel cannot strike
+ok 39 - a different target starts travel only; actions during travel cannot strike
+  ---
+  duration_ms: 3.808
+  ...
+# Subtest: each strike rotates the full hammer around one fixed hand pivot and face reaches the nail at impact
+ok 40 - each strike rotates the full hammer around one fixed hand pivot and face reaches the nail at impact
+  ---
+  duration_ms: 8.6246
+  ...
+# Subtest: the configured hand pivot is low on the handle and idle face stays above the nail
+ok 41 - the configured hand pivot is low on the handle and idle face stays above the nail
+  ---
+  duration_ms: 0.7678
+  ...
+# Subtest: a finished nail automatically retargets the next unfinished one after recovery
+ok 42 - a finished nail automatically retargets the next unfinished one after recovery
+  ---
+  duration_ms: 6.106
+  ...
+# Subtest: rest height follows visual nail depth and cancel returns the tool to the rack
+ok 43 - rest height follows visual nail depth and cancel returns the tool to the rack
+  ---
+  duration_ms: 7.9977
+  ...
+# Subtest: D-pad cycling selects a different nail without impact and respects ownership
+ok 44 - D-pad cycling selects a different nail without impact and respects ownership
+  ---
+  duration_ms: 2.2735
+  ...
+# Subtest: outside clicks, completed targets and button spam cannot produce extra strikes
+ok 45 - outside clicks, completed targets and button spam cannot produce extra strikes
+  ---
+  duration_ms: 2.3766
+  ...
+# Subtest: warm required-object glow disappears on placement and only current-step contours remain
+ok 46 - warm required-object glow disappears on placement and only current-step contours remain
+  ---
+  duration_ms: 152.483
+  ...
+# Subtest: fallback still renders when no browser image loader exists
+ok 47 - fallback still renders when no browser image loader exists
+  ---
+  duration_ms: 0.7422
+  ...
+# Subtest: asset manager loads the supplied tools and decorative frame and rendering uses source trim with aspect-preserving rectangles
+ok 48 - asset manager loads the supplied tools and decorative frame and rendering uses source trim with aspect-preserving rectangles
+  ---
+  duration_ms: 8.3298
+  ...
+# Subtest: active nail never strikes; another nail only selects; the visible hammer causes one impact
+ok 49 - active nail never strikes; another nail only selects; the visible hammer causes one impact
+  ---
+  duration_ms: 17.2286
+  ...
+# Subtest: hammer requires an incomplete target and its rotated alpha silhouette is the action region
+ok 50 - hammer requires an incomplete target and its rotated alpha silhouette is the action region
+  ---
+  duration_ms: 3.8287
+  ...
+# Subtest: controller arrival puts its cursor on the hammer and the same action logic respects the owner
+ok 51 - controller arrival puts its cursor on the hammer and the same action logic respects the owner
+  ---
+  duration_ms: 2.7261
+  ...
+# Subtest: every phase shows only the crossing title and close icon, with pictorial progress and no labels or instructions
+ok 52 - every phase shows only the crossing title and close icon, with pictorial progress and no labels or instructions
+  ---
+  duration_ms: 61.5356
+  ...
+# Subtest: each step begins with three stronger pulses then settles; reduced motion stays steady
+ok 53 - each step begins with three stronger pulses then settles; reduced motion stays steady
+  ---
+  duration_ms: 0.9768
+  ...
+# Subtest: supplied frame keeps its transparent opening, foliage canvas and native aspect at every viewport
+ok 54 - supplied frame keeps its transparent opening, foliage canvas and native aspect at every viewport
+  ---
+  duration_ms: 299.781
+  ...
+# Subtest: decorative frame falls back without an image loader; the loaded frame uses the entire source canvas
+ok 55 - decorative frame falls back without an image loader; the loaded frame uses the entire source canvas
+  ---
+  duration_ms: 14.603
+  ...
+# Subtest: tracker nodes share dimensions, contain aspect-preserving original assets and connect at their centres
+ok 56 - tracker nodes share dimensions, contain aspect-preserving original assets and connect at their centres
+  ---
+  duration_ms: 3.0293
+  ...
+# Subtest: tracker confirms the previous step, fills its connection then activates the next; reduced motion is immediate
+ok 57 - tracker confirms the previous step, fills its connection then activates the next; reduced motion is immediate
+  ---
+  duration_ms: 25.5648
+  ...
+# Subtest: hammer removes target rings and circular hit counters while nail placement keeps its dashed hole contours
+ok 58 - hammer removes target rings and circular hit counters while nail placement keeps its dashed hole contours
+  ---
+  duration_ms: 42.6293
+  ...
+# Subtest: square close button shares its exact interaction bounds and retains placements, hover, focus and pressed feedback
+ok 59 - square close button shares its exact interaction bounds and retains placements, hover, focus and pressed feedback
+  ---
+  duration_ms: 8.0808
+  ...
+# Subtest: title moves into the board with configurable warm serif typography and grounded materials shrink 18 percent
+ok 60 - title moves into the board with configurable warm serif typography and grounded materials shrink 18 percent
+  ---
+  duration_ms: 14.1071
+  ...
+# Subtest: one continuous inclined surface replaces the bearing and matches the rendered upper edge
+ok 61 - one continuous inclined surface replaces the bearing and matches the rendered upper edge
+  ---
+  duration_ms: 123.7142
+  ...
+# Subtest: walking both ways follows the slope with exact foot contact and no quicksand damage
+ok 62 - walking both ways follows the slope with exact foot contact and no quicksand damage
+  ---
+  duration_ms: 126.8211
+  ...
+# Subtest: warning starts once near 85 percent, ramps in and supports pausing and backtracking indefinitely
+ok 63 - warning starts once near 85 percent, ramps in and supports pausing and backtracking indefinitely
+  ---
+  duration_ms: 100.7288
+  ...
+# Subtest: grounded flag and horizontal position alone cannot trigger the final fall
+ok 64 - grounded flag and horizontal position alone cannot trigger the final fall
+  ---
+  duration_ms: 73.5372
+  ...
+# Subtest: one attached assembly tilts, falls and sinks behind mud/masonry with no opacity fade or fragments
+ok 65 - one attached assembly tilts, falls and sinks behind mud/masonry with no opacity fade or fragments
+  ---
+  duration_ms: 80.2194
+  ...
+# Subtest: one-way ramp catches a falling body but never turns its bounding box into a horizontal platform
+ok 66 - one-way ramp catches a falling body but never turns its bounding box into a horizontal platform
+  ---
+  duration_ms: 62.4176
+  ...
+# Subtest: the project exposes only Stage 1, 2 and 3 launch scripts
+ok 67 - the project exposes only Stage 1, 2 and 3 launch scripts
+  ---
+  duration_ms: 7.8326
+  ...
+# Subtest: Stage 3 accepts the diamond option and exits before starting Vite
+ok 68 - Stage 3 accepts the diamond option and exits before starting Vite
+  ---
+  duration_ms: 2775.0147
+  ...
+# Subtest: invalid arguments produce actionable errors and usage
+ok 69 - invalid arguments produce actionable errors and usage
+  ---
+  duration_ms: 5011.3471
+  ...
+# Subtest: new run clears all gems and combat state while ordinary loads retain the session
+ok 70 - new run clears all gems and combat state while ordinary loads retain the session
+  ---
+  duration_ms: 17.7798
+  ...
+# Subtest: guard reacts sooner, leads moving targets and remains vulnerable while disabled
+ok 71 - guard reacts sooner, leads moving targets and remains vulnerable while disabled
+  ---
+  duration_ms: 2.8465
+  ...
+# Subtest: discovery bubble repeats only after leaving reset range and stops after pickup
+ok 72 - discovery bubble repeats only after leaving reset range and stops after pickup
+  ---
+  duration_ms: 2.063
+  ...
+# Subtest: speech uses dt, fades, replaces messages and expires after a stage reset
+ok 73 - speech uses dt, fades, replaces messages and expires after a stage reset
+  ---
+  duration_ms: 7.5794
+  ...
+# Subtest: weapon belongs to the Tech ability, preview is inert, speech expires without restarting
+ok 74 - weapon belongs to the Tech ability, preview is inert, speech expires without restarting
+  ---
+  duration_ms: 3.3844
+  ...
+# Subtest: shooting follows facing, requires ownership and observes the 450ms cooldown
+ok 75 - shooting follows facing, requires ownership and observes the 450ms cooldown
+  ---
+  duration_ms: 2.8715
+  ...
+# Subtest: energy shots damage only the guard and terminate on solids or expiry
+ok 76 - energy shots damage only the guard and terminate on solids or expiry
+  ---
+  duration_ms: 2.2892
+  ...
+# Subtest: five hits stop guard attacks and defeating both minis drops exactly one reachable gem
+ok 77 - five hits stop guard attacks and defeating both minis drops exactly one reachable gem
+  ---
+  duration_ms: 8.6931
+  ...
+# Subtest: either player collects blue gem through flight before the shared session records it
+ok 78 - either player collects blue gem through flight before the shared session records it
+  ---
+  duration_ms: 29.8919
+  ...
+# Subtest: guard healthbar reflects actual health
+ok 79 - guard healthbar reflects actual health
+  ---
+  duration_ms: 5.117
+  ...
+# Subtest: shutdown gem stays clear when an energy wall closes over the defeated guard
+ok 80 - shutdown gem stays clear when an energy wall closes over the defeated guard
+  ---
+  duration_ms: 2.5537
+  ...
+# Subtest: shoot cannot bypass stage stun or exit lock and projectile count remains bounded
+ok 81 - shoot cannot bypass stage stun or exit lock and projectile count remains bounded
+  ---
+  duration_ms: 30.0958
+  ...
+# Subtest: gun lies on the floor with a safe margin left of the second energy wall
+ok 82 - gun lies on the floor with a safe margin left of the second energy wall
+  ---
+  duration_ms: 0.5108
+  ...
+# Subtest: pickup instructions use the current method once for three seconds and interaction stays available
+ok 83 - pickup instructions use the current method once for three seconds and interaction stays available
+  ---
+  duration_ms: 13.4514
+  ...
+# Subtest: gun preloads and shares its image cache; side pose and hand grip follow natural character sizes
+ok 84 - gun preloads and shares its image cache; side pose and hand grip follow natural character sizes
+  ---
+  duration_ms: 21.2365
+  ...
+# Subtest: jungle reuses the map and Mica with neutral speech and accumulated gems
+ok 85 - jungle reuses the map and Mica with neutral speech and accumulated gems
+  ---
+  duration_ms: 17.6283
+  ...
+# Subtest: map navigation, Escape and outside clicks close the overlay and restore world focus
+ok 86 - map navigation, Escape and outside clicks close the overlay and restore world focus
+  ---
+  duration_ms: 10.4115
+  ...
+# Subtest: helper confirm and HUD back return to game without requiring a mouse
+ok 87 - helper confirm and HUD back return to game without requiring a mouse
+  ---
+  duration_ms: 2.9608
+  ...
+# Subtest: gem flight maps canvas coordinates to HUD slot and lights only the collected blue slot
+ok 88 - gem flight maps canvas coordinates to HUD slot and lights only the collected blue slot
+  ---
+  duration_ms: 2.6179
+  ...
+# Subtest: the jungle crew lands on the button and ground, stays apart and waits at the portal
+ok 89 - the jungle crew lands on the button and ground, stays apart and waits at the portal
+  ---
+  duration_ms: 48.3177
+  ...
+# Subtest: pre-stage screens open with the default crew before any stage is loaded
+ok 90 - pre-stage screens open with the default crew before any stage is loaded
+  ---
+  duration_ms: 49.7099
+  ...
+# Subtest: completion opens the jungle briefing and starts or restarts Stage 2 with the same crew and session
+ok 91 - completion opens the jungle briefing and starts or restarts Stage 2 with the same crew and session
+  ---
+  duration_ms: 28.4121
+  ...
+# Subtest: real UI handlers pause/reset the owned music and hide the button outside exact home
+ok 92 - real UI handlers pause/reset the owned music and hide the button outside exact home
+  ---
+  duration_ms: 7.7945
+  ...
+# Subtest: menu hint closes the overlay before requesting the module exactly once
+ok 93 - menu hint closes the overlay before requesting the module exactly once
+  ---
+  duration_ms: 9.4575
+  ...
+# Subtest: home advances through character selection and stage briefing before loading Stage 01
+ok 94 - home advances through character selection and stage briefing before loading Stage 01
+  ---
+  duration_ms: 7.0269
+  ...
+# Subtest: TEAM UP menu returns home without starting a stage or losing character choices
+ok 95 - TEAM UP menu returns home without starting a stage or losing character choices
+  ---
+  duration_ms: 16.4847
+  ...
+# Subtest: pause controls save/back and resume preserve the stage while main menu returns home
+ok 96 - pause controls save/back and resume preserve the stage while main menu returns home
+  ---
+  duration_ms: 14.1453
+  ...
+# Subtest: guard cannot jump toward a higher player but walks off platforms and lands without overlap
+ok 97 - guard cannot jump toward a higher player but walks off platforms and lands without overlap
+  ---
+  duration_ms: 35.4394
+  ...
+# Subtest: stomp silences attacks for four seconds and existing attacks resume afterwards
+ok 98 - stomp silences attacks for four seconds and existing attacks resume afterwards
+  ---
+  duration_ms: 3.5048
+  ...
+# Subtest: guard renderer omits the ground shadow while keeping body rendering
+ok 99 - guard renderer omits the ground shadow while keeping body rendering
+  ---
+  duration_ms: 6.9453
+  ...
+# Subtest: key reveal spawns one guard entering from the left on the key platform
+ok 100 - key reveal spawns one guard entering from the left on the key platform
+  ---
+  duration_ms: 21.0339
+  ...
+# Subtest: spawned guard pursues outside the old patrol zone and respects walls
+ok 101 - spawned guard pursues outside the old patrol zone and respects walls
+  ---
+  duration_ms: 11.6261
+  ...
+# Subtest: floor plate controls the wall for either player before the guardian spawns
+ok 102 - floor plate controls the wall for either player before the guardian spawns
+  ---
+  duration_ms: 6.1191
+  ...
+# Subtest: guardian spawn permanently opens the plate wall until Stage 1 is reset
+ok 103 - guardian spawn permanently opens the plate wall until Stage 1 is reset
+  ---
+  duration_ms: 2.6423
+  ...
+# Subtest: closing wall keeps guard on either side, resolves overlaps and reopening resumes pursuit
+ok 104 - closing wall keeps guard on either side, resolves overlaps and reopening resumes pursuit
+  ---
+  duration_ms: 29.279
+  ...
+# Subtest: guard hits reduce only the victim health and temporary invulnerability prevents double damage
+ok 105 - guard hits reduce only the victim health and temporary invulnerability prevents double damage
+  ---
+  duration_ms: 18.3529
+  ...
+# Subtest: zero health triggers a fresh playable stage preserving selected characters
+ok 106 - zero health triggers a fresh playable stage preserving selected characters
+  ---
+  duration_ms: 10.8488
+  ...
+# Subtest: guard patrol and projectiles cannot cross an intervening solid wall
+ok 107 - guard patrol and projectiles cannot cross an intervening solid wall
+  ---
+  duration_ms: 1.2167
+  ...
+# Subtest: Tech interaction and landing on a guard temporarily silence attacks before recovery
+ok 108 - Tech interaction and landing on a guard temporarily silence attacks before recovery
+  ---
+  duration_ms: 3.0819
+  ...
+# Subtest: disabled enemies cannot damage players or participate in stage interactions
+ok 109 - disabled enemies cannot damage players or participate in stage interactions
+  ---
+  duration_ms: 1.1511
+  ...
+# Subtest: helper types progressively and animates its mouth only while speaking
+ok 110 - helper types progressively and animates its mouth only while speaking
+  ---
+  duration_ms: 5.3216
+  ...
+# Subtest: reduced motion reveals the full hint and restarting/dismissing never leaves a talking mouth
+ok 111 - reduced motion reveals the full hint and restarting/dismissing never leaves a talking mouth
+  ---
+  duration_ms: 0.57
+  ...
+# Subtest: homepage loops at 35%, stops/reset on exit and reuses one element on return
+ok 112 - homepage loops at 35%, stops/reset on exit and reuses one element on return
+  ---
+  duration_ms: 9.0291
+  ...
+# Subtest: blocked autoplay retries on interaction only while home is active; listeners install once
+ok 113 - blocked autoplay retries on interaction only while home is active; listeners install once
+  ---
+  duration_ms: 6.4482
+  ...
+# Subtest: mute persists across home visits and page reloads within the session
+ok 114 - mute persists across home visits and page reloads within the session
+  ---
+  duration_ms: 5.7855
+  ...
+# Subtest: unavailable media and denied session storage do not interrupt navigation
+ok 115 - unavailable media and denied session storage do not interrupt navigation
+  ---
+  duration_ms: 5.2271
+  ...
+# Subtest: mute pauses immediately, preserves position and repeated unmute resumes the same voice
+ok 116 - mute pauses immediately, preserves position and repeated unmute resumes the same voice
+  ---
+  duration_ms: 2.1819
+  ...
+# Subtest: late asynchronous play cannot escape mute, navigation or disposal
+ok 117 - late asynchronous play cannot escape mute, navigation or disposal
+  ---
+  duration_ms: 2.0418
+  ...
+# Subtest: rapid home transitions reuse one element and remove inactive gesture listeners
+ok 118 - rapid home transitions reuse one element and remove inactive gesture listeners
+  ---
+  duration_ms: 3.8428
+  ...
+# Subtest: Chrome navigation or mute cannot leave an unfocused VS Code homepage playing
+ok 119 - Chrome navigation or mute cannot leave an unfocused VS Code homepage playing
+  ---
+  duration_ms: 4.5869
+  ...
+# Subtest: hidden tabs and late play requests stay silent; focus preserves user mute and stage gating
+ok 120 - hidden tabs and late play requests stay silent; focus preserves user mute and stage gating
+  ---
+  duration_ms: 1.634
+  ...
+# Subtest: biomes blend continuously; Sahara persists until the intentional portal reset
+ok 121 - biomes blend continuously; Sahara persists until the intentional portal reset
+  ---
+  duration_ms: 51.756
+  ...
+# Subtest: world geometry repeats after the portal veil clears; hidden tabs, submenus and reduced motion stop scheduling
+ok 122 - world geometry repeats after the portal veil clears; hidden tabs, submenus and reduced motion stop scheduling
+  ---
+  duration_ms: 8711.16
+  ...
+# Subtest: scroll freezes for all seven entries; reset follows the last character under a short glow
+ok 123 - scroll freezes for all seven entries; reset follows the last character under a short glow
+  ---
+  duration_ms: 1.6234
+  ...
+# Subtest: entry queue disappears in order only inside the energy plane and fits the Stage 1 frame
+ok 124 - entry queue disappears in order only inside the energy plane and fits the Stage 1 frame
+  ---
+  duration_ms: 30.676
+  ...
+# Subtest: right-facing jump sources remain unmirrored; left-facing walks and fixed idle side pose mirror
+ok 125 - right-facing jump sources remain unmirrored; left-facing walks and fixed idle side pose mirror
+  ---
+  duration_ms: 0.5036
+  ...
+# Subtest: all unique playable characters walk, stagger jumps and land before the next leap
+ok 126 - all unique playable characters walk, stagger jumps and land before the next leap
+  ---
+  duration_ms: 9.4469
+  ...
+# Subtest: crew bounds stay on screen and below mobile menu actions, including maximum jumps
+ok 127 - crew bounds stay on screen and below mobile menu actions, including maximum jumps
+  ---
+  duration_ms: 0.7313
+  ...
+# Subtest: facility core is connected industrial wings and Sahara contains varied monuments
+ok 128 - facility core is connected industrial wings and Sahara contains varied monuments
+  ---
+  duration_ms: 1.5766
+  ...
+# Subtest: immutable environment props reuse their raster and release it on disposal
+ok 129 - immutable environment props reuse their raster and release it on disposal
+  ---
+  duration_ms: 3.0495
+  ...
+# Subtest: death starts two staggered mini entries and only the last mini death drops the gem
+ok 130 - death starts two staggered mini entries and only the last mini death drops the gem
+  ---
+  duration_ms: 15.883
+  ...
+# Subtest: minis follow and shoot only their assigned player even when the other is closer
+ok 131 - minis follow and shoot only their assigned player even when the other is closer
+  ---
+  duration_ms: 3.5077
+  ...
+# Subtest: minis take independent blaster damage, retain stomp and respect energy walls
+ok 132 - minis take independent blaster damage, retain stomp and respect energy walls
+  ---
+  duration_ms: 4.8329
+  ...
+# Subtest: mini healthbars use each robot health and scaled width
+ok 133 - mini healthbars use each robot health and scaled width
+  ---
+  duration_ms: 3.1588
+  ...
+# Subtest: real standing and crouched shots hit grounded and moving airborne minis and unlock the gem
+ok 134 - real standing and crouched shots hit grounded and moving airborne minis and unlock the gem
+  ---
+  duration_ms: 79.7167
+  ...
+# Subtest: discovery has exclusive ownership, faces the boards, shows dialogue before opening and freezes only the crafter
+ok 135 - discovery has exclusive ownership, faces the boards, shows dialogue before opening and freezes only the crafter
+  ---
+  duration_ms: 34.9542
+  ...
+# Subtest: dragging has offset, tolerance, locked placement and invalid drops give no progress
+ok 136 - dragging has offset, tolerance, locked placement and invalid drops give no progress
+  ---
+  duration_ms: 14.6503
+  ...
+# Subtest: connectors precede nails and nails can choose any unoccupied hole without duplicates
+ok 137 - connectors precede nails and nails can choose any unoccupied hole without duplicates
+  ---
+  duration_ms: 11.0498
+  ...
+# Subtest: moving a held hammer never drives nails; only an action starts a timed strike
+ok 138 - moving a held hammer never drives nails; only an action starts a timed strike
+  ---
+  duration_ms: 18.6637
+  ...
+# Subtest: each nail needs three actions with impact feedback, no overlap and no over-hammering
+ok 139 - each nail needs three actions with impact feedback, no overlap and no over-hammering
+  ---
+  duration_ms: 17.6202
+  ...
+# Subtest: closing saves placements, cancels drags, allows a partner to resume without repeating dialogue
+ok 140 - closing saves placements, cancels drags, allows a partner to resume without repeating dialogue
+  ---
+  duration_ms: 11.3758
+  ...
+# Subtest: local respawn keeps crafting progress, including individual nail depths, and full reset removes it
+ok 141 - local respawn keeps crafting progress, including individual nail depths, and full reset removes it
+  ---
+  duration_ms: 8.6898
+  ...
+# Subtest: completion shows success before transferring the crossing planks and cannot be triggered early
+ok 142 - completion shows success before transferring the crossing planks and cannot be triggered early
+  ---
+  duration_ms: 62.5102
+  ...
+# Subtest: materials have separate rotations and fit above the ground outside the stone wall
+ok 143 - materials have separate rotations and fit above the ground outside the stone wall
+  ---
+  duration_ms: 2.878
+  ...
+# Subtest: every overlay phase renders without characters and all step titles and success text are present
+ok 144 - every overlay phase renders without characters and all step titles and success text are present
+  ---
+  duration_ms: 134.3887
+  ...
+# Subtest: replacement images use the asset manager and never alter placement bounds
+ok 145 - replacement images use the asset manager and never alter placement bounds
+  ---
+  duration_ms: 42.47
+  ...
+# Subtest: pointer mapping is independent of viewport scale and canvas position
+ok 146 - pointer mapping is independent of viewport scale and canvas position
+  ---
+  duration_ms: 0.8813
+  ...
+# Subtest: canvas input consumes overlay events, ignores pause, releases capture and removes every listener
+ok 147 - canvas input consumes overlay events, ignores pause, releases capture and removes every listener
+  ---
+  duration_ms: 6.8307
+  ...
+# Subtest: two simultaneous fatal health states replace the whole crafting model exactly once
+ok 148 - two simultaneous fatal health states replace the whole crafting model exactly once
+  ---
+  duration_ms: 31.2311
+  ...
+# Subtest: model can be created without browser globals or installed dependencies
+ok 149 - model can be created without browser globals or installed dependencies
+  ---
+  duration_ms: 0.7933
+  ...
+# Subtest: player 1 automatically carries and places planks; partner crosses and the attached assembly sinks safely
+ok 150 - player 1 automatically carries and places planks; partner crosses and the attached assembly sinks safely
+  ---
+  duration_ms: 235.7609
+  ...
+# Subtest: player 2 automatically carries and places planks; partner crosses and the attached assembly sinks safely
+ok 151 - player 2 automatically carries and places planks; partner crosses and the attached assembly sinks safely
+  ---
+  duration_ms: 163.8539
+  ...
+# Subtest: auto sequence uses continuous physics, ignores owner actions and leaves the partner free
+ok 152 - auto sequence uses continuous physics, ignores owner actions and leaves the partner free
+  ---
+  duration_ms: 49.0916
+  ...
+# Subtest: all valid crafting start positions converge to the same crossing and full reset clears it
+ok 153 - all valid crafting start positions converge to the same crossing and full reset clears it
+  ---
+  duration_ms: 134.3841
+  ...
+# Subtest: crossing is not consumed before a successful left-to-right trip
+ok 154 - crossing is not consumed before a successful left-to-right trip
+  ---
+  duration_ms: 82.1649
+  ...
+# Subtest: collapse waits for grounded bank contacts and resets the wait if someone returns to the planks
+ok 155 - collapse waits for grounded bank contacts and resets the wait if someone returns to the planks
+  ---
+  duration_ms: 89.5957
+  ...
+# Subtest: a fall below the crossing still causes quicksand damage and preserves unconsumed planks
+ok 156 - a fall below the crossing still causes quicksand damage and preserves unconsumed planks
+  ---
+  duration_ms: 13.6411
+  ...
+# Subtest: respawn after consumption stays on the safe bank; reset restores the one-time puzzle
+ok 157 - respawn after consumption stays on the safe bank; reset restores the one-time puzzle
+  ---
+  duration_ms: 32.4359
+  ...
+# Subtest: respawn during an automatic carry resumes placement without leaving a stuck sequence
+ok 158 - respawn during an automatic carry resumes placement without leaving a stuck sequence
+  ---
+  duration_ms: 29.7263
+  ...
+# Subtest: selected characters initialize independent players with Explorer and Tech abilities
+ok 159 - selected characters initialize independent players with Explorer and Tech abilities
+  ---
+  duration_ms: 13.2488
+  ...
+# Subtest: movement follows input direction and releasing input stops horizontal movement
+ok 160 - movement follows input direction and releasing input stops horizontal movement
+  ---
+  duration_ms: 2.2225
+  ...
+# Subtest: gravity makes an airborne player fall and landing clears vertical velocity
+ok 161 - gravity makes an airborne player fall and landing clears vertical velocity
+  ---
+  duration_ms: 1.3348
+  ...
+# Subtest: jumping requires ground contact and landing permits another jump
+ok 162 - jumping requires ground contact and landing permits another jump
+  ---
+  duration_ms: 4.1964
+  ...
+# Subtest: solid walls and ceilings prevent crossing and stop blocked vertical movement
+ok 163 - solid walls and ceilings prevent crossing and stop blocked vertical movement
+  ---
+  duration_ms: 2.7111
+  ...
+# Subtest: crouching keeps feet planted and standing waits until overhead clearance is available
+ok 164 - crouching keeps feet planted and standing waits until overhead clearance is available
+  ---
+  duration_ms: 3.1642
+  ...
+# Subtest: preloading waits for decoding, settles missing files and reuses the cache
+ok 165 - preloading waits for decoding, settles missing files and reuses the cache
+  ---
+  duration_ms: 9.7119
+  ...
+# Subtest: all poses share one pixel scale, preserve aspect ratio and remain anchored at the feet
+ok 166 - all poses share one pixel scale, preserve aspect ratio and remain anchored at the feet
+  ---
+  duration_ms: 9.9189
+  ...
+# Subtest: both players retain facing on vertical jumps and turn immediately in the air for every character
+ok 167 - both players retain facing on vertical jumps and turn immediately in the air for every character
+  ---
+  duration_ms: 16.3354
+  ...
+# Subtest: every hanging sprite rotates and mirrors around the moving vine grip
+ok 168 - every hanging sprite rotates and mirrors around the moving vine grip
+  ---
+  duration_ms: 8.3061
+  ...
+# Subtest: crouch changes the hitbox immediately and blends a moving pose while keeping foot height
+ok 169 - crouch changes the hitbox immediately and blends a moving pose while keeping foot height
+  ---
+  duration_ms: 13.042
+  ...
+# Subtest: homepage readiness waits for every traveler pose and reuses decoded images on return
+ok 170 - homepage readiness waits for every traveler pose and reuses decoded images on return
+  ---
+  duration_ms: 8.6786
+  ...
+# Subtest: stalled sprite requests settle and ignore late completion instead of popping in
+ok 171 - stalled sprite requests settle and ignore late completion instead of popping in
+  ---
+  duration_ms: 1.6121
+  ...
+# Subtest: spawn, standing and crouched collision sizes use central config with stable feet
+ok 172 - spawn, standing and crouched collision sizes use central config with stable feet
+  ---
+  duration_ms: 1.1358
+  ...
+# Subtest: Jaszy and Maikel retain their source height and build ratios at the same scale
+ok 173 - Jaszy and Maikel retain their source height and build ratios at the same scale
+  ---
+  duration_ms: 7.3986
+  ...
+# Subtest: clue replaces only confirmed symbols with green checks and preserves them after mistakes
+ok 174 - clue replaces only confirmed symbols with green checks and preserves them after mistakes
+  ---
+  duration_ms: 33.6283
+  ...
+# Subtest: hint trigger has no diamond, question mark or label renderer
+ok 175 - hint trigger has no diamond, question mark or label renderer
+  ---
+  duration_ms: 1.4334
+  ...
+# Subtest: access objects have outer margins, aligned feet and no overlap at spawn
+ok 176 - access objects have outer margins, aligned feet and no overlap at spawn
+  ---
+  duration_ms: 1.3655
+  ...
+# Subtest: robots stay aligned below the access bar with clear cage and spawn margins
+ok 177 - robots stay aligned below the access bar with clear cage and spawn margins
+  ---
+  duration_ms: 4.6299
+  ...
+# Subtest: exit steps remain absent through charging and appear only after the Explorer unlocks the portal
+ok 178 - exit steps remain absent through charging and appear only after the Explorer unlocks the portal
+  ---
+  duration_ms: 66.6533
+  ...
+# Subtest: memory module appears only on request and remains collectible afterwards
+ok 179 - memory module appears only on request and remains collectible afterwards
+  ---
+  duration_ms: 4.904
+  ...
+# Subtest: memory module fades and flashes once, then keeps its normal rendering
+ok 180 - memory module fades and flashes once, then keeps its normal rendering
+  ---
+  duration_ms: 2.2878
+  ...
+# Subtest: gate closure avoids a blocked side, preserves feet and deals exactly one hit
+ok 181 - gate closure avoids a blocked side, preserves feet and deals exactly one hit
+  ---
+  duration_ms: 2.674
+  ...
+# Subtest: gate closure at zero HP resets normally and delivery does not open the winch gate
+ok 182 - gate closure at zero HP resets normally and delivery does not open the winch gate
+  ---
+  duration_ms: 3.0582
+  ...
+# Subtest: exit animation locks both players in back pose and completes only after its timer
+ok 183 - exit animation locks both players in back pose and completes only after its timer
+  ---
+  duration_ms: 5.0953
+  ...
+# Subtest: powered energy ring reuses moving cyan conduit pulses
+ok 184 - powered energy ring reuses moving cyan conduit pulses
+  ---
+  duration_ms: 4.6933
+  ...
+# Subtest: both back sprites move into the portal, shrink and fade through the actual stage renderer
+ok 185 - both back sprites move into the portal, shrink and fade through the actual stage renderer
+  ---
+  duration_ms: 26.313
+  ...
+# Subtest: charging accepts swapped players but still needs two separate occupants holding interaction
+ok 186 - charging accepts swapped players but still needs two separate occupants holding interaction
+  ---
+  duration_ms: 1.3279
+  ...
+# Subtest: powered portal steps leave the right floor route free for both players
+ok 187 - powered portal steps leave the right floor route free for both players
+  ---
+  duration_ms: 9.9683
+  ...
+# Subtest: maintenance route cannot bypass the battery bridge but stays reachable after powering it
+ok 188 - maintenance route cannot bypass the battery bridge but stays reachable after powering it
+  ---
+  duration_ms: 14.4227
+  ...
+# Subtest: charge ring is centered over the final battery socket with a straight vertical conduit
+ok 189 - charge ring is centered over the final battery socket with a straight vertical conduit
+  ---
+  duration_ms: 0.5785
+  ...
+# Subtest: both jungle players retain the same neutral movement, jump and facing
+ok 190 - both jungle players retain the same neutral movement, jump and facing
+  ---
+  duration_ms: 35.5947
+  ...
+# Subtest: a running jump from the very edge falls short and sinks before a local respawn
+ok 191 - a running jump from the very edge falls short and sinks before a local respawn
+  ---
+  duration_ms: 48.0333
+  ...
+# Subtest: either player reaches the far shore from the log using a timed jump, grab and swing
+ok 192 - either player reaches the far shore from the log using a timed jump, grab and swing
+  ---
+  duration_ms: 58.8365
+  ...
+# Subtest: Player 1 slips past the midpoint and keeps the recovery reply for after respawn
+ok 193 - Player 1 slips past the midpoint and keeps the recovery reply for after respawn
+  ---
+  duration_ms: 83.1146
+  ...
+# Subtest: Player 1 can drop safely above the log or steer back to it from above the sand
+ok 194 - Player 1 can drop safely above the log or steer back to it from above the sand
+  ---
+  duration_ms: 33.7113
+  ...
+# Subtest: Player 1 can drop into quicksand before or during the automatic grip loss
+ok 195 - Player 1 can drop into quicksand before or during the automatic grip loss
+  ---
+  duration_ms: 80.9837
+  ...
+# Subtest: the Ancient Crossing keeps its existing coordinates and collision surfaces
+ok 196 - the Ancient Crossing keeps its existing coordinates and collision surfaces
+  ---
+  duration_ms: 1.3545
+  ...
+# Subtest: an early press is consumed on approach during ascent, descent, and horizontal travel
+ok 197 - an early press is consumed on approach during ascent, descent, and horizontal travel
+  ---
+  duration_ms: 4.8179
+  ...
+# Subtest: an expired press and a held key cannot attach, while a new press works near the apex
+ok 198 - an expired press and a held key cannot attach, while a new press works near the apex
+  ---
+  duration_ms: 4.1063
+  ...
+# Subtest: a short grazing pass can grab, but an obstructed snap cannot
+ok 199 - a short grazing pass can grab, but an obstructed snap cannot
+  ---
+  duration_ms: 1.8191
+  ...
+# Subtest: hint range has hysteresis and stays wider than the actual reach
+ok 200 - hint range has hysteresis and stays wider than the actual reach
+  ---
+  duration_ms: 1.3658
+  ...
+# Subtest: a held direction swings through both sides and timed input builds more speed
+ok 201 - a held direction swings through both sides and timed input builds more speed
+  ---
+  duration_ms: 33.4775
+  ...
+# Subtest: release uses both tangent components and extends a jump past the normal range
+ok 202 - release uses both tangent components and extends a jump past the normal range
+  ---
+  duration_ms: 14.0627
+  ...
+# Subtest: either player loses exactly one pip, then returns to their start while their partner stays in play
+ok 203 - either player loses exactly one pip, then returns to their start while their partner stays in play
+  ---
+  duration_ms: 14.2582
+  ...
+# Subtest: zero HP for either player or both in one step starts exactly one fresh Stage 2
+ok 204 - zero HP for either player or both in one step starts exactly one fresh Stage 2
+  ---
+  duration_ms: 3.6764
+  ...
+# Subtest: a local portal draws one arrival ring without dimming or flashing the canvas
+ok 205 - a local portal draws one arrival ring without dimming or flashing the canvas
+  ---
+  duration_ms: 1.4972
+  ...
+# Subtest: gameplay draws a jungle fallback, then uses the loaded image behind the players with the trail at floor height
+ok 206 - gameplay draws a jungle fallback, then uses the loaded image behind the players with the trail at floor height
+  ---
+  duration_ms: 26.3569
+  ...
+# Subtest: briefing uses selected sprites and Stage 1 role data without mutating gameplay or selections
+ok 207 - briefing uses selected sprites and Stage 1 role data without mutating gameplay or selections
+  ---
+  duration_ms: 10.3932
+  ...
+# Subtest: same briefing view accepts alternate presentation data and Stage 2 placeholders
+ok 208 - same briefing view accepts alternate presentation data and Stage 2 placeholders
+  ---
+  duration_ms: 3.3039
+  ...
+# Subtest: PressurePlate activates for grounded contact and releases when contact is lost
+ok 209 - PressurePlate activates for grounded contact and releases when contact is lost
+  ---
+  duration_ms: 8.7006
+  ...
+# Subtest: Gate opens from either player on the plate and closes by ejecting an occupying player once
+ok 210 - Gate opens from either player on the plate and closes by ejecting an occupying player once
+  ---
+  duration_ms: 5.5587
+  ...
+# Subtest: Winch toggles on interaction edges and retains state after release and delivery
+ok 211 - Winch toggles on interaction edges and retains state after release and delivery
+  ---
+  duration_ms: 4.5323
+  ...
+# Subtest: symbol controls require the correct roles, a read clue and a present reader
+ok 212 - symbol controls require the correct roles, a read clue and a present reader
+  ---
+  duration_ms: 1.8786
+  ...
+# Subtest: a wrong symbol preserves confirmed progress and permits a successful retry
+ok 213 - a wrong symbol preserves confirmed progress and permits a successful retry
+  ---
+  duration_ms: 13.5189
+  ...
+# Subtest: completing symbols releases the cell and repeated switches cannot reset progression
+ok 214 - completing symbols releases the cell and repeated switches cannot reset progression
+  ---
+  duration_ms: 1.4267
+  ...
+# Subtest: EnergyCell is carried only by Tech after release and follows its carrier
+ok 215 - EnergyCell is carried only by Tech after release and follows its carrier
+  ---
+  duration_ms: 1.2398
+  ...
+# Subtest: Socket routing requires the first socket and final delivery cannot be undone
+ok 216 - Socket routing requires the first socket and final delivery cannot be undone
+  ---
+  duration_ms: 1.3853
+  ...
+# Subtest: charging requires both assigned contacts and sustained interaction and resets on interruption
+ok 217 - charging requires both assigned contacts and sustained interaction and resets on interruption
+  ---
+  duration_ms: 2.9215
+  ...
+# Subtest: completed charging reveals the Key once while keeping the portal locked
+ok 218 - completed charging reveals the Key once while keeping the portal locked
+  ---
+  duration_ms: 5.0557
+  ...
+# Subtest: only a nearby Explorer can collect a revealed Key and collection is idempotent
+ok 219 - only a nearby Explorer can collect a revealed Key and collection is idempotent
+  ---
+  duration_ms: 1.9723
+  ...
+# Subtest: Door unlock needs its key carrier and exit Trigger requires both players interacting
+ok 220 - Door unlock needs its key carrier and exit Trigger requires both players interacting
+  ---
+  duration_ms: 2.4046
+  ...
+# Subtest: both roles can climb the current raised portal route and finish the energy relay
+ok 221 - both roles can climb the current raised portal route and finish the energy relay
+  ---
+  duration_ms: 118.1834
+  ...
+# Subtest: stage reset restores progression, entities and hint lock while preserving character choices
+ok 222 - stage reset restores progression, entities and hint lock while preserving character choices
+  ---
+  duration_ms: 3.668
+  ...
+1..222
+# tests 222
+# suites 0
+# pass 222
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 12030.8369
+
+> sync-level-one@0.1.0 build
+> vite build
+
+vite v7.3.6 building client environment for production...
+transforming...
+✓ 104 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   1.99 kB │ gzip:  0.86 kB
+dist/assets/index-C5s0D3l7.css   42.83 kB │ gzip: 10.13 kB
+dist/assets/index-DOeFSYy7.js   179.76 kB │ gzip: 64.58 kB
+✓ built in 27.33s

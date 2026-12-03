@@ -250,7 +250,6 @@ export class Stage2 {
       const movement = request.failedSwing
         ? { move: 0, jump: false, crouch: false }
         : { move, jump: jumping, crouch: hanging && jumping ? false : crouch };
-      this.plank.stepOnto(player, move, dt);
       player.update(movement, request.failedSwing ? dt * FAILED_FALL_RATE : dt, this.solids, WIDTH);
       if (player.grounded) {
         request.failedSwing = false;

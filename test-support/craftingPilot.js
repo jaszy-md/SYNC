@@ -43,7 +43,7 @@ export class CraftingPilot {
         this.done = true;
         return;
       }
-      if (['placed', 'breaking'].includes(stage.plank.state)) {
+      if (['placed', 'unstable'].includes(stage.plank.state)) {
         const player = stage.players[1];
         if (player.x >= 626 && player.grounded) {
           return;

@@ -15,7 +15,7 @@ export function jumpPlayer(player, verticalMomentum = 0) {
 export function updatePlayerMovement(player, input, dt, solids, worldWidth) {
   const height = input.crouch ? PLAYER_CROUCH_HEIGHT : PLAYER_HEIGHT;
   const next = { ...player, y: player.y + player.h - height, h: height };
-  if (height < player.h || !solids.some((s) => overlaps(next, s))) {
+  if (height < player.h || !solids.some((s) => !s.surfaceY && overlaps(next, s))) {
     player.y = next.y;
     player.h = height;
   }

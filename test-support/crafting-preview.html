@@ -56,7 +56,8 @@
           <option value="live">Live</option>
           <option value="auto-carry">Dragen</option>
           <option value="auto-place">Neerleggen</option>
-          <option value="breaking">Breken</option>
+          <option value="unstable">Trillen</option>
+          <option value="falling">Vallen</option>
           <option value="sinking">Zinken</option>
           <option value="consumed">Verdwenen</option>
         </select>
@@ -222,7 +223,10 @@
           if (
             worldPause.value === plank.state &&
             (plank.state === 'consumed' ||
-              (plank.auto?.elapsed ?? plank.elapsed) >= (plank.state === 'sinking' ? 0.9 : 0.22))
+              (plank.state === 'unstable'
+                ? plank.warning.age
+                : (plank.auto?.elapsed ?? plank.elapsed)) >=
+                (plank.state === 'sinking' ? 0.9 : 0.22))
           ) {
             accumulator -= 1 / 120;
             continue;

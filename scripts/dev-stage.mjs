@@ -8,9 +8,9 @@ const diamondByStage = new Map([
 ]);
 const [number, ...options] = process.argv.slice(2);
 const stageId = Number(number);
-const usage = `Usage: npm run stage${stageId} -- [--diamond | --diamonds=stage1] [--at=gate|portal|maze|bridge]`;
+const usage = `Usage: npm run stage${stageId} -- [--diamond | --diamonds=stage1] [--at=bridge|gate|portal|maze|diamond]`;
 // Stage 2 test shortcuts: skip straight to a later point of the stage.
-const SKIP_POINTS = ['gate', 'portal', 'maze', 'bridge'];
+const SKIP_POINTS = ['bridge', 'gate', 'portal', 'maze', 'diamond'];
 const info = (message) => console.log(`[SYNC DEV] ${message}`);
 
 function fail(message, detail, code = 2) {

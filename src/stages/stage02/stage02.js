@@ -286,8 +286,16 @@ export class Stage2 {
       this.gate.completed = true;
       this.progress.secretPart1 = true;
     };
-    if (at === 'bridge') {
-      this.players = this.players.map(({ id, character }) => spawnPlayer(id, character, 'bridge'));
+    // Task 01 (crossing planks over the quicksand) counts as done for every skip point.
+    Object.assign(this.plank, { state: 'consumed', carrier: null, auto: null, speech: null });
+    Object.assign(this.plank, { safeCheckpoint: true, thanked: true });
+    this.players.forEach(({ id }) => this.plank.crossed.add(id));
+    this.solids = [...Object.values(LAND), ...this.plank.solids];
+    if (at === 'bridge' || at === 'diamond') {
+      if (at === 'diamond') openGate();
+      this.returnToBridge(at === 'diamond');
+      this.talk = null;
+      this.talkQueue = [];
       return;
     }
     if (at !== 'gate') openGate();

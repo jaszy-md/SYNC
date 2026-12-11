@@ -142,7 +142,13 @@ test('beetles bite players but are crushed by falling boulders', () => {
 });
 
 test('dev skip points jump straight to the bridge, gate, open portal or maze', () => {
-  const expected = { bridge: 'crossing', gate: 'gate', portal: 'gate', maze: 'maze' };
+  const expected = {
+    bridge: 'crossing',
+    gate: 'gate',
+    portal: 'gate',
+    maze: 'maze',
+    diamond: 'crossing',
+  };
   for (const [at, section] of Object.entries(expected)) {
     const stage = new Stage2(CHARACTERS.slice(0, 2));
     stage.devSkip(at);
@@ -150,5 +156,7 @@ test('dev skip points jump straight to the bridge, gate, open portal or maze', (
     assert.equal(stage.powers.granted, true);
     if (at === 'portal') assert.equal(stage.gate.door.state, 'open');
     if (at === 'gate') assert.equal(stage.gate.door.state, 'locked');
+    assert.equal(stage.plank.state, 'consumed');
+    assert.equal(stage.session.gems.green, at === 'diamond');
   }
 });

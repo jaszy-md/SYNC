@@ -153,6 +153,8 @@ test('Player 2 dropping to the lower level cannot get out: GAME OVER, back to th
   const strong = stage.players[STRENGTH];
   Object.assign(strong, { x: 15 * TILE + 6, y: 20 + 12 * TILE - strong.h, vy: 0 });
   run(stage, 2.5);
+  assert.equal(stage.maze.result, null, 'no GAME OVER before the team was stuck for a while');
+  run(stage, 1.5);
   assert.equal(stage.maze?.result, 'trapped');
   run(stage, 3);
   assert.equal(stage.section, 'crossing');
@@ -261,4 +263,28 @@ test('after the secret task a chasm creature spits the player back onto the near
       (l) => l?.text === 'We hebben de secret task al gehaald!',
     ),
   );
+});
+
+test('standing on the edge of a hole is not mistaken for being stuck in it', () => {
+  const stage = inMaze();
+  calm(stage);
+  const { maze } = stage;
+  const strong = stage.players[STRENGTH];
+  // Plug under column 13 dug away; Player 2 waits on the rock edge of column 12.
+  maze.tiles[4 * 30 + 13] = maze.tiles[5 * 30 + 13] = null;
+  Object.assign(strong, { x: 13 * TILE - 20, y: 20 + 4 * TILE - strong.h, vy: 0 });
+  assert.equal(maze.canEscape(stage.players), true);
+});
+
+test('glimmers in the dirt reward digging and both players can hold interact to leave', () => {
+  const stage = inMaze();
+  calm(stage);
+  const { maze } = stage;
+  assert.ok(maze.glimmersTotal >= 6);
+  go(stage, AGILITY, 7);
+  assert.ok(maze.glimmersFound + maze.glimmers.size === maze.glimmersTotal);
+  run(stage, 3.2, () => ({ interactHeld: true }));
+  run(stage, 1.5);
+  assert.equal(stage.section, 'crossing');
+  assert.notEqual(stage.session.gems.green, true);
 });

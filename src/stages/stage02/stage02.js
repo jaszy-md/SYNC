@@ -21,7 +21,13 @@ import { overlaps } from '../../core/physics/collision.js';
 import { gateSounds } from './gate/gateAudio.js';
 import { DiamondMaze } from './maze/diamondMaze.js';
 import { drawChasmMonster, SPIT, spitPose } from './chasm/chasmMonster.js';
-import { drawCarriedDiamond, drawGameOver, drawMaze } from './maze/mazeView.js';
+import {
+  drawCarriedDiamond,
+  drawGameOver,
+  drawMaze,
+  drawMazeHud,
+  drawMazeRewards,
+} from './maze/mazeView.js';
 import {
   drawEnergyFlow,
   drawGateEffects,
@@ -49,6 +55,7 @@ const CHASM_DROP = 130;
 const RESCUE_DELAY = 1.6;
 const MAZE_END_DELAY = 0.7;
 const GAME_OVER_TIME = 2.4;
+const GIVE_UP_TIME = 3;
 const inChasm = (player) => {
   const center = player.x + player.w / 2;
   return center > CROSSING.left && center < CROSSING.right;
@@ -362,6 +369,13 @@ export class Stage2 {
       this.mazeEndAt ??= this.time + (maze.result === 'trapped' ? GAME_OVER_TIME : MAZE_END_DELAY);
       if (maze.result === 'dead') this.say(maze.crushed, 'Aaahh!');
       if (this.time >= this.mazeEndAt) this.returnToBridge(maze.result);
+      return;
+    }
+    // Safety net: everyone still inside holds interact for a few seconds to climb back out.
+    const inside = this.players.filter((player) => !maze.exited.has(player.id));
+    maze.giveUp = inside.every((player) => inputs[player.id]?.interactHeld) ? maze.giveUp + dt : 0;
+    if (maze.giveUp >= GIVE_UP_TIME) {
+      maze.result = 'left';
       return;
     }
     maze.beforeMove(dt, this, inputs);
@@ -683,7 +697,7 @@ export class Stage2 {
   getHintMessage() {
     if (this.section === 'gate') return this.getGateHint();
     if (this.section === 'maze')
-      return 'Loop tegen aarde om te graven, bukken graaft omlaag. Rotsblokken vallen als je de aarde eronder weghaalt. Alleen Spirit of Strength kan ze duwen, en een rotsblok tegen een muur is een opstapje. Spirit of Agility krimpt bij het blauwe symbool en kruipt door lage gangen. Spring op kevers om ze uit te schakelen. Het daglicht leidt naar buiten.';
+      return 'Loop tegen aarde om te graven, bukken graaft omlaag. Rotsblokken vallen als je de aarde eronder weghaalt. Alleen Spirit of Strength kan ze duwen, en een rotsblok tegen een muur is een opstapje. Spirit of Agility krimpt bij het blauwe symbool en kruipt door lage gangen. Spring op kevers om ze uit te schakelen. Het daglicht leidt naar buiten. Vast? Houd allebei 3 seconden de interactieknop ingedrukt om terug te gaan naar de brug.';
     if (this.players.some((player) => onExitBank(player)))
       return 'De oude brug is ingestort. Waar zou die diepte naartoe leiden?';
     if (this.players.some((player) => this.plank.canDiscover(player)))
@@ -735,6 +749,10 @@ export class Stage2 {
     const reduced = this.motion?.matches;
     const time = reduced ? 0 : this.time;
     drawBackground(ctx);
+    ctx.save();
+    // A short rumble when a boulder lands or the big find is made.
+    if (!reduced && this.time < this.maze.shakeUntil)
+      ctx.translate(Math.sin(this.time * 90) * 3, Math.cos(this.time * 70) * 2);
     drawMaze(ctx, this.maze, this.players, time, reduced, WIDTH);
     this.players.forEach((player) => {
       if (this.maze.exited.has(player.id)) return;
@@ -747,13 +765,16 @@ export class Stage2 {
       ctx.restore();
     });
     drawCarriedDiamond(ctx, this.maze, this.players, this.time);
-    if (this.maze.result === 'trapped') drawGameOver(ctx, WIDTH, HEIGHT);
     drawGateEffects(
       ctx,
-      { effects: this.maze.effects.filter((effect) => effect.kind !== 'dust') },
+      { effects: this.maze.effects.filter((effect) => ['shrink', 'grow'].includes(effect.kind)) },
       this.time,
       reduced,
     );
+    drawMazeRewards(ctx, this.maze, this.time, reduced);
+    ctx.restore();
+    drawMazeHud(ctx, this.maze, WIDTH, GIVE_UP_TIME);
+    if (this.maze.result === 'trapped') drawGameOver(ctx, WIDTH, HEIGHT);
     const hints = this.players.flatMap((player) =>
       bindings[player.id] && !this.opening?.active && this.maze.hintTarget(player)
         ? [{ player, object: player, binding: bindings[player.id] }]

@@ -37,7 +37,7 @@ function rockTile(ctx, maze, c, r, kind) {
   }
 }
 
-function dirtTile(ctx, c, r) {
+function dirtTile(ctx, c, r, maze, time) {
   const { x, y, w, h } = cellRect(c, r);
   ctx.fillStyle = '#6b4a2b';
   ctx.fillRect(x, y, w, h);
@@ -50,6 +50,15 @@ function dirtTile(ctx, c, r) {
   ctx.moveTo(x + 8, y);
   ctx.quadraticCurveTo(x + 14, y + 16, x + 9, y + 30);
   ctx.stroke();
+  // A glimmer peeking out of the dirt invites digging.
+  if (maze.glimmers.has(r * MAZE_MAP[0].length + c)) {
+    const tw = 0.5 + 0.5 * Math.sin(time * 3 + c * 1.7 + r);
+    const gx = x + 10 + hash(c * 5 + r) * 20,
+      gy = y + 10 + hash(r * 3 + c) * 20;
+    ctx.fillStyle = `rgba(255, 226, 120, ${0.35 + tw * 0.6})`;
+    ctx.fillRect(gx - 1, gy - 4, 2, 8);
+    ctx.fillRect(gx - 4, gy - 1, 8, 2);
+  }
 }
 
 function boulder(ctx, b, time, reduced) {
@@ -136,7 +145,7 @@ export function drawMaze(ctx, maze, players, time, reduced, width) {
   MAZE_MAP.forEach((row, r) =>
     [...row].forEach((_, c) => {
       const kind = maze.tile(c, r);
-      if (kind === 'dirt') dirtTile(ctx, c, r);
+      if (kind === 'dirt') dirtTile(ctx, c, r, maze, time);
       else if (kind) rockTile(ctx, maze, c, r, kind);
       else {
         // Open cave: the jungle backdrop, dimmed.
@@ -229,4 +238,95 @@ export function drawCarriedDiamond(ctx, maze, players, time) {
   if (d.carrier === null) return;
   const p = players[d.carrier];
   drawDiamond(ctx, p.x + p.w / 2, p.y - 14, time, 9);
+}
+
+// Reward feedback: glimmer bursts with a floating +1, the big diamond find, beetle pops.
+export function drawMazeRewards(ctx, maze, time, reduced) {
+  for (const effect of maze.effects) {
+    const age = time - effect.at;
+    ctx.save();
+    if (effect.kind === 'glimmer' && age < 0.9) {
+      const t = age / 0.9;
+      const cx = effect.x + TILE / 2,
+        cy = effect.y + TILE / 2;
+      ctx.globalAlpha = 1 - t;
+      ctx.fillStyle = '#ffe27a';
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2;
+        const d = 6 + t * 30;
+        ctx.fillRect(cx + Math.cos(a) * d - 2, cy + Math.sin(a) * d - 2, 4, 4);
+      }
+      ctx.font = '900 16px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#fff4c8';
+      ctx.strokeStyle = '#3a2a10';
+      ctx.lineWidth = 3;
+      ctx.strokeText('+1', cx, cy - 10 - t * 26);
+      ctx.fillText('+1', cx, cy - 10 - t * 26);
+    }
+    if (effect.kind === 'treasure' && age < 1.2) {
+      const t = age / 1.2;
+      const cx = effect.x + TILE / 2,
+        cy = effect.y + TILE / 2;
+      ctx.globalAlpha = 1 - t;
+      ctx.strokeStyle = '#7dffb0';
+      ctx.lineWidth = 4 * (1 - t) + 1;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 10 + t * 90, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = '#c8ffe0';
+      for (let i = 0; i < 16; i++) {
+        const a = (i / 16) * Math.PI * 2 + (reduced ? 0 : t);
+        const d = 14 + t * 70;
+        ctx.fillRect(cx + Math.cos(a) * d - 2, cy + Math.sin(a) * d - 2, 5, 5);
+      }
+      if (age < 0.15) {
+        ctx.globalAlpha = 0.35 * (1 - age / 0.15);
+        ctx.fillStyle = '#d8ffe8';
+        ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+      }
+    }
+    if (effect.kind === 'pop' && age < 0.5) {
+      const t = age / 0.5;
+      ctx.globalAlpha = 1 - t;
+      ctx.fillStyle = '#b6d86a';
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        ctx.fillRect(
+          effect.x + 15 + Math.cos(a) * t * 24,
+          effect.y + 10 + Math.sin(a) * t * 24,
+          4,
+          4,
+        );
+      }
+    }
+    ctx.restore();
+  }
+}
+
+// Glimmer counter, plus the progress of the hold-to-leave safety net.
+export function drawMazeHud(ctx, maze, width, giveUpTime) {
+  ctx.save();
+  const label = `✦ ${maze.glimmersFound}/${maze.glimmersTotal}`;
+  ctx.font = '800 14px ui-monospace, monospace';
+  const w = ctx.measureText(label).width + 20;
+  ctx.fillStyle = 'rgba(14, 22, 20, 0.8)';
+  ctx.beginPath();
+  ctx.roundRect(width - w - 16, 14, w, 26, 8);
+  ctx.fill();
+  ctx.fillStyle = '#ffe27a';
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(label, width - 26, 27);
+  if (maze.giveUp > 0.3) {
+    const k = Math.min(1, maze.giveUp / giveUpTime);
+    ctx.fillStyle = 'rgba(14, 22, 20, 0.85)';
+    ctx.fillRect(width / 2 - 130, 16, 260, 30);
+    ctx.fillStyle = '#fff4c8';
+    ctx.fillRect(width / 2 - 124, 38, 248 * k, 4);
+    ctx.textAlign = 'center';
+    ctx.font = '700 12px ui-monospace, monospace';
+    ctx.fillText('Terug naar de oude brug...', width / 2, 27);
+  }
+  ctx.restore();
 }

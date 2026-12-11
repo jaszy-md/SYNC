@@ -13,7 +13,8 @@ const GRAVITY = 1500;
 const MAX_FALL = 620;
 const ENEMY_SPEED = 52;
 const ENEMY_SIZE = { w: 30, h: 22 };
-const TRAPPED_TIME = 1.2;
+const TRAPPED_TIME = 3; // only after the team has been provably stuck for a while
+const GLIMMER_SHARE = 0.3; // share of dirt cells hiding a small glimmer
 const HIT_COOLDOWN = 1.2; // seconds of red flicker after a beetle bite
 const STOMP_BOUNCE = 420;
 const CHECK_INTERVAL = 0.25;
@@ -90,6 +91,11 @@ function tileRect(kind, c, r) {
   return rect;
 }
 
+const hashCell = (i) => {
+  const v = Math.sin(i * 91.7 + 12.9) * 43758.5453;
+  return v - Math.floor(v);
+};
+
 const feet = (p) => ({ x: p.x + p.w / 2, y: p.y + p.h });
 
 function inReach(player, rect, reach = 26) {
@@ -122,6 +128,15 @@ export class DiamondMaze {
       alive: true,
     }));
     this.trappedFor = 0;
+    // Small glimmers hidden in the dirt: pure reward for digging, no effect on the route.
+    this.glimmers = new Set(
+      this.tiles.flatMap((kind, i) => (kind === 'dirt' && hashCell(i) < GLIMMER_SHARE ? [i] : [])),
+    );
+    this.glimmersTotal = this.glimmers.size;
+    this.glimmersFound = 0;
+    this.streak = { count: 0, at: -Infinity };
+    this.shakeUntil = 0;
+    this.giveUp = 0;
     this.exited = new Set();
     this.diamondOut = false;
     this.nextCheck = 0;
@@ -173,7 +188,7 @@ export class DiamondMaze {
     return !players.some((player) => overlaps(player, rect));
   }
 
-  dig(player, input) {
+  dig(player, input, stage) {
     const probe = { x: player.x, y: player.y, w: player.w, h: player.h };
     probe.x += (input.move || 0) * 4;
     if (player.vy < 0) probe.y -= 4;
@@ -187,6 +202,13 @@ export class DiamondMaze {
         this.tiles[i] = null;
         this.effects.push({ kind: 'dust', ...cellRect(c, r), at: this.time });
         dug = true;
+        if (this.glimmers.delete(i)) {
+          this.glimmersFound++;
+          this.streak.count = this.time - this.streak.at < 3 ? this.streak.count + 1 : 0;
+          this.streak.at = this.time;
+          this.effects.push({ kind: 'glimmer', ...cellRect(c, r), at: this.time });
+          stage?.sounds.glimmer?.(this.streak.count);
+        } else stage?.sounds.dig?.();
       }
     });
     return dug;
@@ -247,7 +269,7 @@ export class DiamondMaze {
       const input = inputs[player.id] ?? {};
       if (this.frozen(player.id)) continue;
       if (input.interact) this.interact(player, stage);
-      this.dig(player, input);
+      this.dig(player, input, stage);
       this.tryPush(player, input.move, stage);
     }
   }
@@ -262,7 +284,9 @@ export class DiamondMaze {
       const taker = players.find((player) => overlaps(player, diamond));
       if (taker) {
         diamond.carrier = taker.id;
-        stage.sounds.magic?.();
+        this.effects.push({ kind: 'treasure', x: diamond.x, y: diamond.y, at: this.time });
+        this.shakeUntil = this.time + 0.2;
+        stage.sounds.treasure?.();
       }
     }
     // Leaving through the daylight shaft works with or without the diamond.
@@ -331,7 +355,11 @@ export class DiamondMaze {
       else {
         object.y = next;
         Object.assign(object, { state: 'rest', t: 0, vy: 0, toR: undefined });
-        if (heavy) stage.sounds.stone?.(0.25);
+        if (heavy) {
+          stage.sounds.stone?.(0.25);
+          this.shakeUntil = this.time + 0.25;
+          this.effects.push({ kind: 'dust', ...cellRect(object.c, object.r), at: this.time });
+        }
       }
     }
     if (heavy) {
@@ -431,6 +459,7 @@ export class DiamondMaze {
         // Landing on top of a beetle knocks it out; any other touch costs one health pip.
         if (player.vy > 0 && player.y + player.h - player.vy * dt <= enemy.y + 10) {
           enemy.alive = false;
+          this.effects.push({ kind: 'pop', x: enemy.x, y: enemy.y, at: this.time });
           player.vy = -STOMP_BOUNCE;
           player.grounded = false;
           this.effects.push({
@@ -447,6 +476,19 @@ export class DiamondMaze {
         this.hurt(player, stage);
       }
     }
+  }
+
+  // Every cell under the player's feet: standing on an edge counts for both columns.
+  cellsOf(player) {
+    const r = Math.floor((player.y + player.h - 1 - ORIGIN_Y) / TILE);
+    const left = Math.floor((player.x + 2) / TILE),
+      right = Math.floor((player.x + player.w - 3) / TILE);
+    return left === right
+      ? [{ c: left, r }]
+      : [
+          { c: left, r },
+          { c: right, r },
+        ];
   }
 
   cellOf(player) {
@@ -477,7 +519,7 @@ export class DiamondMaze {
       seen.add(key(c, r));
       queue.push([c, r]);
     };
-    visit(start.c, start.r);
+    for (const cell of [start].flat()) visit(cell.c, cell.r);
     while (queue.length) {
       const [c, r] = queue.shift();
       for (const d of [-1, 1]) {
@@ -485,6 +527,13 @@ export class DiamondMaze {
         // One-cell step up with room to jump.
         if (support(c + d, r) && free(c, r - 2) && free(c, r - 1))
           if (fits(c + d, r - 1)) visit(c + d, r - 1);
+        // Jumping over a hole: one cell even under a low ceiling, two with headroom.
+        if (free(c + d, r) && free(c + d, r - 1)) {
+          if (support(c + 2 * d, r + 1) && fits(c + 2 * d, r)) visit(c + 2 * d, r);
+          const high = free(c, r - 2) && free(c + d, r - 2) && free(c + 2 * d, r - 2);
+          if (high && free(c + 2 * d, r) && free(c + 2 * d, r - 1))
+            if (support(c + 3 * d, r + 1) && fits(c + 3 * d, r)) visit(c + 3 * d, r);
+        }
       }
       if (this.tile(c, r + 1) === 'dirt') visit(c, r + 1);
     }
@@ -504,7 +553,7 @@ export class DiamondMaze {
       const before = passable.size;
       const r2 = this.exited.has(STRENGTH)
         ? new Set()
-        : this.reach(this.cellOf(p2), false, passable, steps);
+        : this.reach(this.cellsOf(p2), false, passable, steps);
       for (const b of this.boulders) {
         if (passable.has(b) || b.state !== 'rest') continue;
         for (const d of [-1, 1]) {
@@ -520,7 +569,7 @@ export class DiamondMaze {
       if (passable.size === before) break;
     }
     return inside.every((player) =>
-      this.reach(this.cellOf(player), player.id === AGILITY, passable, steps).has(
+      this.reach(this.cellsOf(player), player.id === AGILITY, passable, steps).has(
         key(exit.c, exit.r),
       ),
     );

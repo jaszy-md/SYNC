@@ -8,7 +8,9 @@ const diamondByStage = new Map([
 ]);
 const [number, ...options] = process.argv.slice(2);
 const stageId = Number(number);
-const usage = `Usage: npm run stage${stageId} -- [--diamond | --diamonds=stage1]`;
+const usage = `Usage: npm run stage${stageId} -- [--diamond | --diamonds=stage1] [--at=bridge|gate|portal|maze|diamond]`;
+// Stage 2 test shortcuts: skip straight to a later point of the stage.
+const SKIP_POINTS = ['bridge', 'gate', 'portal', 'maze', 'diamond'];
 const info = (message) => console.log(`[SYNC DEV] ${message}`);
 
 function fail(message, detail, code = 2) {
@@ -25,10 +27,17 @@ async function launch() {
       `Invalid stage. Available stages: ${projectStages.join(', ')}${note ? ` (${note})` : ''}.`,
     );
   }
-  const [option] = options;
-  const unknown = options.find((arg) => arg !== '--diamond' && !arg.startsWith('--diamonds='));
+  const atOption = options.find((arg) => arg.startsWith('--at='));
+  const at = atOption?.slice('--at='.length);
+  const diamondOptions = options.filter((arg) => arg !== atOption);
+  const [option] = diamondOptions;
+  const unknown = diamondOptions.find(
+    (arg) => arg !== '--diamond' && !arg.startsWith('--diamonds='),
+  );
   if (unknown !== undefined) return fail(`Unknown option: ${unknown}`, usage);
-  if (options.length > 1) return fail('Specify at most one diamond option.', usage);
+  if (diamondOptions.length > 1) return fail('Specify at most one diamond option.', usage);
+  if (atOption && (stageId !== 2 || !SKIP_POINTS.includes(at)))
+    return fail(`Unknown skip point: ${atOption}`, usage);
   if (!AVAILABLE_STAGES.includes(stageId)) {
     return fail(`Stage ${stageId} is not built yet.`, undefined, 1);
   }
@@ -54,6 +63,7 @@ async function launch() {
       'import.meta.env.SYNC_DEV_LAUNCH': JSON.stringify({
         stageId,
         gems: sources.map((source) => diamondByStage.get(source)),
+        at,
       }),
     },
   });

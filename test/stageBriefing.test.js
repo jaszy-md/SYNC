@@ -48,7 +48,20 @@ test('same briefing view accepts alternate presentation data and Stage 2 placeho
   assert.deepEqual(Object.keys(STAGE_BRIEFINGS), ['1', '2']);
   const jungle = rolesView([0, 1], [null, null], getStageBriefing(2));
   assert.match(jungle, /data-stage="2"/);
-  assert.equal((jungle.match(/To be determined/g) ?? []).length, 4);
+  assert.doesNotMatch(jungle, /To be determined/);
+  for (const label of [
+    'Spirit of Agility',
+    'Spirit of Strength',
+    'Kan zichzelf tijdelijk verkleinen.',
+    'Kan zware objecten verplaatsen.',
+    'Kan niet door smalle doorgangen.',
+    'De eeuwenoude energie van de jungle geeft jullie ieder een unieke kracht.',
+    'Combineer jullie krachten om verder te komen.',
+  ])
+    assert.ok(jungle.includes(label), label);
+  // Abilities follow the player slot, not the selected characters.
+  const swapped = rolesView([6, 2], [null, null], getStageBriefing(2));
+  assert.ok(swapped.indexOf('Spirit of Agility') < swapped.indexOf('Spirit of Strength'));
   assert.doesNotMatch(jungle, /HIGH JUMP|SHOOTING|undefined/);
   assert.throws(() => getStageBriefing(999), /No briefing configured/);
 });

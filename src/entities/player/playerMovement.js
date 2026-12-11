@@ -13,13 +13,15 @@ export function jumpPlayer(player, verticalMomentum = 0) {
 }
 
 export function updatePlayerMovement(player, input, dt, solids, worldWidth) {
-  const height = input.crouch ? PLAYER_CROUCH_HEIGHT : PLAYER_HEIGHT;
+  // Optional stage-driven size (Stage 2 shrink runes); defaults to the shared full size.
+  const scale = player.sizeScale ?? 1;
+  const height = (input.crouch ? PLAYER_CROUCH_HEIGHT : PLAYER_HEIGHT) * scale;
   const next = { ...player, y: player.y + player.h - height, h: height };
   if (height < player.h || !solids.some((s) => !s.surfaceY && overlaps(next, s))) {
     player.y = next.y;
     player.h = height;
   }
-  player.crouched = player.h === PLAYER_CROUCH_HEIGHT;
+  player.crouched = player.h === PLAYER_CROUCH_HEIGHT * scale;
   const steer = 1 - (player.swingControlTime ?? 0) / SWING_STEER_DELAY;
   const speed = input.move * (player.crouched ? 125 : 240) * steer;
   const momentum = player.swingMomentum ?? 0;

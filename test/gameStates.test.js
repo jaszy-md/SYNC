@@ -207,7 +207,7 @@ test('completion opens the jungle briefing and starts or restarts Stage 2 with t
   animate(400);
   assert.match(app.screen.innerHTML, /TEAM UP/);
   assert.match(app.screen.innerHTML, /data-character="max"/);
-  assert.equal((app.screen.innerHTML.match(/To be determined/g) ?? []).length, 4);
+  assert.match(app.screen.innerHTML, /Spirit of Agility[\s\S]*Spirit of Strength/);
   assert.equal(app.stage, facility);
   app.click('back');
   assert.equal(app.state.current, State.STAGE_COMPLETE);

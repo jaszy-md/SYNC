@@ -40,13 +40,45 @@ export const STAGE_BRIEFINGS = {
     id: 2,
     label: 'STAGE 02',
     name: 'JUNGLE',
-    subtitle: 'De jungle wacht op jullie.',
-    teamwork: 'Ga samen op verkenning.',
-    players: Array.from({ length: 2 }, () => ({
-      role: 'Jungle',
-      skill: { icon: 'pending', title: 'To be determined' },
-      weakness: { icon: 'pending', title: 'To be determined' },
-    })),
+    subtitle: 'De eeuwenoude energie van de jungle geeft jullie ieder een unieke kracht.',
+    teamwork: 'Combineer jullie krachten om verder te komen.',
+    // Powers belong to the player slot, whichever character was chosen.
+    players: [
+      {
+        role: 'Spirit of Agility',
+        skill: {
+          icon: 'shrink',
+          title: 'VERKLEINEN',
+          description: ['Kan zichzelf tijdelijk verkleinen.', 'Kan door smalle doorgangen.'],
+        },
+        weakness: {
+          icon: 'weak-grip',
+          title: 'WEINIG ARMKRACHT',
+          description: [
+            'Minder armkracht.',
+            'Kan niet lang aan lianen hangen.',
+            'Kan geen zware objecten verplaatsen.',
+          ],
+        },
+      },
+      {
+        role: 'Spirit of Strength',
+        skill: {
+          icon: 'strength',
+          title: 'STERKE ARMKRACHT',
+          description: [
+            'Sterke armkracht.',
+            'Kan langdurig aan lianen hangen.',
+            'Kan zware objecten verplaatsen.',
+          ],
+        },
+        weakness: {
+          icon: 'no-shrink',
+          title: 'TE GROOT',
+          description: ['Kan zichzelf niet verkleinen.', 'Kan niet door smalle doorgangen.'],
+        },
+      },
+    ],
   },
 };
 

@@ -1,4 +1,4 @@
-import { getCharacterImage } from './characterAssets.js';
+import { getCharacterImage, isImageMissing } from './characterAssets.js';
 import { shouldMirrorSprite } from './spriteOrientation.js';
 import {
   CROUCH_TRANSITION_MS,
@@ -88,9 +88,24 @@ function drawHangingPlayer(player, ctx) {
   ctx.restore();
 }
 
-function drawPose(player, ctx, pose) {
+// A pose that is still loading borrows one that is ready, so the player never turns
+// into the drawn figure; that figure is only for sprites that really failed to load.
+const STAND_IN_POSES = ['idle', 'walkLeft', 'walkRight', 'jump', 'crouch', 'back'];
+function poseImage(player, pose) {
+  const sprites = player.character.sprites;
+  const image = getCharacterImage(sprites[pose]);
+  if (image) return { image, pose };
+  for (const other of STAND_IN_POSES) {
+    const standIn = other !== pose && getCharacterImage(sprites[other]);
+    if (standIn) return { image: standIn, pose: other };
+  }
+  return { image: null, pose };
+}
+
+function drawPose(player, ctx, wanted) {
   const { x, y, w, h } = player;
-  const image = getCharacterImage(player.character.sprites[pose]);
+  const { image, pose } = poseImage(player, wanted);
+  if (!image && !isImageMissing(player.character.sprites[wanted])) return;
   // All characters and poses share one source-pixel scale, preserving natural proportions.
   const spriteScale = (PLAYER_HEIGHT * PLAYER_SPRITE_SCALE) / PLAYER_SPRITE_REFERENCE_HEIGHT;
   const drawHeight = image

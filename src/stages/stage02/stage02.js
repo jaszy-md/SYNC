@@ -4,10 +4,11 @@ import { PLAYER_HEIGHT } from '../../entities/player/playerConfig.js';
 import { createSessionState } from '../../core/gameState.js';
 import { drawHealth } from '../../ui/components/healthPortrait.js';
 import { drawSpeechBubble } from '../../ui/components/speechBubble.js';
+import { drawTaskBanner, taskLabel } from '../../ui/components/taskBanner.js';
 import { drawControlHints } from '../../ui/controlHints.js';
 import { getCharacterImage } from '../../entities/player/characterAssets.js';
 import { drawJungle } from './jungleView.js';
-import { LAND, PARKOUR_VINE, QUICKSAND, WORLD } from './stage02Layout.js';
+import { CROSSING, GATE, LAND, PARKOUR_VINE, QUICKSAND, WORLD } from './stage02Layout.js';
 import { drawJungleTerrain, drawQuicksand } from './stage02View.js';
 import { HINT_REACH, Vine } from './objects/vine.js';
 import { Plank } from './objects/plank.js';
@@ -15,6 +16,28 @@ import { PlankCrafting } from './crafting/plankCrafting.js';
 import { drawCrafting } from './crafting/craftingView.js';
 import { playWoodImpact } from './crafting/craftingAudio.js';
 import { PortalOpening } from '../stage01/portalOpening.js';
+import { AGILITY, AncientEnergy, createPowers, STRENGTH } from './powers/ancientEnergy.js';
+import { ForgottenGate, RESIZE_TIME, SHRINK_SCALE, setPlayerScale } from './gate/forgottenGate.js';
+import { overlaps } from '../../core/physics/collision.js';
+import { gateSounds } from './gate/gateAudio.js';
+import { DiamondMaze } from './maze/diamondMaze.js';
+import { drawChasmMonster, SPIT, spitPose } from './chasm/chasmMonster.js';
+import {
+  drawCarriedItems,
+  drawGameOver,
+  drawMaze,
+  drawMazeHud,
+  drawMazeRewards,
+} from './maze/mazeView.js';
+import {
+  drawEnergyFlow,
+  drawGateEffects,
+  drawSecretBanner,
+  drawTaskComplete,
+  drawGateScene,
+  drawIntroRunes,
+  drawScaledPlayer,
+} from './gate/gateView.js';
 
 const { width: WIDTH, height: HEIGHT, trailY: GROUND } = WORLD;
 const STANDARD_ABILITIES = { jumpSpeed: 500 };
@@ -29,6 +52,33 @@ const FAILED_FALL_MAX_DRIFT = 38;
 const SLIP_MESSAGE_TIME = 3;
 const SINK_SPEED = 58;
 const SLIP_MESSAGE = 'Ohh... ik moet blijkbaar op een andere manier oversteken!';
+// Falling into the chasm where the ancient bridge is missing leads to the Forgotten Gate.
+const CHASM_DROP = 130;
+const RESCUE_DELAY = 1.6;
+const MAZE_END_DELAY = 0.7;
+const GAME_OVER_TIME = 2.4;
+const GIVE_UP_TIME = 3;
+const GEM_FLIGHT_TIME = 1.2;
+const inChasm = (player) => {
+  const center = player.x + player.w / 2;
+  return center > CROSSING.left && center < CROSSING.right;
+};
+const onExitBank = (player) =>
+  player.grounded &&
+  player.x + player.w / 2 > LAND.nearBank.x &&
+  Math.abs(player.y + player.h - LAND.nearBank.y) <= 1;
+const LINE_MIN_TIME = 1.6;
+const LINE_TIME_PER_CHAR = 0.045;
+const DEMO_HOLD = 1.1;
+const ease = (t) => t * t * (3 - 2 * t);
+const lockedInput = (input) => ({
+  ...input,
+  move: 0,
+  jump: false,
+  crouch: false,
+  interact: false,
+  interactHeld: false,
+});
 export const STAGE2_BACKGROUND = '/assets/images/stage2/stage2-background.png';
 
 function drawBackground(ctx) {
@@ -54,11 +104,17 @@ function drawBackground(ctx) {
   );
 }
 
-function spawnPlayer(id, character) {
+function spawnPlayer(id, character, section = 'crossing') {
   const player = new Player(
     id,
     character,
-    { x: 156 + id * 70, y: LAND.entrance.y - PLAYER_HEIGHT },
+    section === 'gate'
+      ? { x: GATE.spawn[id], y: GATE.ground.y - PLAYER_HEIGHT }
+      : section === 'maze'
+        ? { x: DiamondMaze.spawn(id).x, y: DiamondMaze.spawn(id).y - PLAYER_HEIGHT }
+        : section === 'bridge'
+          ? { x: LAND.nearBank.x + 24 + id * 48, y: LAND.nearBank.y - PLAYER_HEIGHT }
+          : { x: 156 + id * 70, y: LAND.entrance.y - PLAYER_HEIGHT },
     { ...STANDARD_ABILITIES },
   );
   player.grounded = true;
@@ -108,6 +164,325 @@ export class Stage2 {
     }));
     this.slipMessage = null;
     this.health = this.players.map(() => ({ value: 4, max: 4, invulnerable: 0 }));
+    // Stage 2 powers (slot based), the intro event and the secret task all reset with a new attempt.
+    this.section = 'crossing';
+    this.powers = createPowers();
+    this.energy = new AncientEnergy();
+    this.gate = null;
+    this.maze = null;
+    this.chasm = {
+      fallen: this.players.map(() => false),
+      rescueAt: null,
+      spit: this.players.map(() => null),
+    };
+    // Optional secret task towards the green diamond (shortcut route).
+    this.progress = { secretPart1: false, secretPart2: false };
+    this.sounds = gateSounds;
+    this.talk = null;
+    this.talkQueue = [];
+    this.saidAt = new Map();
+    this.said = new Set();
+    this.demo = null;
+    this.demoEffects = [];
+  }
+
+  // Intro demonstration: Player 1 briefly shrinks and grows back, Player 2 flexes.
+  startIntroAction(action) {
+    const player = this.players[action === 'shrink' ? AGILITY : STRENGTH];
+    if (!player || this.respawns[player.id] || this.sinking[player.id]) return;
+    const color = action === 'shrink' ? '#5fdcff' : '#ffb347';
+    this.demoEffects.push({
+      kind: action === 'shrink' ? 'shrink' : 'grow',
+      x: player.x + player.w / 2,
+      y: player.y + player.h,
+      at: this.time,
+      color,
+    });
+    this.sounds.magic?.();
+    if (action === 'shrink' && player.grounded && !player.hanging) this.demo = { t: 0 };
+  }
+
+  updateDemo(dt) {
+    this.demoEffects = this.demoEffects.filter((effect) => this.time - effect.at < 1.2);
+    const player = this.players[AGILITY];
+    if (!this.demo) return;
+    if (!player || this.respawns[AGILITY] || this.sinking[AGILITY] || player.hanging) {
+      this.demo = null;
+      if (player) delete player.sizeScale;
+      return;
+    }
+    const { t } = this.demo;
+    const shrinkEnd = RESIZE_TIME,
+      growStart = shrinkEnd + DEMO_HOLD;
+    const next = t + dt;
+    const scale =
+      next < shrinkEnd
+        ? 1 - (1 - SHRINK_SCALE) * ease(next / shrinkEnd)
+        : next < growStart
+          ? SHRINK_SCALE
+          : SHRINK_SCALE + (1 - SHRINK_SCALE) * ease(Math.min(1, (next - growStart) / RESIZE_TIME));
+    const rect = { ...player };
+    setPlayerScale(rect, scale);
+    // Only grow back where the full hitbox is free.
+    if (scale > (player.sizeScale ?? 1) && this.solids.some((solid) => overlaps(rect, solid)))
+      return;
+    if (t < growStart && next >= growStart)
+      this.demoEffects.push({
+        kind: 'grow',
+        x: player.x + player.w / 2,
+        y: player.y + player.h,
+        at: this.time,
+        color: '#5fdcff',
+      });
+    this.demo.t = next;
+    setPlayerScale(player, scale);
+    if (next >= growStart + RESIZE_TIME) {
+      delete player.sizeScale;
+      this.demo = null;
+    }
+  }
+
+  // One speech bubble at a time through the existing bubble renderer, so lines never overlap.
+  say(index, text, { cooldown = 0, action } = {}) {
+    if (this.talk?.text === text || this.talkQueue.some((line) => line.text === text)) return;
+    if (cooldown && this.time - (this.saidAt.get(text) ?? -Infinity) < cooldown) return;
+    this.saidAt.set(text, this.time);
+    this.talkQueue.push({ index, text, action });
+  }
+
+  sayOnce(key, lines) {
+    if (this.said.has(key)) return;
+    this.said.add(key);
+    lines.forEach(([index, text]) => this.say(index, text));
+  }
+
+  updateTalk() {
+    if (this.talk && this.time < this.talk.until) return;
+    const next = this.talkQueue.shift();
+    if (next?.action) this.startIntroAction(next.action);
+    this.talk = next
+      ? {
+          ...next,
+          from: this.time,
+          until: this.time + LINE_MIN_TIME + next.text.length * LINE_TIME_PER_CHAR,
+        }
+      : null;
+  }
+
+  enterGate() {
+    this.section = 'gate';
+    this.powers.granted = true;
+    const first = !this.gate;
+    // The gate stays solved for the whole stage attempt; its portal can be re-entered.
+    this.gate ??= new ForgottenGate();
+    this.gate.entered.clear();
+    this.maze = null;
+    this.players = this.players.map(({ id, character }) => spawnPlayer(id, character, 'gate'));
+    this.respawns = this.players.map(() => null);
+    this.sinking = this.players.map(() => null);
+    this.slipMessage = null;
+    this.talk = null;
+    this.talkQueue = [];
+    this.opening = new PortalOpening();
+    if (first) this.say(AGILITY, 'Die oude poort zit potdicht...');
+    else if (this.gate.door.state === 'open')
+      this.say(STRENGTH, 'Het portaal is er nog. Nog een poging?');
+  }
+
+  // Dev-only test shortcuts, called by npm run stage2:<point>. Never used in normal play.
+  devSkip(at) {
+    this.powers.granted = true;
+    this.energy.state = 'done';
+    const openGate = () => {
+      this.gate ??= new ForgottenGate();
+      this.gate.block.progress = 1;
+      Object.assign(this.gate.door, { state: 'open', progress: 1 });
+      this.gate.openedAt = this.time - 10;
+      this.gate.completed = true;
+      this.progress.secretPart1 = true;
+    };
+    // Task 01 (crossing planks over the quicksand) counts as done for every skip point.
+    Object.assign(this.plank, { state: 'consumed', carrier: null, auto: null, speech: null });
+    Object.assign(this.plank, { safeCheckpoint: true, thanked: true });
+    this.task1At = -Infinity;
+    this.players.forEach(({ id }) => this.plank.crossed.add(id));
+    this.solids = [...Object.values(LAND), ...this.plank.solids];
+    if (at === 'bridge' || at === 'diamond') {
+      if (at === 'diamond') openGate();
+      this.returnToBridge(at === 'diamond' ? 'won' : 'left');
+      if (this.gemFlight) this.updateGemFlight(GEM_FLIGHT_TIME);
+      this.secretBannerAt = undefined;
+      this.talk = null;
+      this.talkQueue = [];
+      return;
+    }
+    if (at !== 'gate') openGate();
+    this.enterGate();
+    if (at === 'maze') this.enterMaze();
+    // Portal skip: both players already wait right in front of the open portal.
+    if (at === 'portal')
+      this.players.forEach((p, id) =>
+        Object.assign(p, { x: 712 + id * 50, y: GATE.foundation.y - p.h }),
+      );
+    this.talk = null;
+    this.talkQueue = [];
+  }
+
+  enterMaze() {
+    this.section = 'maze';
+    this.maze = new DiamondMaze();
+    this.mazeEndAt = null;
+    this.players = this.players.map(({ id, character }) => spawnPlayer(id, character, 'maze'));
+    this.respawns = this.players.map(() => null);
+    this.talk = null;
+    this.talkQueue = [];
+    this.opening = new PortalOpening();
+  }
+
+  // Back at the ancient bridge: with the diamond when the maze was solved, without after a death.
+  returnToBridge(result) {
+    const won = result === 'won';
+    const carrier = this.maze?.diamond.carrier ?? AGILITY;
+    // A beetle death in the maze refills health: the penalty is losing the diamond run.
+    if (!won)
+      for (const health of this.health)
+        Object.assign(health, { value: health.max, invulnerable: 0 });
+    this.section = 'crossing';
+    this.maze = null;
+    this.players = this.players.map(({ id, character }) => spawnPlayer(id, character, 'bridge'));
+    this.respawns = this.players.map(() => null);
+    this.sinking = this.players.map(() => null);
+    this.chasm = {
+      fallen: this.players.map(() => false),
+      rescueAt: null,
+      spit: this.players.map(() => null),
+    };
+    this.talk = null;
+    this.talkQueue = [];
+    this.opening = new PortalOpening();
+    if (won) {
+      // The diamond flies from its carrier into the green slot of the panel.
+      this.progress.secretPart2 = true;
+      this.secretBannerAt = this.time;
+      const p = this.players[carrier];
+      this.gemFlight = { color: 'green', x: p.x + p.w / 2, y: p.y - 14, t: 0 };
+    } else if (result !== 'left') this.say(STRENGTH, 'Au... dat ging mis.');
+  }
+
+  updateGemFlight(dt) {
+    if (!this.gemFlight) return;
+    this.gemFlight.t += dt / GEM_FLIGHT_TIME;
+    if (this.gemFlight.t < 1) return;
+    this.session.gems.green = true;
+    this.gemFlight = null;
+  }
+
+  updateMaze(dt, inputs) {
+    const maze = this.maze;
+    this.updateTalk();
+    for (const health of this.health) health.invulnerable = Math.max(0, health.invulnerable - dt);
+    if (maze.result) {
+      this.mazeEndAt ??= this.time + (maze.result === 'trapped' ? GAME_OVER_TIME : MAZE_END_DELAY);
+      if (maze.result === 'dead') this.say(maze.crushed, 'Aaahh!');
+      if (this.time >= this.mazeEndAt) this.returnToBridge(maze.result);
+      return;
+    }
+    // Safety net: everyone still inside holds interact for a few seconds to climb back out.
+    const inside = this.players.filter((player) => !maze.exited.has(player.id));
+    maze.giveUp = inside.every((player) => inputs[player.id]?.interactHeld) ? maze.giveUp + dt : 0;
+    if (maze.giveUp >= GIVE_UP_TIME) {
+      maze.result = 'left';
+      return;
+    }
+    maze.beforeMove(dt, this, inputs);
+    const solids = maze.solids;
+    this.solids = solids;
+    for (const [index, player] of this.players.entries()) {
+      if (maze.exited.has(index)) continue;
+      const input = maze.frozen(index)
+        ? lockedInput(inputs[index])
+        : { ...inputs[index], interact: false };
+      player.update(input, dt, solids, WIDTH);
+    }
+    maze.afterMove(dt, this);
+  }
+
+  // The partner of a player who fell walks and jumps after them.
+  rescueInputs(inputs) {
+    const { fallen, rescueAt } = this.chasm;
+    if (rescueAt === null || this.time < rescueAt) return inputs;
+    return inputs.map((input, id) => {
+      const player = this.players[id];
+      if (fallen[id] || player.x + player.w / 2 < LAND.lower.x || this.crafting.busy) return input;
+      return {
+        ...lockedInput(input),
+        move: 1,
+        jump: player.grounded && !inChasm(player),
+      };
+    });
+  }
+
+  updateChasm() {
+    const { fallen } = this.chasm;
+    this.players.forEach((player, id) => {
+      if (fallen[id] || this.respawns[id] || this.sinking[id] || !inChasm(player)) return;
+      if (player.y + player.h > LAND.nearBank.y + 8) this.say(id, 'Aaahh!', { cooldown: 2 });
+      if (player.y + player.h > LAND.nearBank.y + CHASM_DROP) {
+        fallen[id] = true;
+        player.vx = player.vy = 0;
+        // Secret task already done: the creature in the depths spits the player back out.
+        if (this.progress.secretPart2 || this.session.gems.green) {
+          this.chasm.spit[id] = this.chasm.monsterAt = this.time;
+          return;
+        }
+        const partner = this.players.find((other, i) => i !== id && !fallen[i]);
+        if (partner) {
+          this.say(partner.id, 'Ik kom je helpen!');
+          this.chasm.rescueAt = this.time + RESCUE_DELAY;
+        }
+      }
+    });
+    this.chasm.spit.forEach((start, id) => {
+      if (start === null) return;
+      const t = this.time - start;
+      const player = this.players[id];
+      if (t < SPIT.launch) return;
+      if (fallen[id]) {
+        fallen[id] = false;
+        this.sounds.stone?.(0.3);
+      }
+      const pose = spitPose(t, player);
+      Object.assign(player, { x: pose.x, y: pose.y, vx: 0, vy: 0, grounded: pose.done });
+      if (pose.done) {
+        this.chasm.spit[id] = null;
+        this.say(id, 'We hebben de secret task al gehaald!', { cooldown: 4 });
+      }
+    });
+    if (this.chasm.spit.some((start) => start !== null)) return;
+    if (fallen.every(Boolean)) this.enterGate();
+  }
+
+  updateGate(dt, inputs) {
+    const gate = this.gate;
+    gate.update(dt, this, inputs);
+    const solids = gate.solids;
+    this.solids = solids;
+    for (const [index, player] of this.players.entries()) {
+      const respawn = this.respawns[index];
+      if (respawn) {
+        respawn.update(dt * RESPAWN_ANIMATION_SPEED);
+        if (!respawn.active) this.respawns[index] = null;
+        continue;
+      }
+      const input = gate.frozen(index)
+        ? lockedInput(inputs[index])
+        : { ...inputs[index], interact: false };
+      if (gate.frozen(index) && index === STRENGTH) input.interactHeld = true;
+      player.update(input, dt, solids, WIDTH);
+      if (player.y >= FALL_Y && this.respawn(player)) return;
+    }
+    this.updateTalk();
+    if (gate.entered.size === this.players.length) this.enterMaze();
   }
 
   tryGrab(player, offset) {
@@ -139,8 +514,12 @@ export class Stage2 {
     const failedSwing = Boolean(request.failedSwing && this.sinking[id]);
     Object.assign(request, { grabUntil: 0, regrabAt: 0, slipAt: 0, failedSwing, manualDrop: null });
     this.sinking[id] = null;
-    this.players[id] = spawnPlayer(id, character);
-    if (this.plank.safeCheckpoint || (this.plank.auto && this.plank.helper === id)) {
+    if (this.section === 'gate' && id === AGILITY) this.gate.resetSize();
+    this.players[id] = spawnPlayer(id, character, this.section);
+    if (
+      this.section === 'crossing' &&
+      (this.plank.safeCheckpoint || (this.plank.auto && this.plank.helper === id))
+    ) {
       Object.assign(this.players[id], {
         x: LAND.lower.x + 36,
         y: LAND.lower.y - this.players[id].h,
@@ -160,13 +539,32 @@ export class Stage2 {
   update(dt, inputs) {
     if (this.opening?.active) return;
     this.time += dt;
+    this.updateGemFlight(dt);
+    if (this.section === 'gate') {
+      this.updateGate(dt, inputs);
+      return;
+    }
+    if (this.section === 'maze') {
+      this.updateMaze(dt, inputs);
+      return;
+    }
+    inputs = this.rescueInputs(inputs);
+    this.energy.update(dt, this, () => {
+      this.powers.granted = true;
+      this.sounds.magic?.();
+    });
+    this.updateTalk();
+    this.updateDemo(dt);
     const craftingOwner = this.crafting.busy ? this.crafting.owner : null;
     if (craftingOwner !== null) this.crafting.handleControls(dt, inputs[craftingOwner]?.crafting);
     this.crafting.update(dt, this);
     this.plank.update(dt, this);
+    // Task 01 is done once both are safely across and the crossing planks give way.
+    if (this.plank.safeCheckpoint && this.task1At === undefined) this.task1At = this.time;
     this.solids = [...Object.values(LAND), ...this.plank.solids];
     const pendingGrabs = [];
     for (const [index, player] of this.players.entries()) {
+      if (this.chasm.fallen[index] || this.chasm.spit[index] !== null) continue;
       const request = this.vineInput[index];
       const respawn = this.respawns[index];
       if (respawn) {
@@ -288,6 +686,7 @@ export class Stage2 {
     }
     // Follow the final player positions and detect arrival in this same simulation step.
     this.plank.update(0, this);
+    this.updateChasm();
   }
 
   getVineHints(bindings) {
@@ -315,6 +714,11 @@ export class Stage2 {
   }
 
   getHintMessage() {
+    if (this.section === 'gate') return this.getGateHint();
+    if (this.section === 'maze')
+      return 'Verzamel alle muntjes: dan verschijnt de sleutel voor het slot in de vloer. Loop tegen aarde of zand om te graven, bukken graaft omlaag. Zand stroomt weg als je de aarde eronder weghaalt en kan zo een gat vullen. Rotsblokken vallen als er niets meer onder ligt; alleen Spirit of Strength kan ze duwen. Spirit of Agility krimpt bij het blauwe symbool en kruipt door lage gangen. Spring op kevers om ze uit te schakelen. Vast? Houd allebei 3 seconden de interactieknop ingedrukt om terug te gaan naar de brug.';
+    if (this.players.some((player) => onExitBank(player)))
+      return 'De oude brug is ingestort. Waar zou die diepte naartoe leiden?';
     if (this.players.some((player) => this.plank.canDiscover(player)))
       return 'Twee losse planken liggen tegen de stenen verhoging.';
     if (this.plank.auto) return 'De oversteekplanken worden neergelegd.';
@@ -329,7 +733,116 @@ export class Stage2 {
     return 'Jungleverbinding actief. Jullie kunnen samen op verkenning.';
   }
 
+  // Mica (HINT button) explains the powers on request; speech bubbles stay light.
+  getGateHint() {
+    const { gate } = this;
+    if (gate.door.state !== 'locked')
+      return 'In de geopende poort gloeit een portaal. Stap er allebei in met je interactieknop.';
+    if (!gate.blockMoved)
+      return 'Dit stenen blok is te zwaar voor Spirit of Agility. Spirit of Strength kan het met de interactieknop verschuiven.';
+    if (this.players[AGILITY].x < GATE.tunnel.x)
+      return 'Spirit of Agility kan bij een blauw symbool krimpen met de interactieknop en zo door de smalle doorgang.';
+    return 'Hendel en mechanisme moeten tegelijk worden vastgehouden: ieder aan een kant van de poort.';
+  }
+
+  getGateHints(bindings) {
+    if (this.opening?.active) return [];
+    return this.players.flatMap((player) => {
+      const binding = bindings[player.id];
+      const target = this.gate.target(player);
+      if (!binding || this.respawns[player.id] || this.gate.frozen(player.id)) return [];
+      if (!target || !this.gate.canUse(player.id, target)) return [];
+      return [{ player, object: player, binding }];
+    });
+  }
+
+  drawTalk(ctx, bindings = []) {
+    const { talk } = this;
+    if (!talk || this.time >= talk.until || this.respawns[talk.index]) return;
+    const opacity = Math.min(1, (talk.until - this.time) * 5, (this.time - talk.from) * 8);
+    const text = talk.text.replace('{button}', bindings[talk.index]?.label ?? 'interactie');
+    drawSpeechBubble(ctx, this.players[talk.index], text, opacity, WORLD, { pointer: true });
+  }
+
+  drawMazeSection(ctx, debug, bindings) {
+    const reduced = this.motion?.matches;
+    const time = reduced ? 0 : this.time;
+    drawBackground(ctx);
+    ctx.save();
+    // A short rumble when a boulder lands or the big find is made.
+    if (!reduced && this.time < this.maze.shakeUntil)
+      ctx.translate(Math.sin(this.time * 90) * 3, Math.cos(this.time * 70) * 2);
+    drawMaze(ctx, this.maze, this.players, time, reduced, WIDTH);
+    this.players.forEach((player) => {
+      if (this.maze.exited.has(player.id)) return;
+      ctx.save();
+      ctx.globalAlpha *= this.opening?.playerOpacity ?? 1;
+      // Hit by a beetle: flicker red while briefly invulnerable.
+      if (this.health[player.id].invulnerable > 0 && Math.floor(this.time * 14) % 2)
+        ctx.filter = 'sepia(1) saturate(8) hue-rotate(-45deg) brightness(0.9)';
+      drawScaledPlayer(ctx, player);
+      ctx.filter = 'none';
+      drawCarriedItems(ctx, this.maze, player, this.time);
+      ctx.restore();
+    });
+    drawGateEffects(
+      ctx,
+      { effects: this.maze.effects.filter((effect) => ['shrink', 'grow'].includes(effect.kind)) },
+      this.time,
+      reduced,
+    );
+    drawMazeRewards(ctx, this.maze, this.time, reduced);
+    ctx.restore();
+    drawMazeHud(ctx, this.maze, WIDTH, GIVE_UP_TIME);
+    if (this.maze.result === 'trapped') drawGameOver(ctx, WIDTH, HEIGHT);
+    const hints = this.players.flatMap((player) =>
+      bindings[player.id] && !this.opening?.active && this.maze.hintTarget(player)
+        ? [{ player, object: player, binding: bindings[player.id] }]
+        : [],
+    );
+    drawControlHints(ctx, this, hints, undefined, 72);
+    this.drawTalk(ctx, bindings);
+    drawHealth(ctx, this);
+    this.opening?.draw(ctx, this.players);
+    if (debug) {
+      ctx.strokeStyle = '#ff7493';
+      [...this.solids, ...this.players].forEach(({ x, y, w, h }) => ctx.strokeRect(x, y, w, h));
+    }
+  }
+
+  drawGate(ctx, debug, bindings) {
+    drawBackground(ctx);
+    const time = this.motion?.matches ? 0 : this.time;
+    drawGateScene(ctx, this.gate, this.players, time, this.motion?.matches);
+    this.players.forEach((player, index) => {
+      const respawn = this.respawns[index];
+      ctx.save();
+      ctx.globalAlpha *= respawn?.playerOpacity ?? this.opening?.playerOpacity ?? 1;
+      if (!this.gate.entered.has(index)) drawScaledPlayer(ctx, player);
+      ctx.restore();
+      respawn?.draw(ctx, [player]);
+    });
+    drawGateEffects(ctx, this.gate, this.time, this.motion?.matches);
+    drawTaskComplete(ctx, this.gate, this.time, WIDTH);
+    drawControlHints(ctx, this, this.getGateHints(bindings), undefined, 72);
+    this.drawTalk(ctx, bindings);
+    drawHealth(ctx, this);
+    this.opening?.draw(ctx, this.players);
+    if (debug) {
+      ctx.strokeStyle = '#ff7493';
+      [...this.solids, ...this.players].forEach(({ x, y, w, h }) => ctx.strokeRect(x, y, w, h));
+    }
+  }
+
   draw(ctx, debug = false, bindings = []) {
+    if (this.section === 'gate') {
+      this.drawGate(ctx, debug, bindings);
+      return;
+    }
+    if (this.section === 'maze') {
+      this.drawMazeSection(ctx, debug, bindings);
+      return;
+    }
     drawBackground(ctx);
     const sceneryTime = this.motion?.matches ? 0 : this.time;
     const rider = this.vine.occupant;
@@ -339,6 +852,8 @@ export class Stage2 {
     const wobble = Math.sin(slip * Math.PI) * Math.sin(slip * Math.PI * 8);
     drawQuicksand(ctx, sceneryTime, this.sinking, this.time);
     drawJungleTerrain(ctx, sceneryTime, this.vine, wobble * 10);
+    if (this.chasm.monsterAt !== undefined) drawChasmMonster(ctx, this.time - this.chasm.monsterAt);
+    drawIntroRunes(ctx, this.energy, this.powers, sceneryTime, this.motion?.matches);
     this.plank.draw(ctx, sceneryTime);
     this.players.forEach((player, index) => {
       const respawn = this.respawns[index];
@@ -355,10 +870,12 @@ export class Stage2 {
         ctx.rotate(player.facing * slip ** 2 * 0.26 + wobble * 0.2);
         ctx.translate(-x, -y);
       }
-      player.draw(ctx);
+      if (!this.chasm.fallen[index]) drawScaledPlayer(ctx, player);
       ctx.restore();
       respawn?.draw(ctx, [player]);
     });
+    drawEnergyFlow(ctx, this.energy, this.players, this.motion?.matches);
+    drawGateEffects(ctx, { effects: this.demoEffects }, this.time, this.motion?.matches);
     const plankHints = this.players.flatMap((player) =>
       bindings[player.id] &&
       !this.respawns[player.id] &&
@@ -417,7 +934,18 @@ export class Stage2 {
         WORLD,
         { pointer: true },
       );
+    else if (!(clearance > 8) && !(this.slipMessage?.until > this.time))
+      this.drawTalk(ctx, bindings);
     drawHealth(ctx, this);
+    if (this.task1At !== undefined)
+      drawTaskBanner(
+        ctx,
+        { title: taskLabel(1), subtitle: 'COMPLETE!' },
+        this.time - this.task1At,
+        WIDTH,
+      );
+    if (this.secretBannerAt !== undefined)
+      drawSecretBanner(ctx, 2, this.time - this.secretBannerAt, WIDTH);
     this.opening?.draw(ctx, this.players);
     if (debug) {
       ctx.strokeStyle = '#ff7493';

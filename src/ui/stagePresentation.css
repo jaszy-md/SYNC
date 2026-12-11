@@ -268,7 +268,8 @@
     monospace;
   color: #eff4e6;
 }
-.briefing-ability p {
+.briefing-ability p,
+.briefing-ability .ability-list {
   font-size: 12px;
   line-height: 1.5;
 }
@@ -383,7 +384,8 @@
   .briefing-ability h4 {
     font-size: 12px;
   }
-  .briefing-ability p {
+  .briefing-ability p,
+  .briefing-ability .ability-list {
     font-size: 11px;
   }
 }
@@ -510,7 +512,8 @@
   align-content: start;
   gap: 16px;
 }
-.briefing-ability p {
+.briefing-ability p,
+.briefing-ability .ability-list {
   margin: 0;
   font-size: 13px;
   line-height: 1.35;
@@ -559,7 +562,8 @@
     width: 26px;
     height: 26px;
   }
-  .briefing-ability p {
+  .briefing-ability p,
+  .briefing-ability .ability-list {
     font-size: 12px;
   }
   .briefing-ability h4 {
@@ -591,7 +595,8 @@
   .briefing-abilities {
     gap: 8px;
   }
-  .briefing-ability p {
+  .briefing-ability p,
+  .briefing-ability .ability-list {
     font-size: 11px;
     line-height: 1.25;
   }
@@ -682,7 +687,8 @@
   .briefing-ability h4 {
     font-size: 12px;
   }
-  .briefing-ability p {
+  .briefing-ability p,
+  .briefing-ability .ability-list {
     font-size: 12px;
   }
   .briefing-footer {
@@ -692,4 +698,23 @@
     background: #102238;
     z-index: 2;
   }
+}
+.briefing-ability .ability-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.briefing-ability .ability-list li {
+  position: relative;
+  padding-left: 11px;
+}
+.briefing-ability .ability-list li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.6em;
+  width: 4px;
+  height: 4px;
+  background: var(--player-accent, currentColor);
+  transform: rotate(45deg);
 }

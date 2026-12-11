@@ -157,3 +157,37 @@ test('Player 1 cannot operate the heavy lever', () => {
   run(stage, 1, (id) => (id === AGILITY ? { interact: true, interactHeld: true } : {}));
   assert.equal(stage.gate.lever.on, false);
 });
+
+test('intro shows Player 1 shrinking and growing back, and names each player button', () => {
+  const stage = new Stage2(CHARACTERS.slice(0, 2));
+  const agile = stage.players[AGILITY];
+  let smallest = 1;
+  for (let t = 0; t < 14; t += 0.1) {
+    run(stage, 0.1);
+    smallest = Math.min(smallest, agile.sizeScale ?? 1);
+  }
+  assert.ok(Math.abs(smallest - SHRINK_SCALE) < 1e-6);
+  assert.equal(agile.sizeScale, undefined);
+  assert.equal(agile.h, PLAYER_HEIGHT);
+  const texts = [];
+  const stage2 = new Stage2(CHARACTERS.slice(0, 2));
+  for (let t = 0; t < 20; t += 0.1) {
+    run(stage2, 0.1);
+    if (stage2.talk && !texts.includes(stage2.talk.text)) texts.push(stage2.talk.text);
+  }
+  assert.ok(texts.filter((text) => text.includes('{button}')).length === 2);
+});
+
+test('a small Player 1 can grow back early at a rune', () => {
+  const stage = atGate();
+  stage.gate.block.progress = 1;
+  const [agile] = stage.players;
+  place(agile, GATE.rune.x);
+  press(stage, AGILITY);
+  run(stage, 0.6);
+  assert.equal(stage.gate.size.phase, 'small');
+  press(stage, AGILITY);
+  run(stage, 0.6);
+  assert.equal(stage.gate.size.phase, 'normal');
+  assert.equal(agile.h, PLAYER_HEIGHT);
+});

@@ -16,10 +16,12 @@ import { drawCrafting } from './crafting/craftingView.js';
 import { playWoodImpact } from './crafting/craftingAudio.js';
 import { PortalOpening } from '../stage01/portalOpening.js';
 import { AGILITY, AncientEnergy, createPowers, STRENGTH } from './powers/ancientEnergy.js';
-import { ForgottenGate } from './gate/forgottenGate.js';
+import { ForgottenGate, RESIZE_TIME, SHRINK_SCALE, setPlayerScale } from './gate/forgottenGate.js';
+import { overlaps } from '../../core/physics/collision.js';
 import { gateSounds } from './gate/gateAudio.js';
 import {
   drawEnergyFlow,
+  drawExitArrow,
   drawGateEffects,
   drawGateScene,
   drawIntroRunes,
@@ -42,6 +44,8 @@ const SLIP_MESSAGE = 'Ohh... ik moet blijkbaar op een andere manier oversteken!'
 const EXIT_EDGE = WIDTH - 6;
 const LINE_MIN_TIME = 1.6;
 const LINE_TIME_PER_CHAR = 0.045;
+const DEMO_HOLD = 1.1;
+const ease = (t) => t * t * (3 - 2 * t);
 const lockedInput = (input) => ({
   ...input,
   move: 0,
@@ -142,14 +146,72 @@ export class Stage2 {
     this.talkQueue = [];
     this.saidAt = new Map();
     this.said = new Set();
+    this.demo = null;
+    this.demoEffects = [];
+  }
+
+  // Intro demonstration: Player 1 briefly shrinks and grows back, Player 2 flexes.
+  startIntroAction(action) {
+    const player = this.players[action === 'shrink' ? AGILITY : STRENGTH];
+    if (!player || this.respawns[player.id] || this.sinking[player.id]) return;
+    const color = action === 'shrink' ? '#5fdcff' : '#ffb347';
+    this.demoEffects.push({
+      kind: action === 'shrink' ? 'shrink' : 'grow',
+      x: player.x + player.w / 2,
+      y: player.y + player.h,
+      at: this.time,
+      color,
+    });
+    this.sounds.magic?.();
+    if (action === 'shrink' && player.grounded && !player.hanging) this.demo = { t: 0 };
+  }
+
+  updateDemo(dt) {
+    this.demoEffects = this.demoEffects.filter((effect) => this.time - effect.at < 1.2);
+    const player = this.players[AGILITY];
+    if (!this.demo) return;
+    if (!player || this.respawns[AGILITY] || this.sinking[AGILITY] || player.hanging) {
+      this.demo = null;
+      if (player) delete player.sizeScale;
+      return;
+    }
+    const { t } = this.demo;
+    const shrinkEnd = RESIZE_TIME,
+      growStart = shrinkEnd + DEMO_HOLD;
+    const next = t + dt;
+    const scale =
+      next < shrinkEnd
+        ? 1 - (1 - SHRINK_SCALE) * ease(next / shrinkEnd)
+        : next < growStart
+          ? SHRINK_SCALE
+          : SHRINK_SCALE + (1 - SHRINK_SCALE) * ease(Math.min(1, (next - growStart) / RESIZE_TIME));
+    const rect = { ...player };
+    setPlayerScale(rect, scale);
+    // Only grow back where the full hitbox is free.
+    if (scale > (player.sizeScale ?? 1) && this.solids.some((solid) => overlaps(rect, solid)))
+      return;
+    if (t < growStart && next >= growStart)
+      this.demoEffects.push({
+        kind: 'grow',
+        x: player.x + player.w / 2,
+        y: player.y + player.h,
+        at: this.time,
+        color: '#5fdcff',
+      });
+    this.demo.t = next;
+    setPlayerScale(player, scale);
+    if (next >= growStart + RESIZE_TIME) {
+      delete player.sizeScale;
+      this.demo = null;
+    }
   }
 
   // One speech bubble at a time through the existing bubble renderer, so lines never overlap.
-  say(index, text, { cooldown = 0 } = {}) {
+  say(index, text, { cooldown = 0, action } = {}) {
     if (this.talk?.text === text || this.talkQueue.some((line) => line.text === text)) return;
     if (cooldown && this.time - (this.saidAt.get(text) ?? -Infinity) < cooldown) return;
     this.saidAt.set(text, this.time);
-    this.talkQueue.push({ index, text });
+    this.talkQueue.push({ index, text, action });
   }
 
   sayOnce(key, lines) {
@@ -161,6 +223,7 @@ export class Stage2 {
   updateTalk() {
     if (this.talk && this.time < this.talk.until) return;
     const next = this.talkQueue.shift();
+    if (next?.action) this.startIntroAction(next.action);
     this.talk = next
       ? {
           ...next,
@@ -269,6 +332,7 @@ export class Stage2 {
       this.sounds.magic?.();
     });
     this.updateTalk();
+    this.updateDemo(dt);
     const craftingOwner = this.crafting.busy ? this.crafting.owner : null;
     if (craftingOwner !== null) this.crafting.handleControls(dt, inputs[craftingOwner]?.crafting);
     this.crafting.update(dt, this);
@@ -480,11 +544,12 @@ export class Stage2 {
     });
   }
 
-  drawTalk(ctx) {
+  drawTalk(ctx, bindings = []) {
     const { talk } = this;
     if (!talk || this.time >= talk.until || this.respawns[talk.index]) return;
     const opacity = Math.min(1, (talk.until - this.time) * 5, (this.time - talk.from) * 8);
-    drawSpeechBubble(ctx, this.players[talk.index], talk.text, opacity, WORLD, { pointer: true });
+    const text = talk.text.replace('{button}', bindings[talk.index]?.label ?? 'interactie');
+    drawSpeechBubble(ctx, this.players[talk.index], text, opacity, WORLD, { pointer: true });
   }
 
   drawGate(ctx, debug, bindings) {
@@ -501,7 +566,7 @@ export class Stage2 {
     });
     drawGateEffects(ctx, this.gate, this.time, this.motion?.matches);
     drawControlHints(ctx, this, this.getGateHints(bindings), undefined, 72);
-    this.drawTalk(ctx);
+    this.drawTalk(ctx, bindings);
     drawHealth(ctx, this);
     this.opening?.draw(ctx, this.players);
     if (debug) {
@@ -541,11 +606,17 @@ export class Stage2 {
         ctx.rotate(player.facing * slip ** 2 * 0.26 + wobble * 0.2);
         ctx.translate(-x, -y);
       }
-      player.draw(ctx);
+      drawScaledPlayer(ctx, player);
       ctx.restore();
       respawn?.draw(ctx, [player]);
     });
     drawEnergyFlow(ctx, this.energy, this.players, this.motion?.matches);
+    drawGateEffects(ctx, { effects: this.demoEffects }, this.time, this.motion?.matches);
+    if (
+      this.powers.granted &&
+      this.players.some((player) => player.x + player.w / 2 > LAND.farBank.x)
+    )
+      drawExitArrow(ctx, WIDTH - 34, LAND.farBank.y - 70, sceneryTime, this.motion?.matches);
     const plankHints = this.players.flatMap((player) =>
       bindings[player.id] &&
       !this.respawns[player.id] &&
@@ -604,7 +675,8 @@ export class Stage2 {
         WORLD,
         { pointer: true },
       );
-    else if (!(clearance > 8) && !(this.slipMessage?.until > this.time)) this.drawTalk(ctx);
+    else if (!(clearance > 8) && !(this.slipMessage?.until > this.time))
+      this.drawTalk(ctx, bindings);
     drawHealth(ctx, this);
     this.opening?.draw(ctx, this.players);
     if (debug) {

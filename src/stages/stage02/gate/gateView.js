@@ -491,9 +491,10 @@ export function drawGateEffects(ctx, gate, time, reduced) {
   for (const effect of gate.effects) {
     const t = (time - effect.at) / 1.2;
     ctx.save();
+    const color = effect.color ?? BLUE;
     ctx.globalAlpha = clamp(1 - t);
-    ctx.strokeStyle = BLUE;
-    ctx.shadowColor = BLUE;
+    ctx.strokeStyle = color;
+    ctx.shadowColor = color;
     ctx.shadowBlur = 14;
     ctx.lineWidth = 2;
     const r = effect.kind === 'shrink' ? 34 * (1 - t) + 6 : 8 + 30 * t;
@@ -501,8 +502,28 @@ export function drawGateEffects(ctx, gate, time, reduced) {
     oval(ctx, effect.x, effect.y - 18, r * 0.7, r);
     ctx.stroke();
     ctx.restore();
-    if (!reduced) particles(ctx, effect.x, effect.y - 16, BLUE, time - effect.at, 14, 30, 77);
+    if (!reduced) particles(ctx, effect.x, effect.y - 16, color, time - effect.at, 14, 30, 77);
   }
+}
+
+// Pulsing chevrons at the far edge: the way on to the Forgotten Gate.
+export function drawExitArrow(ctx, x, y, time, reduced) {
+  ctx.save();
+  ctx.strokeStyle = '#f3e7b8';
+  ctx.shadowColor = '#f3e7b8';
+  ctx.shadowBlur = 8;
+  ctx.lineWidth = 3;
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 2; i++) {
+    const shift = reduced ? 0 : ((time * 1.4 + i * 0.5) % 1) * 8;
+    ctx.globalAlpha = 0.85 - i * 0.3;
+    ctx.beginPath();
+    ctx.moveTo(x + i * 12 + shift, y - 9);
+    ctx.lineTo(x + i * 12 + shift + 8, y);
+    ctx.lineTo(x + i * 12 + shift, y + 9);
+    ctx.stroke();
+  }
+  ctx.restore();
 }
 
 // Draws a resized player with its normal animations, scaled around the feet.

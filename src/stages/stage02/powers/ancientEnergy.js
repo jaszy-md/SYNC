@@ -12,8 +12,11 @@ const FALLBACK_TIME = 3;
 const START_EXIT_X = 320;
 export const INTRO_LINES = [
   [AGILITY, 'Wat gebeurt er?!'],
-  [STRENGTH, 'Wow, ik voel me ineens veel sterker!'],
-  [AGILITY, 'Volgens mij kan ik mezelf verkleinen!'],
+  [STRENGTH, 'Wow, ik voel me ineens veel sterker!', 'flex'],
+  [AGILITY, 'Volgens mij kan ik mezelf verkleinen!', 'shrink'],
+  // {button} is replaced by each player's own keyboard or controller interaction button.
+  [AGILITY, 'Bij een blauw symbool druk ik op {button} om te krimpen.'],
+  [STRENGTH, 'En met {button} verplaats ik zware dingen.'],
   [STRENGTH, 'Misschien kunnen we onze krachten gebruiken om verder te komen.'],
 ];
 
@@ -45,7 +48,7 @@ export class AncientEnergy {
       ) {
         this.state = 'channel';
         this.elapsed = 0;
-        INTRO_LINES.forEach(([id, text]) => stage.say(id, text));
+        INTRO_LINES.forEach(([id, text, action]) => stage.say(id, text, { action }));
       }
       return;
     }

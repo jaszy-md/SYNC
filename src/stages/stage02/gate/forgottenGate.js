@@ -93,7 +93,7 @@ export class ForgottenGate {
 
   canUse(id, target) {
     if (target === 'block' || target === 'lever') return id === STRENGTH;
-    if (target === 'rune') return id === AGILITY && this.size.phase === 'normal';
+    if (target === 'rune') return id === AGILITY && ['normal', 'small'].includes(this.size.phase);
     return target === 'lock' && id === AGILITY;
   }
 
@@ -105,8 +105,8 @@ export class ForgottenGate {
     );
   }
 
-  effect(kind, rect, time) {
-    this.effects.push({ kind, x: centerX(rect), y: rect.y + rect.h, at: time });
+  effect(kind, rect, time, color) {
+    this.effects.push({ kind, x: centerX(rect), y: rect.y + rect.h, at: time, color });
   }
 
   interact(id, stage) {
@@ -127,6 +127,14 @@ export class ForgottenGate {
     if (target === 'rune') {
       if (id !== AGILITY) {
         stage.say(STRENGTH, 'Het symbool reageert niet op mijn kracht.', { cooldown: 5 });
+        return true;
+      }
+      if (this.size.phase === 'small') {
+        // Same rune again: grow back early wherever there is room.
+        if (!this.fits(player, 1)) return false;
+        Object.assign(this.size, { phase: 'growing', t: 0 });
+        this.effect('grow', player, stage.time);
+        stage.sounds.magic?.();
         return true;
       }
       if (this.size.phase !== 'normal') return false;

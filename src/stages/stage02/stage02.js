@@ -328,6 +328,10 @@ export class Stage2 {
       this.session.gems.green = true;
       this.progress.secretPart2 = true;
     }
+    // A beetle death in the maze refills health: the penalty is losing the diamond run.
+    if (!won)
+      for (const health of this.health)
+        Object.assign(health, { value: health.max, invulnerable: 0 });
     this.section = 'crossing';
     this.maze = null;
     this.players = this.players.map(({ id, character }) => spawnPlayer(id, character, 'bridge'));
@@ -346,6 +350,7 @@ export class Stage2 {
   updateMaze(dt, inputs) {
     const maze = this.maze;
     this.updateTalk();
+    for (const health of this.health) health.invulnerable = Math.max(0, health.invulnerable - dt);
     if (maze.result) {
       this.mazeEndAt ??= this.time + (maze.result === 'trapped' ? GAME_OVER_TIME : MAZE_END_DELAY);
       if (maze.result === 'dead') this.say(maze.crushed, 'Aaahh!');
@@ -704,6 +709,9 @@ export class Stage2 {
     this.players.forEach((player) => {
       ctx.save();
       ctx.globalAlpha *= this.opening?.playerOpacity ?? 1;
+      // Hit by a beetle: flicker red while briefly invulnerable.
+      if (this.health[player.id].invulnerable > 0 && Math.floor(this.time * 14) % 2)
+        ctx.filter = 'sepia(1) saturate(8) hue-rotate(-45deg) brightness(0.9)';
       drawScaledPlayer(ctx, player);
       ctx.restore();
     });

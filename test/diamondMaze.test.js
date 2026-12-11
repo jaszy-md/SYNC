@@ -124,13 +124,44 @@ test('digging the diamond into the deep pocket traps the team: GAME OVER, back t
   assert.equal(stage.gate.door.state, 'open');
 });
 
-test('beetles bite players but are crushed by falling boulders', () => {
+test('a beetle bite costs one health pip with a short invulnerable flicker, the last pip kills', () => {
   const stage = inMaze();
   const beetle = stage.maze.enemies[0];
-  const strong = stage.players[STRENGTH];
-  Object.assign(strong, { x: beetle.x, y: beetle.y + beetle.h - strong.h });
-  run(stage, 0.1);
+  beetle.dir = 0;
+  const health = stage.health[STRENGTH];
+  const bite = () => {
+    const strong = stage.players[STRENGTH];
+    Object.assign(strong, { x: beetle.x, y: beetle.y + beetle.h - strong.h, vy: 0 });
+    run(stage, 0.05);
+  };
+  bite();
+  assert.equal(health.value, 3);
+  assert.ok(health.invulnerable > 0);
+  assert.equal(stage.maze.result, null);
+  bite();
+  assert.equal(health.value, 3, 'no second hit while flickering');
+  for (let pip = 2; pip >= 0; pip--) {
+    health.invulnerable = 0;
+    bite();
+    assert.equal(health.value, pip);
+  }
   assert.equal(stage.maze.result, 'dead');
+});
+
+test('jumping on a beetle knocks it out without losing health', () => {
+  const stage = inMaze();
+  const beetle = stage.maze.enemies[0];
+  // The open cave above this beetle's tunnel leaves room to jump on it.
+  Object.assign(beetle, { x: 10 * TILE + 5, dir: 0 });
+  const strong = stage.players[STRENGTH];
+  Object.assign(strong, { x: beetle.x, y: beetle.y - strong.h - 30, vy: 200, grounded: false });
+  run(stage, 0.3);
+  assert.equal(beetle.alive, false);
+  assert.equal(stage.health[STRENGTH].value, 4);
+  assert.equal(stage.maze.result, null);
+});
+
+test('beetles are crushed by falling boulders', () => {
   const other = inMaze();
   const hazard = other.maze.boulders.find((b) => b.c === 11 && b.r === 3);
   const target = other.maze.enemies[0];

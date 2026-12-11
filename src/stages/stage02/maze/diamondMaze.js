@@ -14,6 +14,8 @@ const MAX_FALL = 620;
 const ENEMY_SPEED = 52;
 const ENEMY_SIZE = { w: 30, h: 22 };
 const TRAPPED_TIME = 1.2;
+const HIT_COOLDOWN = 1.2; // seconds of red flicker after a beetle bite
+const STOMP_BOUNCE = 420;
 const CHECK_INTERVAL = 0.25;
 
 // Legend: # rock, . dirt, = narrow ceiling, ^ low ceiling, O boulder, D diamond,
@@ -25,7 +27,7 @@ export const MAZE_MAP = [
   '##############################',
   '##############################',
   '###########O##########  O   ##',
-  '########^##.#^########  .  D##',
+  '########^  .#^########  .  D##',
   '#P   .            ====     .##',
   '#P 12.  O  E O  S     R E  .##',
   '######### #### ############.##',
@@ -385,12 +387,35 @@ export class DiamondMaze {
           enemy.dir *= -1;
         else enemy.x = nextX;
       }
-      const bite = stage.players.find((player) =>
-        overlaps({ x: enemy.x + 4, y: enemy.y + 4, w: enemy.w - 8, h: enemy.h - 4 }, player),
-      );
-      if (bite && !this.result) {
-        this.crushed = bite.id;
-        this.result = 'dead';
+      const body = { x: enemy.x + 4, y: enemy.y + 4, w: enemy.w - 8, h: enemy.h - 4 };
+      for (const player of stage.players) {
+        if (!enemy.alive || this.result || !overlaps(body, player)) continue;
+        // Landing on top of a beetle knocks it out; any other touch costs one health pip.
+        if (player.vy > 0 && player.y + player.h - player.vy * dt <= enemy.y + 10) {
+          enemy.alive = false;
+          player.vy = -STOMP_BOUNCE;
+          player.grounded = false;
+          this.effects.push({
+            kind: 'dust',
+            x: enemy.x,
+            y: enemy.y,
+            w: enemy.w,
+            h: enemy.h,
+            at: this.time,
+          });
+          stage.sounds.stone?.();
+          continue;
+        }
+        const health = stage.health[player.id];
+        if (health.invulnerable > 0) continue;
+        health.value = Math.max(0, health.value - 1);
+        health.invulnerable = HIT_COOLDOWN;
+        player.vy = -260;
+        player.grounded = false;
+        if (health.value === 0) {
+          this.crushed = player.id;
+          this.result = 'dead';
+        } else stage.say(player.id, 'Au!', { cooldown: 0 });
       }
     }
   }

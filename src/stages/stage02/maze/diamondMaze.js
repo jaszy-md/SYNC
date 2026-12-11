@@ -14,7 +14,7 @@ const MAX_FALL = 620;
 const ENEMY_SPEED = 52;
 const ENEMY_SIZE = { w: 30, h: 22 };
 const TRAPPED_TIME = 3; // only after the team has been provably stuck for a while
-const SAND_STEP = 0.07; // seconds per sand cell of falling
+export const SAND_STEP = 0.06; // seconds per sand cell of falling
 const HIT_COOLDOWN = 1.2; // seconds of red flicker after a beetle bite
 const STOMP_BOUNCE = 420;
 const CHECK_INTERVAL = 0.25;
@@ -39,7 +39,7 @@ export const MAZE_MAP = [
   '## c    ..  c    ..    ==   :#',
   '##K     ..    O  .$ E S  S  D#',
   '##.#   #### ##################',
-  '##.#   #### ##################',
+  '##.#  ##### ##################',
   '##.###########################',
   '##.###########################',
   '##.#    ######################',
@@ -113,7 +113,7 @@ function inReach(player, rect, reach = 26) {
 
 // One sand step over a tile grid: straight down if free, otherwise pour off the pile to one
 // side (alternating). Bottom-up so a column falls together. Returns whether anything moved.
-export function stepSand(tiles, blocked, flip) {
+export function stepSand(tiles, blocked, flip, moves = []) {
   let moved = false;
   for (let r = ROWS - 2; r >= 0; r--)
     for (let k = 0; k < COLS; k++) {
@@ -129,6 +129,7 @@ export function stepSand(tiles, blocked, flip) {
       if (!to) continue;
       tiles[r * COLS + c] = null;
       tiles[to[1] * COLS + to[0]] = 'sand';
+      moves.push({ c: to[0], r: to[1], fromC: c });
       moved = true;
     }
   return moved;
@@ -150,6 +151,7 @@ export class DiamondMaze {
     this.locked = true;
     this.unlockedAt = null;
     this.sandClock = 0;
+    this.sandAnim = new Map(); // cell -> where it slid from, for smooth drawing
     this.enemies = LAYOUT.markers.enemies.map(({ c, r }, i) => ({
       x: c * TILE + (TILE - ENEMY_SIZE.w) / 2,
       y: ORIGIN_Y + (r + 1) * TILE - ENEMY_SIZE.h,
@@ -233,12 +235,17 @@ export class DiamondMaze {
     probe.x += (input.move || 0) * 4;
     if (player.vy < 0) probe.y -= 4;
     if (input.crouch && player.grounded) probe.y += 4;
+    // Sand can be dug sideways or downwards, but not by jumping into it from below: it pours
+    // down onto the player instead of vanishing.
+    const level = { ...probe, y: Math.max(probe.y, player.y) };
     let dug = false;
     this.tiles.forEach((kind, i) => {
       if (!DIGGABLE.has(kind)) return;
       const c = i % COLS,
         r = Math.floor(i / COLS);
-      if (overlaps(probe, cellRect(c, r))) {
+      const cell = cellRect(c, r);
+      if (kind === 'sand' && !overlaps(level, cell)) return;
+      if (overlaps(probe, cell)) {
         this.tiles[i] = null;
         this.effects.push({ kind: 'dust', ...cellRect(c, r), at: this.time });
         dug = true;
@@ -270,8 +277,15 @@ export class DiamondMaze {
     while (this.sandClock >= SAND_STEP) {
       this.sandClock -= SAND_STEP;
       this.sandFlip = !this.sandFlip;
+      const moves = [];
       moved =
-        stepSand(this.tiles, (c, r) => !this.cellFree(c, r, null, players), this.sandFlip) || moved;
+        stepSand(this.tiles, (c, r) => !this.cellFree(c, r, null, players), this.sandFlip, moves) ||
+        moved;
+      // Pouring grains, so the flow reads from below instead of a hole appearing on top.
+      for (const { c, r, fromC } of moves) {
+        this.sandAnim.set(r * COLS + c, { dc: fromC - c, at: this.time });
+        if ((c + r) % 2) this.effects.push({ kind: 'grains', ...cellRect(c, r), at: this.time });
+      }
     }
     return moved;
   }

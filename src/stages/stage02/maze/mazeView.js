@@ -1,6 +1,14 @@
 import { drawAsset } from '../gate/gateAssets.js';
 import { runeStone } from '../gate/gateView.js';
-import { MAZE_EXIT, MAZE_MAP, MAZE_RUNES, ORIGIN_Y, TILE, cellRect } from './diamondMaze.js';
+import {
+  MAZE_EXIT,
+  MAZE_MAP,
+  MAZE_RUNES,
+  ORIGIN_Y,
+  SAND_STEP,
+  TILE,
+  cellRect,
+} from './diamondMaze.js';
 
 // Rendering only; the maze grid and objects come from DiamondMaze.
 const hash = (n) => {
@@ -64,8 +72,10 @@ function dirtTile(ctx, c, r, maze, time) {
   }
 }
 
-function sandTile(ctx, c, r) {
-  const { x, y, w, h } = cellRect(c, r);
+function sandTile(ctx, c, r, dx = 0, dy = 0) {
+  const { w, h } = cellRect(c, r);
+  const x = c * TILE + dx,
+    y = ORIGIN_Y + r * TILE + dy;
   ctx.fillStyle = '#c9a25e';
   ctx.fillRect(x, y, w, h);
   ctx.fillStyle = '#e0bd78';
@@ -203,12 +213,44 @@ export function drawCoin(ctx, cx, cy, time, size = 9) {
   ctx.restore();
 }
 
+// Dirt holding up sand is cracked and lets a thin trickle through, so the open cave below reads
+// as where the sand wants to go.
+function drawSandHints(ctx, maze, time, reduced) {
+  const cols = MAZE_MAP[0].length;
+  maze.tiles.forEach((kind, i) => {
+    if (kind !== 'dirt' || maze.tiles[i - cols] !== 'sand') return;
+    const c = i % cols,
+      r = Math.floor(i / cols);
+    const { x, y } = cellRect(c, r);
+    ctx.save();
+    ctx.strokeStyle = '#2b1b0c';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x + 6, y + 4);
+    ctx.lineTo(x + 16, y + 18);
+    ctx.lineTo(x + 12, y + 28);
+    ctx.lineTo(x + 22, y + 38);
+    ctx.moveTo(x + 30, y + 6);
+    ctx.lineTo(x + 25, y + 20);
+    ctx.stroke();
+    if (!maze.tile(c, r + 1)) {
+      ctx.fillStyle = '#e0bd78';
+      for (let g = 0; g < 5; g++) {
+        const t = reduced ? g / 5 : (time * 0.9 + g / 5) % 1;
+        ctx.globalAlpha = 0.9 * (1 - t);
+        ctx.fillRect(x + 20 + Math.sin(g * 2.3) * 2, y + TILE + t * 70, 2, 3);
+      }
+    }
+    ctx.restore();
+  });
+}
+
 export function drawMaze(ctx, maze, players, time, reduced, width) {
   MAZE_MAP.forEach((row, r) =>
     [...row].forEach((_, c) => {
       const kind = maze.tile(c, r);
       if (kind === 'dirt') dirtTile(ctx, c, r, maze, time);
-      else if (kind === 'sand') sandTile(ctx, c, r);
+      else if (kind === 'sand') return;
       else if (kind === 'grate') return;
       else if (kind) rockTile(ctx, maze, c, r, kind);
       else {
@@ -218,6 +260,15 @@ export function drawMaze(ctx, maze, players, time, reduced, width) {
       }
     }),
   );
+  MAZE_MAP.forEach((row, r) =>
+    [...row].forEach((_, c) => {
+      if (maze.tile(c, r) !== 'sand') return;
+      const anim = maze.sandAnim.get(r * row.length + c);
+      const k = anim && !reduced ? Math.min(1, (time - anim.at) / SAND_STEP) : 1;
+      sandTile(ctx, c, r, anim ? anim.dc * TILE * (1 - k) : 0, -TILE * (1 - k));
+    }),
+  );
+  drawSandHints(ctx, maze, time, reduced);
   ctx.fillStyle = 'hsl(75, 10%, 15%)';
   ctx.fillRect(0, 0, width, ORIGIN_Y);
   drawExit(ctx, maze, time, reduced);
@@ -358,6 +409,13 @@ export function drawMazeRewards(ctx, maze, time, reduced) {
         ctx.fillStyle = '#d8ffe8';
         ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
       }
+    }
+    if (effect.kind === 'grains' && age < 0.35) {
+      const t = age / 0.35;
+      ctx.globalAlpha = 0.8 * (1 - t);
+      ctx.fillStyle = '#e8c88a';
+      for (let i = 0; i < 4; i++)
+        ctx.fillRect(effect.x + 6 + i * 9, effect.y - 6 + t * 18 + (i % 2) * 6, 2, 3);
     }
     if (effect.kind === 'pop' && age < 0.5) {
       const t = age / 0.5;

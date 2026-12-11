@@ -355,7 +355,7 @@ test('homepage readiness waits for every traveler pose and reuses decoded images
   }
 });
 
-test('stalled sprite requests settle and ignore late completion instead of popping in', async (t) => {
+test('stalled sprite requests stop blocking the preload and are used once they arrive', async (t) => {
   const previous = {
     Image: globalThis.Image,
     setTimeout: globalThis.setTimeout,
@@ -380,8 +380,9 @@ test('stalled sprite requests settle and ignore late completion instead of poppi
   const ready = preloadCharacterSprites([character]);
   expire();
   await ready;
+  assert.equal(getCharacterImage(character.sprites.jump), null, 'nothing to draw while loading');
   await image.onload();
-  assert.equal(getCharacterImage(character.sprites.jump), null);
+  assert.equal(getCharacterImage(character.sprites.jump), image, 'late sprite replaces the stand-in');
 });
 
 test('spawn, standing and crouched collision sizes use central config with stable feet', () => {
@@ -465,4 +466,37 @@ test('Jaszy and Maikel retain their source height and build ratios at the same s
     assert.ok(Math.abs(size.y + size.h - (100 + PLAYER_HEIGHT)) < 1e-9);
     assert.ok(Math.abs(size.x + size.w / 2 - (50 + PLAYER_WIDTH / 2)) < 1e-9);
   }
+});
+
+test('a pose that is still loading borrows a ready pose instead of drawing the figure', async (t) => {
+  const previous = globalThis.Image;
+  t.after(() => {
+    globalThis.Image = previous;
+  });
+  const created = [];
+  globalThis.Image = class {
+    naturalWidth = 40;
+    naturalHeight = 100;
+    constructor() {
+      created.push(this);
+    }
+    set src(path) {
+      this.path = path;
+    }
+  };
+  const sprites = { idle: '/standin-test/idle.png', jump: '/standin-test/jump.png' };
+  const ready = preloadCharacterSprites([{ sprites }]);
+  await created.find((image) => image.path === sprites.idle).onload();
+  const calls = [];
+  const ctx = new Proxy(
+    {},
+    { get: (_, key) => (key === 'globalAlpha' ? 1 : (...args) => calls.push([key, ...args])) },
+  );
+  const player = { x: 100, y: 100, w: 30, h: 60, facing: 1, vx: 0, grounded: false };
+  drawPlayer({ ...player, character: { id: 'test', sprites, fallback: { color: '#fff' } } }, ctx);
+  const drawn = calls.find(([key]) => key === 'drawImage');
+  assert.equal(drawn?.[1].path, sprites.idle);
+  assert.equal(calls.some(([key]) => key === 'fillRect'), false);
+  await created.find((image) => image.path === sprites.jump).onload();
+  await ready;
 });

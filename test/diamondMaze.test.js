@@ -350,3 +350,19 @@ test('coins along the route count up and both players can hold interact to leave
   assert.equal(stage.section, 'crossing');
   assert.notEqual(stage.session.gems.green, true);
 });
+
+test('returning with the diamond flies it into the panel and shows the part 2 banner, no bubble', () => {
+  const stage = inMaze();
+  stage.energy.state = 'done';
+  stage.maze.diamond.carrier = AGILITY;
+  stage.maze.result = 'won';
+  run(stage, 1);
+  assert.equal(stage.section, 'crossing');
+  assert.equal(stage.progress.secretPart2, true);
+  assert.ok(stage.secretBannerAt !== undefined);
+  assert.equal(stage.talk, null);
+  assert.equal(stage.talkQueue.length, 0);
+  run(stage, 1.5);
+  assert.equal(stage.gemFlight, null);
+  assert.equal(stage.session.gems.green, true);
+});

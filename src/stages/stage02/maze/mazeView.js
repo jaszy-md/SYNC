@@ -1,5 +1,5 @@
 import { drawAsset } from '../gate/gateAssets.js';
-import { runeStone } from '../gate/gateView.js';
+import { drawPortal, runeStone } from '../gate/gateView.js';
 import {
   MAZE_EXIT,
   MAZE_MAP,
@@ -135,18 +135,19 @@ export function drawDiamond(ctx, cx, cy, time, size = 13) {
   });
 }
 
-// The exit in the floor: a dark drop with a warm glow below, closed by an iron grate with a
+// The exit in the floor: glowing portal water, closed by an iron grate with a
 // lock until the key is used. Players fall through and disappear out of the bottom.
 function drawExit(ctx, maze, time, reduced) {
   const { x, y, w, h } = MAZE_EXIT;
+  // Glowing blue portal water under the grate: the way out, same look as the gate portal.
+  drawPortal(ctx, { x, y: y + 6, w, h: h - 6 }, time, reduced);
   ctx.save();
-  const glow = ctx.createLinearGradient(0, y, 0, y + h);
-  glow.addColorStop(0, '#05070488');
-  glow.addColorStop(1, '#ffcf6a55');
-  ctx.fillStyle = '#050704';
-  ctx.fillRect(x, y, w, h);
+  const pulse = reduced ? 0.5 : 0.4 + 0.2 * Math.sin(time * 2.2);
+  const glow = ctx.createRadialGradient(x + w / 2, y + 6, 4, x + w / 2, y + 6, w);
+  glow.addColorStop(0, `rgba(127, 230, 255, ${pulse})`);
+  glow.addColorStop(1, 'rgba(127, 230, 255, 0)');
   ctx.fillStyle = glow;
-  ctx.fillRect(x, y, w, h);
+  ctx.fillRect(x - w / 2, y - w, w * 2, w + 6);
   if (!maze.locked) {
     // The grate swings down into the drop after unlocking.
     const k = Math.min(1, (time - maze.unlockedAt) / 0.5);

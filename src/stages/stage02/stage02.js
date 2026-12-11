@@ -31,6 +31,7 @@ import {
 import {
   drawEnergyFlow,
   drawGateEffects,
+  drawSecretBanner,
   drawTaskComplete,
   drawGateScene,
   drawIntroRunes,
@@ -56,6 +57,7 @@ const RESCUE_DELAY = 1.6;
 const MAZE_END_DELAY = 0.7;
 const GAME_OVER_TIME = 2.4;
 const GIVE_UP_TIME = 3;
+const GEM_FLIGHT_TIME = 1.2;
 const inChasm = (player) => {
   const center = player.x + player.w / 2;
   return center > CROSSING.left && center < CROSSING.right;
@@ -306,6 +308,8 @@ export class Stage2 {
     if (at === 'bridge' || at === 'diamond') {
       if (at === 'diamond') openGate();
       this.returnToBridge(at === 'diamond' ? 'won' : 'left');
+      if (this.gemFlight) this.updateGemFlight(GEM_FLIGHT_TIME);
+      this.secretBannerAt = undefined;
       this.talk = null;
       this.talkQueue = [];
       return;
@@ -336,10 +340,7 @@ export class Stage2 {
   // Back at the ancient bridge: with the diamond when the maze was solved, without after a death.
   returnToBridge(result) {
     const won = result === 'won';
-    if (won) {
-      this.session.gems.green = true;
-      this.progress.secretPart2 = true;
-    }
+    const carrier = this.maze?.diamond.carrier ?? AGILITY;
     // A beetle death in the maze refills health: the penalty is losing the diamond run.
     if (!won)
       for (const health of this.health)
@@ -357,8 +358,21 @@ export class Stage2 {
     this.talk = null;
     this.talkQueue = [];
     this.opening = new PortalOpening();
-    if (result === 'won' || result === 'left') this.say(AGILITY, 'We zijn er weer uit!');
-    else this.say(STRENGTH, 'Au... dat ging mis.');
+    if (won) {
+      // The diamond flies from its carrier into the green slot of the panel.
+      this.progress.secretPart2 = true;
+      this.secretBannerAt = this.time;
+      const p = this.players[carrier];
+      this.gemFlight = { color: 'green', x: p.x + p.w / 2, y: p.y - 14, t: 0 };
+    } else if (result !== 'left') this.say(STRENGTH, 'Au... dat ging mis.');
+  }
+
+  updateGemFlight(dt) {
+    if (!this.gemFlight) return;
+    this.gemFlight.t += dt / GEM_FLIGHT_TIME;
+    if (this.gemFlight.t < 1) return;
+    this.session.gems.green = true;
+    this.gemFlight = null;
   }
 
   updateMaze(dt, inputs) {
@@ -523,6 +537,7 @@ export class Stage2 {
   update(dt, inputs) {
     if (this.opening?.active) return;
     this.time += dt;
+    this.updateGemFlight(dt);
     if (this.section === 'gate') {
       this.updateGate(dt, inputs);
       return;
@@ -917,6 +932,8 @@ export class Stage2 {
     else if (!(clearance > 8) && !(this.slipMessage?.until > this.time))
       this.drawTalk(ctx, bindings);
     drawHealth(ctx, this);
+    if (this.secretBannerAt !== undefined)
+      drawSecretBanner(ctx, 2, this.time - this.secretBannerAt, WIDTH);
     this.opening?.draw(ctx, this.players);
     if (debug) {
       ctx.strokeStyle = '#ff7493';

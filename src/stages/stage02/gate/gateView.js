@@ -611,7 +611,11 @@ export function drawTaskComplete(ctx, gate, time, width) {
   ctx.fillRect(door.x, door.y, door.w, door.h);
   ctx.restore();
   if (gate.openedAt === undefined) return;
-  const t = time - gate.openedAt;
+  drawSecretBanner(ctx, 1, time - gate.openedAt, width);
+}
+
+// "SECRET TASK / PART n COMPLETE" banner, fading in and out over six seconds.
+export function drawSecretBanner(ctx, part, t, width) {
   const alpha = Math.min(1, t * 3, Math.max(0, (6 - t) * 1.5));
   if (alpha <= 0) return;
   ctx.save();
@@ -629,7 +633,7 @@ export function drawTaskComplete(ctx, gate, time, width) {
   ctx.fillText('SECRET TASK', width / 2, 128);
   ctx.fillStyle = '#eff4e6';
   ctx.font = '800 20px ui-monospace, monospace';
-  ctx.fillText('PART 1 COMPLETE', width / 2, 154);
+  ctx.fillText(`PART ${part} COMPLETE!`, width / 2, 154);
   ctx.restore();
 }
 

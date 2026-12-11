@@ -26,13 +26,29 @@ export function createFacilityHud({ state, getStage, returnToWorld }) {
         `${color} Gem: ${collected ? 'verzameld' : 'niet verzameld'}`,
       );
     });
-    gemFlight.hidden = state.current !== State.PLAYING || gem?.state !== 'flying';
+    // Stage 1's blue gem from the blaster, or any stage's own flight (stage.gemFlight).
+    const flight =
+      stage.gemFlight ??
+      (gem?.state === 'flying'
+        ? {
+            color: 'blue',
+            x: gem.x + gem.w / 2,
+            y: gem.y + gem.h / 2,
+            t: gem.elapsed / GEM_FLIGHT_DURATION,
+          }
+        : null);
+    gemFlight.hidden = state.current !== State.PLAYING || !flight;
     if (gemFlight.hidden) return;
     const rect = canvas.getBoundingClientRect();
-    const slot = gemSlots[0].node.getBoundingClientRect();
-    const startX = rect.left + ((gem.x + gem.w / 2) * rect.width) / stage01Config.width;
-    const startY = rect.top + ((gem.y + gem.h / 2) * rect.height) / stage01Config.height;
-    const t = Math.min(1, gem.elapsed / GEM_FLIGHT_DURATION);
+    const slotIndex = Math.max(
+      0,
+      gemSlots.findIndex(({ color }) => color === flight.color),
+    );
+    const slot = gemSlots[slotIndex].node.getBoundingClientRect();
+    gemFlight.classList?.toggle('green', flight.color === 'green');
+    const startX = rect.left + (flight.x * rect.width) / stage01Config.width;
+    const startY = rect.top + (flight.y * rect.height) / stage01Config.height;
+    const t = Math.min(1, flight.t);
     const eased = t * t * (3 - 2 * t);
     gemFlight.style.left = `${startX + (slot.left + slot.width / 2 - startX) * eased}px`;
     gemFlight.style.top = `${startY + (slot.top + slot.height / 2 - startY) * eased - Math.sin(t * Math.PI) * 35}px`;

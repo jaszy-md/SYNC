@@ -382,7 +382,11 @@ test('stalled sprite requests stop blocking the preload and are used once they a
   await ready;
   assert.equal(getCharacterImage(character.sprites.jump), null, 'nothing to draw while loading');
   await image.onload();
-  assert.equal(getCharacterImage(character.sprites.jump), image, 'late sprite replaces the stand-in');
+  assert.equal(
+    getCharacterImage(character.sprites.jump),
+    image,
+    'late sprite replaces the stand-in',
+  );
 });
 
 test('spawn, standing and crouched collision sizes use central config with stable feet', () => {
@@ -496,7 +500,10 @@ test('a pose that is still loading borrows a ready pose instead of drawing the f
   drawPlayer({ ...player, character: { id: 'test', sprites, fallback: { color: '#fff' } } }, ctx);
   const drawn = calls.find(([key]) => key === 'drawImage');
   assert.equal(drawn?.[1].path, sprites.idle);
-  assert.equal(calls.some(([key]) => key === 'fillRect'), false);
+  assert.equal(
+    calls.some(([key]) => key === 'fillRect'),
+    false,
+  );
   await created.find((image) => image.path === sprites.jump).onload();
   await ready;
 });

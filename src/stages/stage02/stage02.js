@@ -23,6 +23,7 @@ import {
   drawEnergyFlow,
   drawExitArrow,
   drawGateEffects,
+  drawTaskComplete,
   drawGateScene,
   drawIntroRunes,
   drawScaledPlayer,
@@ -530,7 +531,8 @@ export class Stage2 {
 
   getGateHint() {
     const { gate } = this;
-    if (gate.door.state !== 'locked') return 'De Forgotten Gate is open. Goed teamwork!';
+    if (gate.door.state !== 'locked')
+      return 'Task 02 voltooid: de Forgotten Gate is open. Het vervolg van Stage 02 is nog niet gebouwd.';
     if (!gate.blockMoved) return 'Een zwaar stenen blok staat tegen de voet van de tempelpoort.';
     if (this.players[AGILITY].x < GATE.tunnel.x)
       return 'Een blauw symbool gloeit naast een smalle doorgang onder de poort.';
@@ -569,6 +571,7 @@ export class Stage2 {
       respawn?.draw(ctx, [player]);
     });
     drawGateEffects(ctx, this.gate, this.time, this.motion?.matches);
+    drawTaskComplete(ctx, this.gate, this.time, WIDTH);
     drawControlHints(ctx, this, this.getGateHints(bindings), undefined, 72);
     this.drawTalk(ctx, bindings);
     drawHealth(ctx, this);

@@ -11,6 +11,7 @@ import { drawAsset } from './gateAssets.js';
 // with an image through gateAssets.js without touching puzzle logic.
 const BLUE = '#5fdcff';
 const GOLD = '#ffb347';
+const ease = (t) => t * t * (3 - 2 * t);
 const clamp = (value) => Math.max(0, Math.min(1, value));
 // Arc-based oval (keeps ctx.ellipse free for the shared portal renderer).
 function oval(ctx, x, y, rx, ry) {
@@ -504,6 +505,43 @@ export function drawGateEffects(ctx, gate, time, reduced) {
     ctx.restore();
     if (!reduced) particles(ctx, effect.x, effect.y - 16, color, time - effect.at, 14, 30, 77);
   }
+}
+
+// Short completion banner plus light through the opened gate; fades out by itself.
+export function drawTaskComplete(ctx, gate, time, width) {
+  if (gate.door.state === 'locked') return;
+  const { door } = GATE;
+  const light = gate.door.state === 'opening' ? ease(gate.door.progress) : 1;
+  ctx.save();
+  const glow = ctx.createLinearGradient(door.x, 0, door.x + door.w, 0);
+  glow.addColorStop(0, '#fff3c000');
+  glow.addColorStop(0.5, '#fff3c0');
+  glow.addColorStop(1, '#fff3c000');
+  ctx.globalAlpha = 0.35 * light;
+  ctx.fillStyle = glow;
+  ctx.fillRect(door.x, door.y, door.w, door.h);
+  ctx.restore();
+  if (gate.openedAt === undefined) return;
+  const t = time - gate.openedAt;
+  const alpha = Math.min(1, t * 3, Math.max(0, (6 - t) * 1.5));
+  if (alpha <= 0) return;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#0d1a12d9';
+  ctx.strokeStyle = '#b9f27c';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(width / 2 - 190, 104, 380, 64, 8);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#b9f27c';
+  ctx.font = '700 13px ui-monospace, monospace';
+  ctx.fillText('TASK 02 VOLTOOID', width / 2, 128);
+  ctx.fillStyle = '#eff4e6';
+  ctx.font = '800 20px ui-monospace, monospace';
+  ctx.fillText('THE FORGOTTEN GATE IS OPEN', width / 2, 154);
+  ctx.restore();
 }
 
 // Pulsing chevrons at the far edge: the way on to the Forgotten Gate.

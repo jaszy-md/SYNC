@@ -168,6 +168,7 @@ export class ForgottenGate {
       this.door.progress = Math.min(1, this.door.progress + dt / OPEN_TIME);
       if (this.door.progress >= 1) {
         this.door.state = 'open';
+        this.openedAt = stage.time;
         stage.say(AGILITY, 'Het is gelukt!');
         stage.say(STRENGTH, 'Goed teamwork!');
       }
@@ -203,6 +204,9 @@ export class ForgottenGate {
         this.door.state = 'opening';
         this.completed = true;
         stage.progress.task02 = true;
+        // Success must read immediately: drop any pending hints before the celebration lines.
+        stage.talkQueue = [];
+        stage.talk = null;
         stage.sounds.stone?.(OPEN_TIME);
       }
       return;

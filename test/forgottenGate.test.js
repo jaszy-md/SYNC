@@ -192,3 +192,14 @@ test('a small Player 1 can grow back early at a rune', () => {
   assert.equal(stage.gate.size.phase, 'normal');
   assert.equal(agile.h, PLAYER_HEIGHT);
 });
+
+test('success lines show right after opening, even with pending hints', () => {
+  const stage = atGate();
+  const [agile, strong] = stage.players;
+  stage.gate.block.progress = 1;
+  place(agile, GATE.lock.x);
+  place(strong, GATE.lever.x);
+  run(stage, 3.2, () => ({ interactHeld: true }));
+  assert.equal(stage.gate.door.state, 'open');
+  assert.equal(stage.talk?.text, 'Het is gelukt!');
+});

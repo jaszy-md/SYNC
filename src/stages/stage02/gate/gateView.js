@@ -497,6 +497,40 @@ export function drawGateScene(ctx, gate, players, time, reduced) {
     if (gate.block.moving && !reduced)
       particles(ctx, block.x + block.w, block.y + block.h - 4, '#9a8f74', time, 10, 18, 5);
   });
+  const anyoneNear = players.some(
+    (p) => p && Math.abs(p.x + p.w / 2 - (block.x + block.w / 2)) < 90,
+  );
+  if (!gate.blockMoved && !gate.block.moving && anyoneNear)
+    drawGrabIcon(
+      ctx,
+      block.x + block.w / 2,
+      block.y - 22 + (reduced ? 0 : Math.sin(time * 2.4) * 2),
+    );
+}
+
+// Grab badge above the heavy stone block: a hand closing on a handle.
+function drawGrabIcon(ctx, x, y) {
+  ctx.save();
+  ctx.fillStyle = 'rgba(14, 22, 20, 0.82)';
+  ctx.strokeStyle = '#f0b25a';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(x, y, 13, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#f3e6c8';
+  ctx.beginPath();
+  ctx.roundRect(x - 6, y - 1, 12, 9, 3);
+  ctx.fill();
+  for (let i = 0; i < 4; i++) {
+    ctx.beginPath();
+    ctx.roundRect(x - 6 + i * 3.2, y - 7 + (i === 0 || i === 3 ? 2 : 0), 2.6, 8, 1.3);
+    ctx.fill();
+  }
+  ctx.beginPath();
+  ctx.roundRect(x + 5, y - 1, 4, 3, 1.5);
+  ctx.fill();
+  ctx.restore();
 }
 
 export function drawGateEffects(ctx, gate, time, reduced) {

@@ -59,7 +59,7 @@ test('only Player 2 moves the heavy block, with a smooth slide', () => {
   assert.equal(stage.gate.block.progress, 0);
   run(stage, 0.1);
   assert.ok(
-    [stage.talk, ...stage.talkQueue].some((line) => line?.text === 'Dit is te zwaar voor mij...'),
+    [stage.talk, ...stage.talkQueue].some((line) => line?.text === 'Oei, te zwaar voor mij.'),
   );
   place(agile, 200);
   place(strong, GATE.block.x - strong.w - 2);

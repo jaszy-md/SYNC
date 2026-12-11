@@ -20,6 +20,7 @@ import { ForgottenGate, RESIZE_TIME, SHRINK_SCALE, setPlayerScale } from './gate
 import { overlaps } from '../../core/physics/collision.js';
 import { gateSounds } from './gate/gateAudio.js';
 import { DiamondMaze } from './maze/diamondMaze.js';
+import { drawChasmMonster, SPIT, spitPose } from './chasm/chasmMonster.js';
 import { drawCarriedDiamond, drawGameOver, drawMaze } from './maze/mazeView.js';
 import {
   drawEnergyFlow,
@@ -159,7 +160,11 @@ export class Stage2 {
     this.energy = new AncientEnergy();
     this.gate = null;
     this.maze = null;
-    this.chasm = { fallen: this.players.map(() => false), rescueAt: null };
+    this.chasm = {
+      fallen: this.players.map(() => false),
+      rescueAt: null,
+      spit: this.players.map(() => null),
+    };
     // Optional secret task towards the green diamond (shortcut route).
     this.progress = { secretPart1: false, secretPart2: false };
     this.sounds = gateSounds;
@@ -337,7 +342,11 @@ export class Stage2 {
     this.players = this.players.map(({ id, character }) => spawnPlayer(id, character, 'bridge'));
     this.respawns = this.players.map(() => null);
     this.sinking = this.players.map(() => null);
-    this.chasm = { fallen: this.players.map(() => false), rescueAt: null };
+    this.chasm = {
+      fallen: this.players.map(() => false),
+      rescueAt: null,
+      spit: this.players.map(() => null),
+    };
     this.talk = null;
     this.talkQueue = [];
     this.opening = new PortalOpening();
@@ -392,6 +401,11 @@ export class Stage2 {
       if (player.y + player.h > LAND.nearBank.y + CHASM_DROP) {
         fallen[id] = true;
         player.vx = player.vy = 0;
+        // Secret task already done: the creature in the depths spits the player back out.
+        if (this.progress.secretPart2 || this.session.gems.green) {
+          this.chasm.spit[id] = this.chasm.monsterAt = this.time;
+          return;
+        }
         const partner = this.players.find((other, i) => i !== id && !fallen[i]);
         if (partner) {
           this.say(partner.id, 'Ik kom je helpen!');
@@ -399,6 +413,23 @@ export class Stage2 {
         }
       }
     });
+    this.chasm.spit.forEach((start, id) => {
+      if (start === null) return;
+      const t = this.time - start;
+      const player = this.players[id];
+      if (t < SPIT.launch) return;
+      if (fallen[id]) {
+        fallen[id] = false;
+        this.sounds.stone?.(0.3);
+      }
+      const pose = spitPose(t, player);
+      Object.assign(player, { x: pose.x, y: pose.y, vx: 0, vy: 0, grounded: pose.done });
+      if (pose.done) {
+        this.chasm.spit[id] = null;
+        this.say(id, 'We hebben de secret task al gehaald!', { cooldown: 4 });
+      }
+    });
+    if (this.chasm.spit.some((start) => start !== null)) return;
     if (fallen.every(Boolean)) this.enterGate();
   }
 
@@ -501,7 +532,7 @@ export class Stage2 {
     this.solids = [...Object.values(LAND), ...this.plank.solids];
     const pendingGrabs = [];
     for (const [index, player] of this.players.entries()) {
-      if (this.chasm.fallen[index]) continue;
+      if (this.chasm.fallen[index] || this.chasm.spit[index] !== null) continue;
       const request = this.vineInput[index];
       const respawn = this.respawns[index];
       if (respawn) {
@@ -780,6 +811,7 @@ export class Stage2 {
     const wobble = Math.sin(slip * Math.PI) * Math.sin(slip * Math.PI * 8);
     drawQuicksand(ctx, sceneryTime, this.sinking, this.time);
     drawJungleTerrain(ctx, sceneryTime, this.vine, wobble * 10);
+    if (this.chasm.monsterAt !== undefined) drawChasmMonster(ctx, this.time - this.chasm.monsterAt);
     drawIntroRunes(ctx, this.energy, this.powers, sceneryTime, this.motion?.matches);
     this.plank.draw(ctx, sceneryTime);
     this.players.forEach((player, index) => {

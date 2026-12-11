@@ -210,3 +210,21 @@ test('dev skip points jump straight to the bridge, gate, open portal or maze', (
     assert.equal(stage.session.gems.green, at === 'diamond');
   }
 });
+
+test('after the secret task a chasm creature spits the player back onto the near bank', () => {
+  const stage = new Stage2(CHARACTERS.slice(0, 2));
+  stage.devSkip('diamond');
+  const p = stage.players[AGILITY];
+  Object.assign(p, { x: 940, y: 560, vy: 300, grounded: false });
+  run(stage, 3);
+  assert.equal(stage.section, 'crossing');
+  assert.equal(stage.chasm.fallen[AGILITY], false);
+  assert.equal(stage.chasm.spit[AGILITY], null);
+  const feet = stage.players[AGILITY].y + stage.players[AGILITY].h;
+  assert.ok(Math.abs(feet - 483) <= 2, `landed on the bank (feet ${feet})`);
+  assert.ok(
+    [stage.talk, ...stage.talkQueue].some(
+      (l) => l?.text === 'We hebben de secret task al gehaald!',
+    ),
+  );
+});

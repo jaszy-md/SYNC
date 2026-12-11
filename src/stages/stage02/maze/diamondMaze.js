@@ -201,7 +201,7 @@ export class DiamondMaze {
     );
     if (!boulder) return;
     if (player.id !== STRENGTH) {
-      stage.say(player.id, 'Dit rotsblok is te zwaar voor mij...', { cooldown: 5 });
+      stage.say(player.id, 'Oei, te zwaar voor mij.', { cooldown: 5 });
       return;
     }
     const c = boulder.c + move;

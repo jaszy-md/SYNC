@@ -195,7 +195,7 @@ export class ForgottenGate {
     }
     if (target === 'block') {
       if (id !== STRENGTH) {
-        stage.say(AGILITY, 'Dit is te zwaar voor mij...', { cooldown: 5 });
+        stage.say(AGILITY, 'Oei, te zwaar voor mij.', { cooldown: 5 });
         return true;
       }
       this.block.moving = true;
@@ -327,8 +327,6 @@ export class ForgottenGate {
   discover(stage) {
     const agile = stage.players[AGILITY];
     if (!agile) return;
-    if (this.blockMoved && this.size.phase === 'normal' && inReach(agile, GATE.rune, 70))
-      stage.sayOnce('rune', [[AGILITY, 'Dit symbool herken ik!']]);
     if (this.door.state === 'locked' && inReach(agile, GATE.lock, 70))
       stage.sayOnce('mechanism', [
         [AGILITY, 'Ik heb hier een mechanisme gevonden!'],

@@ -223,7 +223,8 @@ export function drawMaze(ctx, maze, players, time, reduced, width) {
   drawExit(ctx, maze, time, reduced);
   for (const coin of maze.coins)
     if (!coin.taken) drawCoin(ctx, coin.x + TILE / 2, coin.y + TILE - 14, time);
-  if (maze.key.carrier === null && !maze.key.used) drawKey(ctx, maze.key.x + 5, maze.key.y + 14);
+  if (maze.key.carrier === null && !maze.key.used && !maze.key.hidden)
+    drawKey(ctx, maze.key.x + 5, maze.key.y + 14);
   const agile = players[0];
   MAZE_RUNES.forEach((rune, i) => {
     const near = agile && Math.abs(agile.x + agile.w / 2 - (rune.x + rune.w / 2)) < 80;

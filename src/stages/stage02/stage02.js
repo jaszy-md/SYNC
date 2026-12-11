@@ -697,7 +697,7 @@ export class Stage2 {
   getHintMessage() {
     if (this.section === 'gate') return this.getGateHint();
     if (this.section === 'maze')
-      return 'Ergens ligt een sleutel voor het slot in de vloer. Loop tegen aarde of zand om te graven, bukken graaft omlaag. Zand stroomt weg als je de aarde eronder weghaalt en kan zo een gat vullen. Rotsblokken vallen als er niets meer onder ligt; alleen Spirit of Strength kan ze duwen. Spirit of Agility krimpt bij het blauwe symbool en kruipt door lage gangen. Spring op kevers om ze uit te schakelen. Vast? Houd allebei 3 seconden de interactieknop ingedrukt om terug te gaan naar de brug.';
+      return 'Verzamel alle muntjes: dan verschijnt de sleutel voor het slot in de vloer. Loop tegen aarde of zand om te graven, bukken graaft omlaag. Zand stroomt weg als je de aarde eronder weghaalt en kan zo een gat vullen. Rotsblokken vallen als er niets meer onder ligt; alleen Spirit of Strength kan ze duwen. Spirit of Agility krimpt bij het blauwe symbool en kruipt door lage gangen. Spring op kevers om ze uit te schakelen. Vast? Houd allebei 3 seconden de interactieknop ingedrukt om terug te gaan naar de brug.';
     if (this.players.some((player) => onExitBank(player)))
       return 'De oude brug is ingestort. Waar zou die diepte naartoe leiden?';
     if (this.players.some((player) => this.plank.canDiscover(player)))

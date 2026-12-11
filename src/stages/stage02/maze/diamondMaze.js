@@ -20,29 +20,31 @@ const STOMP_BOUNCE = 420;
 const CHECK_INTERVAL = 0.25;
 
 // Legend: # rock, . dirt, $ dirt with a buried coin, : sand (falls and pours), c loose coin,
-// = narrow ceiling, ^ low ceiling, O boulder, D diamond, K key, E jungle beetle, S shrink
+// K key (appears once every coin is collected),
+// = narrow ceiling, ^ low ceiling, O boulder, D diamond, E jungle beetle, S shrink
 // rune, X locked grate in the floor (the exit), 1/2 player spawns (players teleport in there).
 // Route: dig down from the top, Player 2 pushes the boulder in the middle corridor into its
-// hole, Player 1 shrinks and crawls east for the key. Releasing the sand above the corridor
-// fills the pit to the west; from there a dirt shaft drops into the exit chamber, where the
-// key opens the grate and both players fall through. The diamond sits under a sand column
-// with a boulder on top: grab it and get out before the sand and the boulder come down.
+// hole, Player 1 shrinks and crawls east for the coin in the far room. Releasing the sand above
+// the corridor fills the pit to the west, where the last coin waits. With every coin collected
+// the key appears at the top of the dirt shaft; below it the key opens the grate in the floor of
+// the exit chamber and both players fall through. The diamond sits under a sand column with a
+// boulder on top: grab it and get out before the sand and the boulder come down.
 export const MAZE_MAP = [
   '##############################',
   '#####:::::###   ##############',
-  '#####:::::#     .$############',
-  '#####:::::#12 Ec..############',
+  '#####:::::#    c..############',
+  '#####:::::#12 E ..############',
   '######:::#######.###########O#',
-  '#######.########.##   ### cc:#',
-  '##      .$       ..    ==   :#',
-  '##      ..   cO  .$ E S  SK D#',
+  '#######.########$##   ### c :#',
+  '## c    ..  c    ..    ==   :#',
+  '##K     ..    O  .$ E S  S  D#',
   '##.#   #### ##################',
   '##.#   #### ##################',
-  '##$###########################',
+  '##.###########################',
   '##.###########################',
   '##.#    ######################',
-  '#      c######################',
-  '#c    E ######################',
+  '#       ######################',
+  '#     E ######################',
   '####XX########################',
 ];
 
@@ -144,7 +146,7 @@ export class DiamondMaze {
       vy: 0,
     }));
     this.diamond = item(LAYOUT.items.diamond);
-    this.key = { ...item(LAYOUT.items.key), used: false };
+    this.key = { ...item(LAYOUT.items.key), used: false, hidden: true };
     this.locked = true;
     this.unlockedAt = null;
     this.sandClock = 0;
@@ -157,7 +159,8 @@ export class DiamondMaze {
       alive: true,
     }));
     this.trappedFor = 0;
-    // Coins: buried in dirt or loose in the caves. Pure reward, no effect on the route.
+    // Coins along the route, buried in dirt or loose in the caves; all of them reveal the key.
+    // None can be buried: loose coins hang above boulder paths and sand never covers dirt.
     this.buriedCoins = new Set(LAYOUT.markers.buried);
     this.coins = LAYOUT.markers.coins.map(({ c, r }) => ({ ...cellRect(c, r), taken: false }));
     this.coinsTotal = this.buriedCoins.size + this.coins.length;
@@ -212,7 +215,14 @@ export class DiamondMaze {
     if (this.boulders.some((b) => b !== self && b.c === c && (b.r === r || b.toR === r)))
       return false;
     for (const thing of [this.diamond, this.key])
-      if (thing !== self && thing.carrier === null && !thing.used && thing.c === c && thing.r === r)
+      if (
+        thing !== self &&
+        thing.carrier === null &&
+        !thing.used &&
+        !thing.hidden &&
+        thing.c === c &&
+        thing.r === r
+      )
         return false;
     const rect = cellRect(c, r);
     return !players.some((player) => overlaps(player, rect));
@@ -245,6 +255,12 @@ export class DiamondMaze {
     this.streak.at = this.time;
     this.effects.push({ kind: 'coin', x: rect.x, y: rect.y, at: this.time });
     stage?.sounds.glimmer?.(this.streak.count);
+    if (this.coinsFound === this.coinsTotal && this.key.hidden) {
+      this.key.hidden = false;
+      this.effects.push({ kind: 'treasure', x: this.key.x, y: this.key.y, at: this.time });
+      this.shakeUntil = this.time + 0.25;
+      stage?.sounds.treasure?.();
+    }
   }
 
   // Sand falls straight down, or pours sideways off a pile, one cell per SAND_STEP.
@@ -337,7 +353,7 @@ export class DiamondMaze {
         stage.sounds.treasure?.();
       }
     }
-    if (key.carrier === null && !key.used) {
+    if (key.carrier === null && !key.used && !key.hidden) {
       this.updateObject(key, dt, inside, false, stage);
       const taker = inside.find((player) => overlaps(player, key));
       if (taker) {
@@ -632,7 +648,9 @@ export class DiamondMaze {
       });
     const blocked = (c, r) =>
       this.boulders.some((b) => b.c === c && b.r === r) ||
-      [this.diamond, this.key].some((t) => t.carrier === null && !t.used && t.c === c && t.r === r);
+      [this.diamond, this.key].some(
+        (t) => t.carrier === null && !t.used && !t.hidden && t.c === c && t.r === r,
+      );
     for (let i = 0; i < 200 && stepSand(tiles, blocked, i % 2 === 0); i++);
     return tiles.flatMap((kind, i) => (kind === 'sand' && this.tiles[i] !== 'sand' ? [i] : []));
   }
@@ -671,6 +689,18 @@ export class DiamondMaze {
     const reaches = new Map(inside.map((p) => [p.id, reachFrom(this.cellsOf(p), p.id)]));
     if (!inside.every((p) => escapes(reaches.get(p.id)))) return false;
     if (!this.locked) return true;
+    // Every coin still out there must be within someone's reach before the key shows up.
+    const near = (c, r) =>
+      [0, -1, 1].some((dc) =>
+        [0, 1, 2].some((dr) => [...reaches.values()].some((set) => set.has(key(c + dc, r + dr)))),
+      );
+    const missing = [
+      ...this.coins
+        .filter((coin) => !coin.taken)
+        .map(({ x, y }) => this.cellOf({ x, y, w: TILE, h: TILE })),
+      ...[...this.buriedCoins].map((i) => ({ c: i % COLS, r: Math.floor(i / COLS) })),
+    ];
+    if (!missing.every(({ c, r }) => near(c, r))) return false;
     const k = this.key;
     if (k.carrier !== null) return !this.exited.has(k.carrier);
     return inside.some(

@@ -92,9 +92,15 @@ const jumpUp = (stage, id) => {
   run(stage, 0.3, (i) => (i === id ? { jump: true } : {}));
   run(stage, 0.4);
 };
+// Coins on the way down from the spawn, which every route picks up.
+const passTop = (maze) => {
+  maze.coins.filter((coin) => coin.y < 20 + 4 * TILE).forEach((coin) => (coin.taken = true));
+  maze.buriedCoins.delete(5 * 30 + 16);
+  maze.coinsFound = 2;
+};
 const sandCells = (maze) => maze.tiles.filter((kind) => kind === 'sand').length;
 
-test('full route: push the boulder away, fetch the key, pour the sand, unlock and drop out', () => {
+test('full route: push the boulder, collect every coin, pour the sand, take the key and drop out', () => {
   const stage = inMaze();
   calm(stage);
   const { maze } = stage;
@@ -116,13 +122,16 @@ test('full route: push the boulder away, fetch the key, pour the sand, unlock an
   }
   run(stage, 1);
   assert.equal(boulder.r, 9, 'boulder dropped into its hole');
-  // Player 1 shrinks, crawls to the key room, takes the key and the diamond, crawls back.
+  go(stage, AGILITY, 12);
+  // Player 1 shrinks, crawls to the far room, jumps for its coin and takes the diamond.
   go(stage, AGILITY, 22);
   press(stage, AGILITY);
   run(stage, 0.8);
   go(stage, AGILITY, 26);
   run(stage, 0.8);
-  assert.equal(maze.key.carrier, AGILITY);
+  jumpUp(stage, AGILITY);
+  assert.equal(maze.coinsFound, maze.coinsTotal - 1, 'only the coin past the sand pit is left');
+  assert.equal(maze.key.hidden, true);
   go(stage, AGILITY, 28);
   run(stage, 1.5);
   assert.equal(maze.diamond.carrier, AGILITY);
@@ -141,7 +150,12 @@ test('full route: push the boulder away, fetch the key, pour the sand, unlock an
   assert.equal(maze.tile(5, 9), 'sand');
   assert.equal(maze.tile(6, 8), 'sand');
   assert.ok(sandCells(maze) > sand - 6, 'most of the sand poured instead of being dug away');
-  go(stage, AGILITY, 2, 12);
+  go(stage, AGILITY, 3, 12);
+  assert.equal(maze.coinsFound, maze.coinsTotal);
+  assert.equal(maze.key.hidden, false, 'the last coin reveals the key');
+  go(stage, AGILITY, 2);
+  run(stage, 0.3);
+  assert.equal(maze.key.carrier, AGILITY);
   go(stage, STRENGTH, 2, 14);
   digDown(stage, AGILITY);
   assert.equal(maze.locked, true);
@@ -174,7 +188,7 @@ test('leaving without the diamond returns to the bridge, and the chasm leads bac
   assert.equal(stage.section, 'gate');
 });
 
-test('dropping into the exit chamber without the key is a real dead end: GAME OVER', () => {
+test('dropping into the exit chamber before the key is found is a real dead end: GAME OVER', () => {
   const stage = inMaze();
   calm(stage);
   for (const p of stage.players)
@@ -193,7 +207,7 @@ test('the sand pit counts as crossable before the sand is released (no false GAM
   calm(stage);
   const { maze } = stage;
   maze.boulders.find((b) => b.r === 7).r = 9;
-  maze.key.carrier = AGILITY;
+  passTop(maze);
   for (const p of stage.players)
     Object.assign(p, { x: 9.5 * TILE + p.id * 30, y: 20 + 8 * TILE - p.h, vy: 0 });
   maze.tiles[6 * 30 + 9] =
@@ -316,7 +330,7 @@ test('standing on the edge of a hole is not mistaken for being stuck in it', () 
   calm(stage);
   const { maze } = stage;
   maze.boulders.find((b) => b.r === 7).r = 9;
-  maze.key.carrier = AGILITY;
+  passTop(maze);
   const strong = stage.players[STRENGTH];
   // Player 2 waits on the rock edge of the open hole in column 11.
   Object.assign(strong, { x: 11 * TILE - 20, y: 20 + 8 * TILE - strong.h, vy: 0 });
@@ -324,13 +338,13 @@ test('standing on the edge of a hole is not mistaken for being stuck in it', () 
   assert.equal(maze.canEscape(stage.players), true);
 });
 
-test('coins in the dirt and caves reward digging and both players can hold interact to leave', () => {
+test('coins along the route count up and both players can hold interact to leave', () => {
   const stage = inMaze();
   calm(stage);
   const { maze } = stage;
-  assert.ok(maze.coinsTotal >= 8);
+  assert.equal(maze.coinsTotal, 6);
   go(stage, AGILITY, 15);
-  assert.ok(maze.coinsFound >= 1, 'the loose coin in the top corridor is picked up');
+  assert.equal(maze.coinsFound, 1, 'the loose coin in the top corridor is picked up');
   run(stage, 3.2, () => ({ interactHeld: true }));
   run(stage, 1.5);
   assert.equal(stage.section, 'crossing');

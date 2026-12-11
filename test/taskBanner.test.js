@@ -41,3 +41,19 @@ test('stage 2 marks task 01 complete once the crossing planks give way', () => {
   );
   assert.ok(stage.task1At > 0);
 });
+
+test('stage 1 shows SECRET TASK COMPLETE once the blue diamond lands in the HUD', () => {
+  const stage = new Stage1(CHARACTERS.slice(0, 2));
+  const step = () =>
+    stage.update(
+      1 / 60,
+      stage.players.map(() => idle()),
+    );
+  step();
+  stage.blaster.gem.state = 'flying';
+  step();
+  assert.equal(stage.taskBanner?.secret, undefined);
+  stage.blaster.gem.state = 'collected';
+  step();
+  assert.equal(stage.taskBanner.secret, true);
+});

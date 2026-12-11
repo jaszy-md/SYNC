@@ -85,7 +85,10 @@ export function drawStage1(ctx, stage, debug = false, bindings = []) {
   if (stage.taskBanner)
     drawTaskBanner(
       ctx,
-      { title: taskLabel(stage.taskBanner.task), subtitle: 'COMPLETE!' },
+      {
+        title: stage.taskBanner.secret ? 'SECRET TASK' : taskLabel(stage.taskBanner.task),
+        subtitle: 'COMPLETE!',
+      },
       stage.time - stage.taskBanner.at,
       ctx.canvas.width,
     );

@@ -118,6 +118,11 @@ export class Stage1 {
     if (STAGE1_TASKS.indexOf(this.phase) > done)
       this.taskBanner = { task: done + 1, at: this.time };
     this.lastPhase = this.phase;
+    // The blue diamond is Stage 1's secret task: its banner shows once it lands in the HUD.
+    const gem = this.blaster?.gem?.state;
+    if (gem === 'collected' && this.lastGemState === 'flying')
+      this.taskBanner = { secret: true, at: this.time };
+    this.lastGemState = gem;
     this.symbolPuzzle.update(dt);
     if (this.exitAnimation) {
       this.blaster.updateSpeech(dt);

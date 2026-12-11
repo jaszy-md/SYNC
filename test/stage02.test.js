@@ -645,6 +645,12 @@ test('gameplay draws a jungle fallback, then uses the loaded image behind the pl
     fill() {},
     translate() {},
     rotate() {},
+    // Canvas calls used by the drawn Stage 2 rune placeholders.
+    arc() {},
+    roundRect() {},
+    clip() {},
+    closePath() {},
+    createRadialGradient: () => ({ addColorStop() {} }),
   };
   stage.players.forEach((player) => {
     player.draw = () => calls.push(player.id);

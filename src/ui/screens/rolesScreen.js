@@ -17,7 +17,13 @@ function abilityRow(info, kind) {
     '</span><h4>' +
     info.title +
     '</h4>' +
-    (info.description ? '<p>' + info.description + '</p>' : '') +
+    (Array.isArray(info.description)
+      ? '<ul class="ability-list">' +
+        info.description.map((line) => '<li>' + line + '</li>').join('') +
+        '</ul>'
+      : info.description
+        ? '<p>' + info.description + '</p>'
+        : '') +
     (info.note ? '<small class="ability-note">' + info.note + '</small>' : '') +
     '</div></div>'
   );

@@ -7,7 +7,7 @@ import { drawSpeechBubble } from '../../ui/components/speechBubble.js';
 import { drawControlHints } from '../../ui/controlHints.js';
 import { getCharacterImage } from '../../entities/player/characterAssets.js';
 import { drawJungle } from './jungleView.js';
-import { LAND, PARKOUR_VINE, QUICKSAND, WORLD } from './stage02Layout.js';
+import { GATE, LAND, PARKOUR_VINE, QUICKSAND, WORLD } from './stage02Layout.js';
 import { drawJungleTerrain, drawQuicksand } from './stage02View.js';
 import { HINT_REACH, Vine } from './objects/vine.js';
 import { Plank } from './objects/plank.js';
@@ -15,6 +15,16 @@ import { PlankCrafting } from './crafting/plankCrafting.js';
 import { drawCrafting } from './crafting/craftingView.js';
 import { playWoodImpact } from './crafting/craftingAudio.js';
 import { PortalOpening } from '../stage01/portalOpening.js';
+import { AGILITY, AncientEnergy, createPowers, STRENGTH } from './powers/ancientEnergy.js';
+import { ForgottenGate } from './gate/forgottenGate.js';
+import { gateSounds } from './gate/gateAudio.js';
+import {
+  drawEnergyFlow,
+  drawGateEffects,
+  drawGateScene,
+  drawIntroRunes,
+  drawScaledPlayer,
+} from './gate/gateView.js';
 
 const { width: WIDTH, height: HEIGHT, trailY: GROUND } = WORLD;
 const STANDARD_ABILITIES = { jumpSpeed: 500 };
@@ -29,6 +39,17 @@ const FAILED_FALL_MAX_DRIFT = 38;
 const SLIP_MESSAGE_TIME = 3;
 const SINK_SPEED = 58;
 const SLIP_MESSAGE = 'Ohh... ik moet blijkbaar op een andere manier oversteken!';
+const EXIT_EDGE = WIDTH - 6;
+const LINE_MIN_TIME = 1.6;
+const LINE_TIME_PER_CHAR = 0.045;
+const lockedInput = (input) => ({
+  ...input,
+  move: 0,
+  jump: false,
+  crouch: false,
+  interact: false,
+  interactHeld: false,
+});
 export const STAGE2_BACKGROUND = '/assets/images/stage2/stage2-background.png';
 
 function drawBackground(ctx) {
@@ -54,11 +75,13 @@ function drawBackground(ctx) {
   );
 }
 
-function spawnPlayer(id, character) {
+function spawnPlayer(id, character, section = 'crossing') {
   const player = new Player(
     id,
     character,
-    { x: 156 + id * 70, y: LAND.entrance.y - PLAYER_HEIGHT },
+    section === 'gate'
+      ? { x: GATE.spawn[id], y: GATE.ground.y - PLAYER_HEIGHT }
+      : { x: 156 + id * 70, y: LAND.entrance.y - PLAYER_HEIGHT },
     { ...STANDARD_ABILITIES },
   );
   player.grounded = true;
@@ -108,6 +131,79 @@ export class Stage2 {
     }));
     this.slipMessage = null;
     this.health = this.players.map(() => ({ value: 4, max: 4, invulnerable: 0 }));
+    // Stage 2 powers (slot based), the intro event and Task 02 all reset with a new attempt.
+    this.section = 'crossing';
+    this.powers = createPowers();
+    this.energy = new AncientEnergy();
+    this.gate = null;
+    this.progress = { task02: false };
+    this.sounds = gateSounds;
+    this.talk = null;
+    this.talkQueue = [];
+    this.saidAt = new Map();
+    this.said = new Set();
+  }
+
+  // One speech bubble at a time through the existing bubble renderer, so lines never overlap.
+  say(index, text, { cooldown = 0 } = {}) {
+    if (this.talk?.text === text || this.talkQueue.some((line) => line.text === text)) return;
+    if (cooldown && this.time - (this.saidAt.get(text) ?? -Infinity) < cooldown) return;
+    this.saidAt.set(text, this.time);
+    this.talkQueue.push({ index, text });
+  }
+
+  sayOnce(key, lines) {
+    if (this.said.has(key)) return;
+    this.said.add(key);
+    lines.forEach(([index, text]) => this.say(index, text));
+  }
+
+  updateTalk() {
+    if (this.talk && this.time < this.talk.until) return;
+    const next = this.talkQueue.shift();
+    this.talk = next
+      ? {
+          ...next,
+          from: this.time,
+          until: this.time + LINE_MIN_TIME + next.text.length * LINE_TIME_PER_CHAR,
+        }
+      : null;
+  }
+
+  enterGate() {
+    this.section = 'gate';
+    this.powers.granted = true;
+    this.gate = new ForgottenGate();
+    this.players = this.players.map(({ id, character }) => spawnPlayer(id, character, 'gate'));
+    this.respawns = this.players.map(() => null);
+    this.sinking = this.players.map(() => null);
+    this.slipMessage = null;
+    this.talk = null;
+    this.talkQueue = [];
+    this.opening = new PortalOpening();
+    this.say(AGILITY, 'Die oude poort zit potdicht...');
+  }
+
+  updateGate(dt, inputs) {
+    const gate = this.gate;
+    gate.update(dt, this, inputs);
+    const solids = gate.solids;
+    this.solids = solids;
+    for (const [index, player] of this.players.entries()) {
+      const respawn = this.respawns[index];
+      if (respawn) {
+        respawn.update(dt * RESPAWN_ANIMATION_SPEED);
+        if (!respawn.active) this.respawns[index] = null;
+        continue;
+      }
+      const input = gate.frozen(index)
+        ? lockedInput(inputs[index])
+        : { ...inputs[index], interact: false };
+      if (gate.frozen(index) && index === STRENGTH) input.interactHeld = true;
+      player.update(input, dt, solids, WIDTH);
+      if (player.y >= FALL_Y && this.respawn(player)) return;
+    }
+    this.updateTalk();
   }
 
   tryGrab(player, offset) {
@@ -139,8 +235,12 @@ export class Stage2 {
     const failedSwing = Boolean(request.failedSwing && this.sinking[id]);
     Object.assign(request, { grabUntil: 0, regrabAt: 0, slipAt: 0, failedSwing, manualDrop: null });
     this.sinking[id] = null;
-    this.players[id] = spawnPlayer(id, character);
-    if (this.plank.safeCheckpoint || (this.plank.auto && this.plank.helper === id)) {
+    if (this.section === 'gate' && id === AGILITY) this.gate.resetSize();
+    this.players[id] = spawnPlayer(id, character, this.section);
+    if (
+      this.section === 'crossing' &&
+      (this.plank.safeCheckpoint || (this.plank.auto && this.plank.helper === id))
+    ) {
       Object.assign(this.players[id], {
         x: LAND.lower.x + 36,
         y: LAND.lower.y - this.players[id].h,
@@ -160,6 +260,15 @@ export class Stage2 {
   update(dt, inputs) {
     if (this.opening?.active) return;
     this.time += dt;
+    if (this.section === 'gate') {
+      this.updateGate(dt, inputs);
+      return;
+    }
+    this.energy.update(dt, this, () => {
+      this.powers.granted = true;
+      this.sounds.magic?.();
+    });
+    this.updateTalk();
     const craftingOwner = this.crafting.busy ? this.crafting.owner : null;
     if (craftingOwner !== null) this.crafting.handleControls(dt, inputs[craftingOwner]?.crafting);
     this.crafting.update(dt, this);
@@ -288,6 +397,25 @@ export class Stage2 {
     }
     // Follow the final player positions and detect arrival in this same simulation step.
     this.plank.update(0, this);
+    this.updateExit();
+  }
+
+  // Both players continue together past the far bank to the Forgotten Gate.
+  updateExit() {
+    const ready = this.players.map(
+      (player, id) =>
+        player.grounded &&
+        player.x + player.w >= EXIT_EDGE &&
+        player.y + player.h <= LAND.farBank.y + 1 &&
+        !this.respawns[id] &&
+        !this.sinking[id] &&
+        this.plank.carrier !== id,
+    );
+    if (ready.every(Boolean) && !this.crafting.busy) this.enterGate();
+    else
+      ready.forEach((waiting, id) => {
+        if (waiting) this.say(id, 'Kom op, ik wacht hier op jou!', { cooldown: 12 });
+      });
   }
 
   getVineHints(bindings) {
@@ -315,6 +443,9 @@ export class Stage2 {
   }
 
   getHintMessage() {
+    if (this.section === 'gate') return this.getGateHint();
+    if (this.players.some((player) => player.x + player.w >= EXIT_EDGE))
+      return 'Loop samen naar de rechterrand om dieper de jungle in te gaan.';
     if (this.players.some((player) => this.plank.canDiscover(player)))
       return 'Twee losse planken liggen tegen de stenen verhoging.';
     if (this.plank.auto) return 'De oversteekplanken worden neergelegd.';
@@ -329,7 +460,61 @@ export class Stage2 {
     return 'Jungleverbinding actief. Jullie kunnen samen op verkenning.';
   }
 
+  getGateHint() {
+    const { gate } = this;
+    if (gate.door.state !== 'locked') return 'De Forgotten Gate is open. Goed teamwork!';
+    if (!gate.blockMoved) return 'Een zwaar stenen blok staat tegen de voet van de tempelpoort.';
+    if (this.players[AGILITY].x < GATE.tunnel.x)
+      return 'Een blauw symbool gloeit naast een smalle doorgang onder de poort.';
+    return 'Een hendel en een mechanisme: houd ze samen tegelijk vast.';
+  }
+
+  getGateHints(bindings) {
+    if (this.opening?.active) return [];
+    return this.players.flatMap((player) => {
+      const binding = bindings[player.id];
+      const target = this.gate.target(player);
+      if (!binding || this.respawns[player.id] || this.gate.frozen(player.id)) return [];
+      if (!target || !this.gate.canUse(player.id, target)) return [];
+      return [{ player, object: player, binding }];
+    });
+  }
+
+  drawTalk(ctx) {
+    const { talk } = this;
+    if (!talk || this.time >= talk.until || this.respawns[talk.index]) return;
+    const opacity = Math.min(1, (talk.until - this.time) * 5, (this.time - talk.from) * 8);
+    drawSpeechBubble(ctx, this.players[talk.index], talk.text, opacity, WORLD, { pointer: true });
+  }
+
+  drawGate(ctx, debug, bindings) {
+    drawBackground(ctx);
+    const time = this.motion?.matches ? 0 : this.time;
+    drawGateScene(ctx, this.gate, this.players, time, this.motion?.matches);
+    this.players.forEach((player, index) => {
+      const respawn = this.respawns[index];
+      ctx.save();
+      ctx.globalAlpha *= respawn?.playerOpacity ?? this.opening?.playerOpacity ?? 1;
+      drawScaledPlayer(ctx, player);
+      ctx.restore();
+      respawn?.draw(ctx, [player]);
+    });
+    drawGateEffects(ctx, this.gate, this.time, this.motion?.matches);
+    drawControlHints(ctx, this, this.getGateHints(bindings), undefined, 72);
+    this.drawTalk(ctx);
+    drawHealth(ctx, this);
+    this.opening?.draw(ctx, this.players);
+    if (debug) {
+      ctx.strokeStyle = '#ff7493';
+      [...this.solids, ...this.players].forEach(({ x, y, w, h }) => ctx.strokeRect(x, y, w, h));
+    }
+  }
+
   draw(ctx, debug = false, bindings = []) {
+    if (this.section === 'gate') {
+      this.drawGate(ctx, debug, bindings);
+      return;
+    }
     drawBackground(ctx);
     const sceneryTime = this.motion?.matches ? 0 : this.time;
     const rider = this.vine.occupant;
@@ -339,6 +524,7 @@ export class Stage2 {
     const wobble = Math.sin(slip * Math.PI) * Math.sin(slip * Math.PI * 8);
     drawQuicksand(ctx, sceneryTime, this.sinking, this.time);
     drawJungleTerrain(ctx, sceneryTime, this.vine, wobble * 10);
+    drawIntroRunes(ctx, this.energy, this.powers, sceneryTime, this.motion?.matches);
     this.plank.draw(ctx, sceneryTime);
     this.players.forEach((player, index) => {
       const respawn = this.respawns[index];
@@ -359,6 +545,7 @@ export class Stage2 {
       ctx.restore();
       respawn?.draw(ctx, [player]);
     });
+    drawEnergyFlow(ctx, this.energy, this.players, this.motion?.matches);
     const plankHints = this.players.flatMap((player) =>
       bindings[player.id] &&
       !this.respawns[player.id] &&
@@ -417,6 +604,7 @@ export class Stage2 {
         WORLD,
         { pointer: true },
       );
+    else if (!(clearance > 8) && !(this.slipMessage?.until > this.time)) this.drawTalk(ctx);
     drawHealth(ctx, this);
     this.opening?.draw(ctx, this.players);
     if (debug) {

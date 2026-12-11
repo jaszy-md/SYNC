@@ -451,56 +451,30 @@ test('release uses both tangent components and extends a jump past the normal ra
   }
 });
 
-test('either player loses exactly one pip, then returns to their start while their partner stays in play', () => {
+test('falling where the ancient bridge is missing costs no pip; the partner follows to the Forgotten Gate', () => {
   for (const id of [0, 1]) {
     const stage = new Stage2(CHARACTERS.slice(0, 2));
     const partner = stage.players[1 - id];
     const player = stage.players[id];
-    const originalSpawn = player.x;
-    const session = stage.session;
-    stage.session.gems.blue = true;
     assert.ok(stage.solids.every(({ x, w }) => x + w <= CROSSING.left || x >= CROSSING.right));
     Object.assign(player, { x: CROSSING.left - 2, y: LAND.nearBank.y - player.h });
-    const before = [partner.x, partner.y];
-    let enteredGap = false;
-    let fellBelowBank = false;
-    for (let frame = 0; frame < 160 && stage.players[id] === player; frame++) {
+    Object.assign(partner, {
+      x: LAND.nearBank.x + 10,
+      y: LAND.nearBank.y - partner.h,
+      grounded: true,
+    });
+    for (let frame = 0; frame < 160 && !stage.chasm.fallen[id]; frame++)
       stage.update(
         STEP,
         [0, 1].map((index) => (index === id ? { ...idle(), jump: frame === 0, move: 1 } : idle())),
       );
-      enteredGap ||= player.x >= CROSSING.left && player.x + player.w < CROSSING.right;
-      fellBelowBank ||= enteredGap && player.y + player.h > LAND.nearBank.y && !player.grounded;
-    }
-    assert.ok(enteredGap && fellBelowBank);
-    assert.ok(player.y >= 684);
-    const returned = stage.players[id];
-    assert.notEqual(returned, player);
-    assert.equal(returned.character, player.character);
-    assert.equal(returned.x, originalSpawn);
-    assertOn(returned, LAND.entrance);
-    assert.deepEqual([partner.x, partner.y], before);
-    assert.equal(stage.players[1 - id], partner);
-    assert.equal(stage.session, session);
-    assert.equal(stage.session.gems.blue, true);
-    assert.equal(stage.health[id].value, 3);
-    assert.equal(stage.health[1 - id].value, 4);
-    assert.equal(stage.respawns[id].playerOpacity, 0);
-    for (let frame = 0; frame < 50; frame++)
-      stage.update(STEP, [
-        { ...idle(), move: -1 },
-        { ...idle(), move: -1 },
-      ]);
-    assert.equal(returned.x, originalSpawn, 'input is locked during the local effect');
-    assert.ok(partner.x < before[0], 'partner can continue moving');
-    for (let frame = 0; frame < 45; frame++) stage.update(STEP, [idle(), idle()]);
+    assert.equal(stage.chasm.fallen[id], true);
+    assert.equal(stage.health[id].value, 4);
     assert.equal(stage.respawns[id], null);
-    assert.equal(stage.health[id].value, 3);
-    stage.update(STEP, [
-      { ...idle(), move: 1 },
-      { ...idle(), move: 1 },
-    ]);
-    assert.ok(returned.x > originalSpawn);
+    for (let frame = 0; frame < 600 && stage.section === 'crossing'; frame++)
+      stage.update(STEP, [idle(), idle()]);
+    assert.equal(stage.section, 'gate');
+    assert.equal(stage.health[1 - id].value, 4);
   }
 });
 

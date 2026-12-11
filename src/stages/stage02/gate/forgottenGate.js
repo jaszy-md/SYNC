@@ -40,6 +40,61 @@ export function inReach(player, object, reach = REACH) {
   );
 }
 
+export const createShrinkState = () => ({
+  phase: 'normal',
+  t: 0,
+  scale: 1,
+  entered: false,
+  outside: 0,
+});
+
+export function fitsAt(player, scale, solids) {
+  const rect = sizedRect(player, scale);
+  if (rect.x < 0 || rect.x + rect.w > WORLD.width) return false;
+  return !solids.some((solid) => overlaps(rect, solid));
+}
+
+// Shared shrink rune behaviour: shrink, stay small through a narrow passage, then grow back
+// automatically once fully out of it (or after a delay if it was never entered) and only
+// where the full hitbox is free.
+export function updateShrink(size, dt, player, { tunnels, solids, onGrow }) {
+  if (size.phase === 'shrinking') {
+    size.t = Math.min(1, size.t + dt / RESIZE_TIME);
+    size.scale = 1 - (1 - SHRINK_SCALE) * ease(size.t);
+    setPlayerScale(player, size.scale);
+    if (size.t >= 1) size.phase = 'small';
+    return;
+  }
+  if (size.phase === 'small') {
+    const inside = tunnels.some(
+      (tunnel) =>
+        player.x < tunnel.x + tunnel.w &&
+        player.x + player.w > tunnel.x &&
+        player.y < tunnel.y + tunnel.h &&
+        player.y + player.h > tunnel.y,
+    );
+    if (inside) size.entered = true;
+    else if (!size.entered) size.outside += dt;
+    if (!inside && (size.entered || size.outside >= AUTO_GROW_DELAY) && fitsAt(player, 1, solids)) {
+      Object.assign(size, { phase: 'growing', t: 0 });
+      onGrow?.();
+    }
+    return;
+  }
+  if (size.phase === 'growing') {
+    const t = Math.min(1, size.t + dt / RESIZE_TIME);
+    const scale = SHRINK_SCALE + (1 - SHRINK_SCALE) * ease(t);
+    if (!fitsAt(player, scale, solids)) return;
+    size.t = t;
+    size.scale = scale;
+    setPlayerScale(player, scale);
+    if (t >= 1) {
+      size.phase = 'normal';
+      delete player.sizeScale;
+    }
+  }
+}
+
 // Task 02 gameplay state. All positions and collisions come from GATE, never from images.
 export class ForgottenGate {
   constructor() {
@@ -49,9 +104,23 @@ export class ForgottenGate {
     this.lock = { lastHeld: -Infinity, on: false, turn: 0 };
     this.sync = 0;
     this.waiting = 0;
-    this.size = { phase: 'normal', t: 0, scale: 1, entered: false, outside: 0 };
+    this.size = createShrinkState();
     this.effects = [];
     this.completed = false;
+    this.entered = new Set();
+  }
+
+  // After opening, the doorway holds a portal to the diamond maze.
+  inPortal(player) {
+    const { door } = GATE;
+    const center = player.x + player.w / 2;
+    return (
+      this.door.state === 'open' &&
+      center > door.x + 6 &&
+      center < door.x + door.w - 6 &&
+      player.y + player.h > door.y &&
+      player.y < GATE.foundation.y + 1
+    );
   }
 
   get blockMoved() {
@@ -82,7 +151,8 @@ export class ForgottenGate {
 
   // The object a player would use now, for interaction hints and presses.
   target(player) {
-    if (!player.grounded) return null;
+    if (!player.grounded || this.entered.has(player.id)) return null;
+    if (this.inPortal(player)) return 'portal';
     if (!this.blockMoved && !this.block.moving && inReach(player, this.blockRect, 16))
       return 'block';
     if (this.runeFor(player)) return 'rune';
@@ -94,12 +164,14 @@ export class ForgottenGate {
   canUse(id, target) {
     if (target === 'block' || target === 'lever') return id === STRENGTH;
     if (target === 'rune') return id === AGILITY && ['normal', 'small'].includes(this.size.phase);
+    if (target === 'portal') return true;
     return target === 'lock' && id === AGILITY;
   }
 
   // Players that are part of an animation receive no movement input.
   frozen(id) {
     return (
+      this.entered.has(id) ||
       (id === STRENGTH && this.block.moving) ||
       (id === AGILITY && ['shrinking', 'growing'].includes(this.size.phase))
     );
@@ -113,6 +185,14 @@ export class ForgottenGate {
     const player = stage.players[id];
     const target = this.target(player);
     if (!target) return false;
+    if (target === 'portal') {
+      this.entered.add(id);
+      this.effect('shrink', player, stage.time);
+      stage.sounds.magic?.();
+      if (this.entered.size < stage.players.length)
+        stage.say(id, 'Kom je ook? Ik wacht in het portaal!', { cooldown: 6 });
+      return true;
+    }
     if (target === 'block') {
       if (id !== STRENGTH) {
         stage.say(AGILITY, 'Dit is te zwaar voor mij...', { cooldown: 5 });
@@ -222,45 +302,19 @@ export class ForgottenGate {
   }
 
   updateSize(dt, player, stage) {
-    const size = this.size;
-    const { tunnel } = GATE;
-    if (size.phase === 'shrinking') {
-      size.t = Math.min(1, size.t + dt / RESIZE_TIME);
-      size.scale = 1 - (1 - SHRINK_SCALE) * ease(size.t);
-      setPlayerScale(player, size.scale);
-      if (size.t >= 1) size.phase = 'small';
-      return;
-    }
-    if (size.phase === 'small') {
-      const inside = player.x < tunnel.x + tunnel.w && player.x + player.w > tunnel.x;
-      if (inside) size.entered = true;
-      else if (!size.entered) size.outside += dt;
-      if (!inside && (size.entered || size.outside >= AUTO_GROW_DELAY) && this.fits(player, 1)) {
-        Object.assign(size, { phase: 'growing', t: 0 });
+    updateShrink(this.size, dt, player, {
+      tunnels: [GATE.tunnel],
+      solids: this.solids,
+      onGrow: () => {
         this.effect('grow', player, stage.time);
         stage.sounds.magic?.();
-      }
-      return;
-    }
-    if (size.phase === 'growing') {
-      const t = Math.min(1, size.t + dt / RESIZE_TIME);
-      const scale = SHRINK_SCALE + (1 - SHRINK_SCALE) * ease(t);
-      if (!this.fits(player, scale)) return;
-      size.t = t;
-      size.scale = scale;
-      setPlayerScale(player, scale);
-      if (t >= 1) {
-        size.phase = 'normal';
-        delete player.sizeScale;
-      }
-    }
+      },
+    });
   }
 
   // Only grow where the full hitbox is free, so the player can never clip into stone.
   fits(player, scale) {
-    const rect = sizedRect(player, scale);
-    if (rect.x < 0 || rect.x + rect.w > WORLD.width) return false;
-    return !this.solids.some((solid) => overlaps(rect, solid));
+    return fitsAt(player, scale, this.solids);
   }
 
   resetSize(player) {

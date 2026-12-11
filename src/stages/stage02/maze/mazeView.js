@@ -1,0 +1,148 @@
+import { drawAsset } from '../gate/gateAssets.js';
+import { drawPortal, runeStone } from '../gate/gateView.js';
+import { MAZE_MAP, MAZE_PORTAL, MAZE_RUNES, ORIGIN_Y, TILE, cellRect } from './diamondMaze.js';
+
+// Rendering only; the maze grid and objects come from DiamondMaze.
+const hash = (n) => {
+  const s = Math.sin(n * 91.7) * 43758.5453;
+  return s - Math.floor(s);
+};
+
+function rockTile(ctx, maze, c, r, kind) {
+  const { x, y, w, h } = cellRect(c, r);
+  const shade = 17 + hash(c * 31 + r * 7) * 4;
+  ctx.fillStyle = `hsl(75, 10%, ${shade}%)`;
+  ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = '#ffffff0a';
+  for (let i = 0; i < 3; i++)
+    ctx.fillRect(x + hash(c * 7 + r + i) * 30, y + hash(r * 11 + c + i) * 30, 8, 5);
+  // Edge shading where rock meets the open cave.
+  if (!maze.tile(c, r + 1) && r < MAZE_MAP.length - 1) {
+    ctx.fillStyle = '#00000055';
+    ctx.fillRect(x, y + h - 6, w, 6);
+  }
+  // Mossy lip on surfaces players walk on.
+  if (!maze.tile(c, r - 1) && r > 0) {
+    ctx.fillStyle = '#4f6b2c';
+    ctx.fillRect(x, y, w, 5);
+    ctx.fillStyle = '#6f8c3a';
+    for (let i = 0; i < 4; i++) ctx.fillRect(x + hash(c + i * 3 + r) * 36, y + 4, 3, 3);
+  }
+  if (kind === 'narrow' || kind === 'low') {
+    const ext = kind === 'narrow' ? 16 : 22;
+    ctx.fillStyle = '#3d3a31';
+    ctx.fillRect(x, y + h, w, ext);
+    ctx.fillStyle = '#4f6b2c';
+    for (let i = 0; i < 3; i++) ctx.fillRect(x + 6 + i * 12, y + h + ext - 2, 3, 6);
+  }
+}
+
+function dirtTile(ctx, c, r) {
+  const { x, y, w, h } = cellRect(c, r);
+  ctx.fillStyle = '#6b4a2b';
+  ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = '#7d5a35';
+  for (let i = 0; i < 6; i++)
+    ctx.fillRect(x + hash(c * 13 + i) * 34, y + hash(r * 17 + i) * 34, 5, 4);
+  ctx.strokeStyle = '#3a5a22';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(x + 8, y);
+  ctx.quadraticCurveTo(x + 14, y + 16, x + 9, y + 30);
+  ctx.stroke();
+}
+
+function boulder(ctx, b, time, reduced) {
+  const wobble = b.state === 'wobble' && !reduced ? Math.sin(time * 50) * 2 : 0;
+  const cx = b.x + TILE / 2 + wobble,
+    cy = b.y + TILE / 2;
+  drawAsset(ctx, 'boulder', { x: b.x + wobble, y: b.y, w: TILE, h: TILE }, () => {
+    ctx.save();
+    const g = ctx.createRadialGradient(cx - 6, cy - 7, 3, cx, cy, 20);
+    g.addColorStop(0, '#9b9584');
+    g.addColorStop(1, '#4a463b');
+    ctx.fillStyle = g;
+    ctx.strokeStyle = '#1f1c16';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(cx, cy + 1, 19, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#4f6b2c';
+    ctx.fillRect(cx - 10, cy - 18, 12, 4);
+    ctx.strokeStyle = '#2a271f';
+    ctx.beginPath();
+    ctx.moveTo(cx - 4, cy - 4);
+    ctx.lineTo(cx + 5, cy + 4);
+    ctx.stroke();
+    ctx.restore();
+  });
+}
+
+export function drawDiamond(ctx, cx, cy, time, size = 13) {
+  drawAsset(ctx, 'diamond', { x: cx - size, y: cy - size, w: size * 2, h: size * 2 }, () => {
+    ctx.save();
+    ctx.shadowColor = '#7dffb0';
+    ctx.shadowBlur = 12 + Math.sin(time * 4) * 4;
+    ctx.fillStyle = '#3ee58a';
+    ctx.strokeStyle = '#0f5a32';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - size);
+    ctx.lineTo(cx + size * 0.8, cy - size * 0.2);
+    ctx.lineTo(cx, cy + size);
+    ctx.lineTo(cx - size * 0.8, cy - size * 0.2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#c9ffe0';
+    ctx.fillRect(cx - 3, cy - size * 0.55, 4, 4);
+    ctx.restore();
+  });
+}
+
+export function drawMaze(ctx, maze, players, time, reduced, width) {
+  MAZE_MAP.forEach((row, r) =>
+    [...row].forEach((_, c) => {
+      const kind = maze.tile(c, r);
+      if (kind === 'dirt') dirtTile(ctx, c, r);
+      else if (kind) rockTile(ctx, maze, c, r, kind);
+      else {
+        // Open cave: the jungle backdrop, dimmed.
+        ctx.fillStyle = '#0a1008b8';
+        ctx.fillRect(c * TILE, ORIGIN_Y + r * TILE, TILE, TILE);
+      }
+    }),
+  );
+  ctx.fillStyle = 'hsl(75, 10%, 15%)';
+  ctx.fillRect(0, 0, width, ORIGIN_Y);
+  drawPortal(ctx, MAZE_PORTAL, time, reduced);
+  const agile = players[0];
+  MAZE_RUNES.forEach((rune, i) => {
+    const near = agile && Math.abs(agile.x + agile.w / 2 - (rune.x + rune.w / 2)) < 80;
+    drawAsset(ctx, 'shrinkRune', rune, () =>
+      runeStone(ctx, rune, 'agility', near && maze.size.phase === 'normal' ? 0.9 : 0.35, 61 + i),
+    );
+  });
+  maze.boulders.forEach((b) => boulder(ctx, b, time, reduced));
+  const d = maze.diamond;
+  if (d.carrier === null) drawDiamond(ctx, d.x + TILE / 2, d.y + TILE / 2, time);
+  for (const effect of maze.effects)
+    if (effect.kind === 'dust') {
+      const t = (time - effect.at) / 0.6;
+      if (t > 1) continue;
+      ctx.save();
+      ctx.globalAlpha = 1 - t;
+      ctx.fillStyle = '#8a6a44';
+      for (let i = 0; i < 8; i++)
+        ctx.fillRect(effect.x + hash(i) * TILE, effect.y + hash(i + 4) * TILE - t * 12, 4, 4);
+      ctx.restore();
+    }
+}
+
+export function drawCarriedDiamond(ctx, maze, players, time) {
+  const d = maze.diamond;
+  if (d.carrier === null) return;
+  const p = players[d.carrier];
+  drawDiamond(ctx, p.x + p.w / 2, p.y - 14, time, 9);
+}

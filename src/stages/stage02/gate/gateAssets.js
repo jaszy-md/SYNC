@@ -12,6 +12,8 @@ export const STAGE2_POWER_ASSETS = {
   shrinkRune: '/assets/images/stage2/gate/shrink-rune.png',
   lever: '/assets/images/stage2/gate/lever.png',
   lock: '/assets/images/stage2/gate/lock-mechanism.png',
+  boulder: '/assets/images/stage2/maze/boulder.png',
+  diamond: '/assets/images/stage2/maze/green-diamond.png',
 };
 
 export function drawAsset(ctx, key, rect, fallback) {

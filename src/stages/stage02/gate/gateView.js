@@ -26,7 +26,7 @@ const hash = (n) => {
   return s - Math.floor(s);
 };
 
-function stone(ctx, { x, y, w, h }, seed = 1, { moss = true, tone = 0 } = {}) {
+export function stone(ctx, { x, y, w, h }, seed = 1, { moss = true, tone = 0 } = {}) {
   ctx.save();
   const gradient = ctx.createLinearGradient(x, y, x, y + h);
   gradient.addColorStop(0, `hsl(${45 + tone}, 9%, ${44 + tone / 4}%)`);
@@ -122,7 +122,7 @@ function glyph(ctx, kind, cx, cy, size, color, glow) {
   ctx.restore();
 }
 
-function runeStone(ctx, rect, kind, glow, seed) {
+export function runeStone(ctx, rect, kind, glow, seed) {
   const color = kind === 'agility' ? BLUE : GOLD;
   const { x, y, w, h } = rect;
   ctx.save();
@@ -342,6 +342,17 @@ function temple(ctx, gate, time, reduced) {
     });
     ctx.restore();
   }
+  if (gate.door.state === 'open') {
+    const opening = { ...GATE.door, h: GATE.foundation.y - GATE.door.y };
+    drawPortal(
+      ctx,
+      opening,
+      time,
+      reduced,
+      reduced ? 1 : Math.min(1, (time - (gate.openedAt ?? 0)) * 1.5),
+    );
+    return;
+  }
   if (door.h <= 0.5 || gate.door.state !== 'locked') {
     ctx.save();
     ctx.fillStyle = '#0d120c88';
@@ -505,6 +516,50 @@ export function drawGateEffects(ctx, gate, time, reduced) {
     ctx.restore();
     if (!reduced) particles(ctx, effect.x, effect.y - 16, color, time - effect.at, 14, 30, 77);
   }
+}
+
+// Blue, flowing portal surface (gate doorway and maze entrance).
+export function drawPortal(ctx, rect, time, reduced, alpha = 1) {
+  const { x, y, w, h } = rect;
+  ctx.save();
+  ctx.globalAlpha *= alpha;
+  ctx.beginPath();
+  ctx.rect(x, y, w, h);
+  ctx.clip();
+  const base = ctx.createLinearGradient(x, y, x, y + h);
+  base.addColorStop(0, '#0b3a66');
+  base.addColorStop(0.5, '#1f8fd6');
+  base.addColorStop(1, '#0b3a66');
+  ctx.fillStyle = base;
+  ctx.fillRect(x, y, w, h);
+  const t = reduced ? 0 : time;
+  ctx.lineWidth = 3;
+  for (let i = 0; i < 7; i++) {
+    ctx.strokeStyle = i % 2 ? '#7fe6ff88' : '#c8f6ff55';
+    ctx.beginPath();
+    for (let k = 0; k <= 12; k++) {
+      const py = y + (k / 12) * h;
+      const px = x + w * (0.1 + i * 0.13) + Math.sin(py * 0.05 + t * 2.4 + i) * w * 0.08;
+      if (k) ctx.lineTo(px, py);
+      else ctx.moveTo(px, py);
+    }
+    ctx.stroke();
+  }
+  ctx.fillStyle = '#e6fbff';
+  for (let i = 0; i < 14; i++) {
+    const k = (t * 0.35 + hash(i)) % 1;
+    ctx.globalAlpha = alpha * (1 - k) * 0.9;
+    ctx.fillRect(x + hash(i * 5) * w, y + h - k * h, 2, 2);
+  }
+  ctx.restore();
+  ctx.save();
+  ctx.globalAlpha *= alpha;
+  ctx.strokeStyle = '#7fe6ff';
+  ctx.shadowColor = '#38cfff';
+  ctx.shadowBlur = 16;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
+  ctx.restore();
 }
 
 // Short completion banner plus light through the opened gate; fades out by itself.

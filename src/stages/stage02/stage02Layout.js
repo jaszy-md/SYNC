@@ -29,7 +29,7 @@ export const INTRO_RUNES = [
   { x: 290, y: WORLD.trailY - 46, w: 30, h: 46, color: '#ffb347' },
 ];
 
-// Task 02 – The Forgotten Gate. Gameplay geometry only; rendering reads these rectangles.
+// Secret task part 1 – The Forgotten Gate. Gameplay geometry only; rendering reads these rectangles.
 const GATE_FOOT = 556;
 export const GATE = {
   spawn: [110, 190],

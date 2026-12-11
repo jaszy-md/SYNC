@@ -11,37 +11,40 @@ const WOBBLE_TIME = 0.35;
 const PUSH_TIME = 0.28;
 const GRAVITY = 1500;
 const MAX_FALL = 620;
+const ENEMY_SPEED = 52;
+const ENEMY_SIZE = { w: 30, h: 22 };
+const TRAPPED_TIME = 1.2;
+const CHECK_INTERVAL = 0.25;
 
 // Legend: # rock, . dirt, = narrow ceiling, ^ low ceiling, O boulder, D diamond,
-// P portal, S shrink rune, R return rune, 1/2 player spawns.
+// E jungle beetle, P portal, S shrink rune, R return rune, 1/2 player spawns.
+// One tier with two push pits, a crawlway, hanging boulders, beetles and a diamond above a
+// deep pocket: digging the diamond down too far traps it (GAME OVER).
 export const MAZE_MAP = [
   '##############################',
   '##############################',
   '##############################',
+  '###########O##########  O   ##',
+  '########^##.#^########  .  D##',
+  '#P   .            ====     .##',
+  '#P 12.  O  E O  S     R E  .##',
+  '######### #### ############.##',
+  '########################### ##',
+  '########################### ##',
   '##############################',
   '##############################',
   '##############################',
-  '#            #####O#####     #',
-  '#            ^####.#####  D  #',
-  '#P     .           =====  .  #',
-  '#P 12  .     O   S        . R#',
   '##############################',
   '##############################',
   '##############################',
-  '##############################',
-  '##############################',
-  '##############################',
-].map((row, r) =>
-  // The pit for the heavy boulder sits right of its start, in the corridor floor.
-  r === 10 ? row.slice(0, 14) + ' ' + row.slice(15) : row,
-);
+];
 
 export const cellRect = (c, r) => ({ x: c * TILE, y: ORIGIN_Y + r * TILE, w: TILE, h: TILE });
 
 function parse() {
   const tiles = [];
   const boulders = [];
-  const markers = { spawn: [], portal: [], runes: [] };
+  const markers = { spawn: [], portal: [], runes: [], enemies: [] };
   let diamond = null;
   MAZE_MAP.forEach((row, r) =>
     [...row].forEach((ch, c) => {
@@ -49,6 +52,7 @@ function parse() {
       tiles.push(tile ?? null);
       if (ch === 'O') boulders.push({ c, r });
       if (ch === 'D') diamond = { c, r };
+      if (ch === 'E') markers.enemies.push({ c, r });
       if (ch === 'P') markers.portal.push({ c, r });
       if (ch === 'S' || ch === 'R') markers.runes.push({ c, r, kind: ch });
       if (ch === '1' || ch === '2') markers.spawn[Number(ch) - 1] = { c, r };
@@ -104,6 +108,16 @@ export class DiamondMaze {
     }));
     const { c, r } = LAYOUT.diamond;
     this.diamond = { c, r, ...cellRect(c, r), state: 'rest', t: 0, vy: 0, carrier: null };
+    this.enemies = LAYOUT.markers.enemies.map(({ c, r }, i) => ({
+      x: c * TILE + (TILE - ENEMY_SIZE.w) / 2,
+      y: ORIGIN_Y + (r + 1) * TILE - ENEMY_SIZE.h,
+      ...ENEMY_SIZE,
+      dir: i % 2 ? -1 : 1,
+      vy: 0,
+      alive: true,
+    }));
+    this.trappedFor = 0;
+    this.nextCheck = 0;
     this.size = createShrinkState();
     this.result = null;
     this.effects = [];
@@ -247,6 +261,8 @@ export class DiamondMaze {
       const carrier = players[diamond.carrier];
       if (overlaps(carrier, MAZE_PORTAL)) this.result = 'won';
     }
+    this.updateEnemies(dt, stage);
+    this.updateTrapped(dt, stage);
     const agile = players[AGILITY];
     if (agile)
       updateShrink(this.size, dt, agile, {
@@ -312,7 +328,170 @@ export class DiamondMaze {
         this.crushed = hit.id;
         this.result = 'dead';
       }
+      for (const enemy of this.enemies)
+        if (
+          enemy.alive &&
+          overlaps(enemy, { x: object.x + 4, y: object.y, w: TILE - 8, h: TILE })
+        ) {
+          enemy.alive = false;
+          this.effects.push({
+            kind: 'dust',
+            ...cellRect(Math.floor((enemy.x + 15) / TILE), Math.floor((enemy.y - ORIGIN_Y) / TILE)),
+            at: this.time,
+          });
+        }
     }
+  }
+
+  // Grid helpers shared by enemies and the solvability check.
+  blocks(c, r, passable = new Set()) {
+    const kind = this.tile(c, r);
+    if (kind && kind !== 'dirt') return true;
+    return this.boulders.some((b) => b.c === c && b.r === r && !passable.has(b));
+  }
+
+  supports(c, r) {
+    return Boolean(this.tile(c, r)) || this.boulders.some((b) => b.c === c && b.r === r);
+  }
+
+  // Jungle beetles walk along their floor, turn at walls, holes, boulders and crawlways.
+  updateEnemies(dt, stage) {
+    for (const enemy of this.enemies) {
+      if (!enemy.alive) continue;
+      const c = Math.floor((enemy.x + enemy.w / 2) / TILE);
+      const r = Math.floor((enemy.y + enemy.h - 1 - ORIGIN_Y) / TILE);
+      if (!this.supports(c, r + 1)) {
+        enemy.vy = Math.min(MAX_FALL, enemy.vy + GRAVITY * dt);
+        enemy.y += enemy.vy * dt;
+        const below = Math.floor((enemy.y + enemy.h - 1 - ORIGIN_Y) / TILE);
+        if (this.supports(c, below + 1))
+          enemy.y = Math.min(enemy.y, ORIGIN_Y + (below + 1) * TILE - enemy.h);
+      } else {
+        enemy.vy = 0;
+        const nextX = enemy.x + enemy.dir * ENEMY_SPEED * dt;
+        const front = Math.floor((enemy.dir > 0 ? nextX + enemy.w : nextX) / TILE);
+        const moving = this.boulders.some(
+          (b) =>
+            b.state !== 'rest' &&
+            overlaps({ ...enemy, x: nextX }, { x: b.x, y: b.y, w: TILE, h: TILE }),
+        );
+        if (
+          moving ||
+          this.tile(front, r) ||
+          this.blocks(front, r) ||
+          this.tile(front, r - 1) === 'narrow' ||
+          !this.supports(front, r + 1)
+        )
+          enemy.dir *= -1;
+        else enemy.x = nextX;
+      }
+      const bite = stage.players.find((player) =>
+        overlaps({ x: enemy.x + 4, y: enemy.y + 4, w: enemy.w - 8, h: enemy.h - 4 }, player),
+      );
+      if (bite && !this.result) {
+        this.crushed = bite.id;
+        this.result = 'dead';
+      }
+    }
+  }
+
+  cellOf(player) {
+    return {
+      c: Math.floor((player.x + player.w / 2) / TILE),
+      r: Math.floor((player.y + player.h - 1 - ORIGIN_Y) / TILE),
+    };
+  }
+
+  // Cells a player can stand in (two cells tall, or one under a crawl ceiling for Player 1).
+  reach(start, canCrawl, passable) {
+    const free = (c, r) => !this.blocks(c, r, passable);
+    const fits = (c, r) =>
+      free(c, r) && (free(c, r - 1) || (canCrawl && this.tile(c, r - 1) === 'narrow'));
+    const settle = (c, r) => {
+      while (r < ROWS - 1 && !this.supports(c, r + 1)) r++;
+      return r;
+    };
+    const key = (c, r) => r * COLS + c;
+    const seen = new Set();
+    const queue = [];
+    const visit = (c, r) => {
+      if (c < 0 || c >= COLS || r < 1 || r >= ROWS || !fits(c, r)) return;
+      r = settle(c, r);
+      if (seen.has(key(c, r))) return;
+      seen.add(key(c, r));
+      queue.push([c, r]);
+    };
+    visit(start.c, start.r);
+    while (queue.length) {
+      const [c, r] = queue.shift();
+      for (const d of [-1, 1]) {
+        visit(c + d, r);
+        // One-cell step up with room to jump.
+        if (this.supports(c + d, r) && free(c, r - 2) && free(c, r - 1))
+          if (fits(c + d, r - 1)) visit(c + d, r - 1);
+      }
+      if (this.tile(c, r + 1) === 'dirt') visit(c, r + 1);
+    }
+    return seen;
+  }
+
+  // Can the diamond still reach the portal? Boulders count as passable when Player 2 can
+  // push them or anyone can dig them loose from below.
+  solvable(players) {
+    const p1 = players[AGILITY],
+      p2 = players[STRENGTH];
+    const passable = new Set();
+    let r1, r2;
+    for (let pass = 0; pass < 5; pass++) {
+      r1 = this.reach(this.cellOf(p1), true, passable);
+      r2 = this.reach(this.cellOf(p2), false, passable);
+      const before = passable.size;
+      const has = (set, c, r) => set.has(r * COLS + c);
+      for (const b of this.boulders) {
+        if (passable.has(b)) continue;
+        for (const d of [-1, 1])
+          if (has(r2, b.c - d, b.r) && this.cellFree(b.c + d, b.r, b)) passable.add(b);
+        let k = b.r + 1;
+        while (this.tile(b.c, k) === 'dirt') k++;
+        if (k > b.r + 1 && !this.blocks(b.c, k))
+          for (let s = k + 1; s <= k + 3; s++)
+            if (has(r1, b.c, s) || has(r2, b.c, s)) passable.add(b);
+      }
+      if (passable.size === before) break;
+    }
+    const portal = this.cellOf({ ...MAZE_PORTAL, y: MAZE_PORTAL.y, h: MAZE_PORTAL.h });
+    const reachesPortal = (set) => set.has(portal.r * COLS + portal.c);
+    const d = this.diamond;
+    if (d.carrier !== null) {
+      const carrier = players[d.carrier];
+      return reachesPortal(this.reach(this.cellOf(carrier), d.carrier === AGILITY, passable));
+    }
+    const grabs = (set, canCrawl) =>
+      [...set].some((cell) => {
+        const c = cell % COLS,
+          r = Math.floor(cell / COLS);
+        if (c !== d.c || r < d.r) return false;
+        for (let k = d.r + 1; k < r - 1; k++) if (this.blocks(c, k, passable)) return false;
+        return reachesPortal(this.reach({ c, r }, canCrawl, passable));
+      });
+    return grabs(r1, true) || grabs(r2, false);
+  }
+
+  updateTrapped(dt, stage) {
+    if (this.result) return;
+    const settled =
+      this.boulders.every((b) => b.state === 'rest') &&
+      ['rest'].includes(this.diamond.state) &&
+      stage.players.every((p) => p.grounded) &&
+      this.size.phase !== 'shrinking' &&
+      this.size.phase !== 'growing';
+    if (!settled) return;
+    if (this.time >= this.nextCheck) {
+      this.nextCheck = this.time + CHECK_INTERVAL;
+      this.stuck = !this.solvable(stage.players);
+    }
+    this.trappedFor = this.stuck ? this.trappedFor + dt : 0;
+    if (this.trappedFor >= TRAPPED_TIME) this.result = 'trapped';
   }
 
   resetSize(player) {

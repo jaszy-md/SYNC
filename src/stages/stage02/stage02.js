@@ -20,7 +20,7 @@ import { ForgottenGate, RESIZE_TIME, SHRINK_SCALE, setPlayerScale } from './gate
 import { overlaps } from '../../core/physics/collision.js';
 import { gateSounds } from './gate/gateAudio.js';
 import { DiamondMaze } from './maze/diamondMaze.js';
-import { drawCarriedDiamond, drawMaze } from './maze/mazeView.js';
+import { drawCarriedDiamond, drawGameOver, drawMaze } from './maze/mazeView.js';
 import {
   drawEnergyFlow,
   drawGateEffects,
@@ -47,6 +47,7 @@ const SLIP_MESSAGE = 'Ohh... ik moet blijkbaar op een andere manier oversteken!'
 const CHASM_DROP = 130;
 const RESCUE_DELAY = 1.6;
 const MAZE_END_DELAY = 0.7;
+const GAME_OVER_TIME = 2.4;
 const inChasm = (player) => {
   const center = player.x + player.w / 2;
   return center > CROSSING.left && center < CROSSING.right;
@@ -152,14 +153,15 @@ export class Stage2 {
     }));
     this.slipMessage = null;
     this.health = this.players.map(() => ({ value: 4, max: 4, invulnerable: 0 }));
-    // Stage 2 powers (slot based), the intro event and Task 02 all reset with a new attempt.
+    // Stage 2 powers (slot based), the intro event and the secret task all reset with a new attempt.
     this.section = 'crossing';
     this.powers = createPowers();
     this.energy = new AncientEnergy();
     this.gate = null;
     this.maze = null;
     this.chasm = { fallen: this.players.map(() => false), rescueAt: null };
-    this.progress = { task02: false };
+    // Optional secret task towards the green diamond (shortcut route).
+    this.progress = { secretPart1: false, secretPart2: false };
     this.sounds = gateSounds;
     this.talk = null;
     this.talkQueue = [];
@@ -281,12 +283,15 @@ export class Stage2 {
     this.talk = null;
     this.talkQueue = [];
     this.opening = new PortalOpening();
-    this.say(AGILITY, 'Kijk, een groene diamant! Die moeten we hier naar het portaal brengen.');
+    this.say(AGILITY, 'Een groene diamant! Samen krijgen we die wel hier.');
   }
 
   // Back at the ancient bridge: with the diamond when the maze was solved, without after a death.
   returnToBridge(won) {
-    if (won) this.session.gems.green = true;
+    if (won) {
+      this.session.gems.green = true;
+      this.progress.secretPart2 = true;
+    }
     this.section = 'crossing';
     this.maze = null;
     this.players = this.players.map(({ id, character }) => spawnPlayer(id, character, 'bridge'));
@@ -306,7 +311,7 @@ export class Stage2 {
     const maze = this.maze;
     this.updateTalk();
     if (maze.result) {
-      this.mazeEndAt ??= this.time + MAZE_END_DELAY;
+      this.mazeEndAt ??= this.time + (maze.result === 'trapped' ? GAME_OVER_TIME : MAZE_END_DELAY);
       if (maze.result === 'dead') this.say(maze.crushed, 'Aaahh!');
       if (this.time >= this.mazeEndAt) this.returnToBridge(maze.result === 'won');
       return;
@@ -607,7 +612,7 @@ export class Stage2 {
   getHintMessage() {
     if (this.section === 'gate') return this.getGateHint();
     if (this.section === 'maze')
-      return 'Breng de groene diamant naar het portaal. Pas op voor vallende rotsblokken!';
+      return 'Breng de groene diamant naar het portaal. Loop tegen aarde om te graven; rotsblokken vallen als er niets meer onder ligt. Alleen Spirit of Strength kan ze duwen, Spirit of Agility kruipt na het krimpen door lage gangen. Pas op voor de kevers.';
     if (this.players.some((player) => onExitBank(player)))
       return 'De oude brug is ingestort. Waar zou die diepte naartoe leiden?';
     if (this.players.some((player) => this.plank.canDiscover(player)))
@@ -624,14 +629,16 @@ export class Stage2 {
     return 'Jungleverbinding actief. Jullie kunnen samen op verkenning.';
   }
 
+  // Mica (HINT button) explains the powers on request; speech bubbles stay light.
   getGateHint() {
     const { gate } = this;
     if (gate.door.state !== 'locked')
-      return 'In de geopende poort gloeit een portaal. Stap er samen in met je interactieknop.';
-    if (!gate.blockMoved) return 'Een zwaar stenen blok staat tegen de voet van de tempelpoort.';
+      return 'In de geopende poort gloeit een portaal. Stap er allebei in met je interactieknop.';
+    if (!gate.blockMoved)
+      return 'Dit stenen blok is te zwaar voor Spirit of Agility. Spirit of Strength kan het met de interactieknop verschuiven.';
     if (this.players[AGILITY].x < GATE.tunnel.x)
-      return 'Een blauw symbool gloeit naast een smalle doorgang onder de poort.';
-    return 'Een hendel en een mechanisme: houd ze samen tegelijk vast.';
+      return 'Spirit of Agility kan bij een blauw symbool krimpen met de interactieknop en zo door de smalle doorgang.';
+    return 'Hendel en mechanisme moeten tegelijk worden vastgehouden: ieder aan een kant van de poort.';
   }
 
   getGateHints(bindings) {
@@ -665,6 +672,7 @@ export class Stage2 {
       ctx.restore();
     });
     drawCarriedDiamond(ctx, this.maze, this.players, this.time);
+    if (this.maze.result === 'trapped') drawGameOver(ctx, WIDTH, HEIGHT);
     drawGateEffects(
       ctx,
       { effects: this.maze.effects.filter((effect) => effect.kind !== 'dust') },

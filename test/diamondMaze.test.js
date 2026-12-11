@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Stage2 } from '../src/stages/stage02/stage02.js';
-import { GATE, LAND, WORLD } from '../src/stages/stage02/stage02Layout.js';
+import { GATE } from '../src/stages/stage02/stage02Layout.js';
 import { AGILITY, STRENGTH } from '../src/stages/stage02/powers/ancientEnergy.js';
 import { MAZE_PORTAL, MAZE_RUNES, TILE } from '../src/stages/stage02/maze/diamondMaze.js';
 import { PLAYER_HEIGHT } from '../src/entities/player/playerConfig.js';
@@ -60,63 +60,83 @@ test('both players step through the gate portal into the maze', () => {
   assert.equal(stage.section, 'maze');
 });
 
-test('the maze needs both: Player 2 pushes the boulder, Player 1 crawls for the diamond', () => {
+const calm = (stage) => stage.maze.enemies.forEach((enemy) => (enemy.alive = false));
+
+test('the new maze starts solvable', () => {
   const stage = inMaze();
-  const [agile, strong] = stage.players;
-  const [boulder] = stage.maze.boulders.filter((b) => b.r === 9);
-  // Dig through the dirt wall, then Player 1 cannot move the heavy boulder.
-  walkTo(stage, AGILITY, boulder.x - 20);
+  assert.equal(stage.maze.solvable(stage.players), true);
+  run(stage, 3);
+  assert.equal(stage.maze.result, null);
+});
+
+test('the maze needs both powers: Player 2 pushes two boulders, Player 1 crawls for the diamond', () => {
+  const stage = inMaze();
+  calm(stage);
+  const [agile] = stage.players;
+  const o1 = stage.maze.boulders.find((b) => b.c === 8);
+  const o2 = stage.maze.boulders.find((b) => b.c === 13);
+  // Player 1 cannot move the heavy boulder.
+  walkTo(stage, AGILITY, o1.x - 16);
   run(stage, 1, (i) => (i === AGILITY ? { move: 1 } : {}));
-  assert.equal(boulder.c, 13);
-  walkTo(stage, AGILITY, 160);
-  walkTo(stage, STRENGTH, boulder.x - 20);
-  run(stage, 1.5, (i) => (i === STRENGTH ? { move: 1 } : {}));
-  assert.equal(boulder.c, 14);
-  assert.equal(boulder.r, 10);
-  // Player 2 cannot crawl through the narrow passage, even crouched.
-  walkTo(stage, STRENGTH, 19 * TILE - 30);
-  run(stage, 1.5, (i) => (i === STRENGTH ? { move: 1, crouch: true } : {}));
-  assert.ok(strong.x + strong.w <= 19 * TILE + 0.01);
-  walkTo(stage, STRENGTH, 15 * TILE + 20);
-  // Player 1 shrinks, crawls, grows, digs and picks up the falling diamond.
+  assert.equal(o1.c, 8);
+  walkTo(stage, AGILITY, 2 * TILE + 20);
+  for (const boulder of [o1, o2]) {
+    walkTo(stage, STRENGTH, boulder.x - 16);
+    run(stage, 1.2, (i) => (i === STRENGTH ? { move: 1 } : {}));
+    assert.equal(boulder.r, 7);
+  }
+  walkTo(stage, STRENGTH, 12 * TILE);
   const [rune, back] = MAZE_RUNES;
   walkTo(stage, AGILITY, rune.x + rune.w / 2);
   press(stage, AGILITY);
   run(stage, 0.6);
   assert.equal(stage.maze.size.phase, 'small');
-  walkTo(stage, AGILITY, 25 * TILE, 8);
+  walkTo(stage, AGILITY, 23 * TILE, 8);
   run(stage, 0.8);
   assert.equal(stage.maze.size.phase, 'normal');
-  walkTo(stage, AGILITY, back.x + back.w / 2, 4);
+  walkTo(stage, AGILITY, 27 * TILE + 14, 4);
   run(stage, 1.5);
   assert.equal(stage.maze.diamond.carrier, AGILITY);
+  walkTo(stage, AGILITY, back.x + back.w / 2, 4);
   press(stage, AGILITY);
   run(stage, 0.6);
-  walkTo(stage, AGILITY, 18 * TILE, 8);
+  walkTo(stage, AGILITY, 17 * TILE + 20, 8);
   run(stage, 0.8);
   assert.equal(agile.h, PLAYER_HEIGHT);
   walkTo(stage, AGILITY, MAZE_PORTAL.x + 20, 10);
-  assert.equal(
-    stage.session.gems.green,
-    true,
-    String(stage.talkQueue.map((l) => l.text)) + stage.talk?.text,
-  );
   run(stage, 1);
   assert.equal(stage.section, 'crossing');
   assert.equal(stage.session.gems.green, true);
-  assert.ok(stage.players[0].x > LAND.nearBank.x && stage.players[0].x < WORLD.width);
+  assert.equal(stage.progress.secretPart2, true);
 });
 
-test('a falling boulder crushes a player; both return to the bridge without the diamond', () => {
+test('digging the diamond into the deep pocket traps the team: GAME OVER, back to the bridge', () => {
   const stage = inMaze();
-  const hazard = stage.maze.boulders.find((b) => b.r === 6);
-  const strong = stage.players[STRENGTH];
-  const tile = stage.maze.tile(hazard.c, 7);
-  assert.equal(tile, 'dirt');
-  stage.maze.tiles[7 * 30 + hazard.c] = null;
-  Object.assign(strong, { x: hazard.x + 6, y: 20 + 10 * TILE - strong.h, grounded: true });
-  run(stage, 2);
+  calm(stage);
+  const agile = stage.players[AGILITY];
+  stage.maze.tiles[7 * 30 + 27] = null;
+  Object.assign(agile, { x: 27 * TILE + 6, y: 20 + 10 * TILE - agile.h, vy: 0 });
+  run(stage, 2.5);
+  assert.equal(stage.maze?.result, 'trapped');
+  run(stage, 3);
   assert.equal(stage.section, 'crossing');
   assert.notEqual(stage.session.gems.green, true);
   assert.equal(stage.gate.door.state, 'open');
+});
+
+test('beetles bite players but are crushed by falling boulders', () => {
+  const stage = inMaze();
+  const beetle = stage.maze.enemies[0];
+  const strong = stage.players[STRENGTH];
+  Object.assign(strong, { x: beetle.x, y: beetle.y + beetle.h - strong.h });
+  run(stage, 0.1);
+  assert.equal(stage.maze.result, 'dead');
+  const other = inMaze();
+  const hazard = other.maze.boulders.find((b) => b.c === 11 && b.r === 3);
+  const target = other.maze.enemies[0];
+  other.maze.tiles[4 * 30 + 11] = null;
+  Object.assign(target, { x: 11 * TILE + 5, dir: 0 });
+  run(other, 1.2);
+  assert.equal(target.alive, false);
+  assert.ok(hazard.r > 3);
 });

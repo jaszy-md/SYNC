@@ -122,7 +122,7 @@ test('the gate needs both mechanisms held together and stays open afterwards', (
   run(stage, 0.3, hold([AGILITY]));
   run(stage, 0.6, hold([AGILITY, STRENGTH]));
   assert.equal(stage.gate.door.state, 'opening');
-  assert.equal(stage.progress.task02, true);
+  assert.equal(stage.progress.secretPart1, true);
   run(stage, 1);
   const partly = stage.gate.doorRect.h;
   assert.ok(partly > 0 && partly < GATE.door.h);

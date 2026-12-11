@@ -125,6 +125,7 @@ export function drawMaze(ctx, maze, players, time, reduced, width) {
     );
   });
   maze.boulders.forEach((b) => boulder(ctx, b, time, reduced));
+  maze.enemies.forEach((enemy) => beetle(ctx, enemy, time, reduced));
   const d = maze.diamond;
   if (d.carrier === null) drawDiamond(ctx, d.x + TILE / 2, d.y + TILE / 2, time);
   for (const effect of maze.effects)
@@ -138,6 +139,58 @@ export function drawMaze(ctx, maze, players, time, reduced, width) {
         ctx.fillRect(effect.x + hash(i) * TILE, effect.y + hash(i + 4) * TILE - t * 12, 4, 4);
       ctx.restore();
     }
+}
+
+function beetle(ctx, enemy, time, reduced) {
+  if (!enemy.alive) return;
+  drawAsset(ctx, 'beetle', enemy, () => {
+    const { x, y, w, h, dir } = enemy;
+    const step = reduced ? 0 : Math.sin(time * 14 + x * 0.1) * 2;
+    ctx.save();
+    ctx.strokeStyle = '#1a1f10';
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 3; i++) {
+      const lx = x + 7 + i * 8;
+      ctx.beginPath();
+      ctx.moveTo(lx, y + h - 6);
+      ctx.lineTo(lx + (i % 2 ? step : -step), y + h);
+      ctx.stroke();
+    }
+    const shell = ctx.createLinearGradient(x, y, x, y + h);
+    shell.addColorStop(0, '#5e7d2a');
+    shell.addColorStop(1, '#24330f');
+    ctx.fillStyle = shell;
+    ctx.beginPath();
+    ctx.moveTo(x + 2, y + h - 5);
+    ctx.quadraticCurveTo(x + w / 2, y - 6, x + w - 2, y + h - 5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x + w / 2, y + 2);
+    ctx.lineTo(x + w / 2, y + h - 6);
+    ctx.stroke();
+    const head = dir > 0 ? x + w - 3 : x + 3;
+    ctx.fillStyle = '#1a1f10';
+    ctx.fillRect(head - 4, y + h - 13, 8, 8);
+    ctx.fillStyle = '#ff5a3c';
+    ctx.fillRect(head + (dir > 0 ? 1 : -3), y + h - 11, 2, 2);
+    ctx.restore();
+  });
+}
+
+export function drawGameOver(ctx, width, height) {
+  ctx.save();
+  ctx.fillStyle = '#05080499';
+  ctx.fillRect(0, 0, width, height);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#ff6a4a';
+  ctx.font = '900 54px ui-monospace, monospace';
+  ctx.fillText('GAME OVER', width / 2, height / 2);
+  ctx.fillStyle = '#eff4e6';
+  ctx.font = '700 15px ui-monospace, monospace';
+  ctx.fillText('Jullie zitten vast. Terug naar de oude brug...', width / 2, height / 2 + 34);
+  ctx.restore();
 }
 
 export function drawCarriedDiamond(ctx, maze, players, time) {

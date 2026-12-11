@@ -14,6 +14,7 @@ export const STAGE2_POWER_ASSETS = {
   lock: '/assets/images/stage2/gate/lock-mechanism.png',
   boulder: '/assets/images/stage2/maze/boulder.png',
   diamond: '/assets/images/stage2/maze/green-diamond.png',
+  beetle: '/assets/images/stage2/maze/beetle.png',
 };
 
 export function drawAsset(ctx, key, rect, fallback) {

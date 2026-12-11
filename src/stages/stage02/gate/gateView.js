@@ -592,10 +592,10 @@ export function drawTaskComplete(ctx, gate, time, width) {
   ctx.stroke();
   ctx.fillStyle = '#b9f27c';
   ctx.font = '700 13px ui-monospace, monospace';
-  ctx.fillText('TASK 02 VOLTOOID', width / 2, 128);
+  ctx.fillText('SECRET TASK', width / 2, 128);
   ctx.fillStyle = '#eff4e6';
   ctx.font = '800 20px ui-monospace, monospace';
-  ctx.fillText('THE FORGOTTEN GATE IS OPEN', width / 2, 154);
+  ctx.fillText('PART 1 COMPLETE', width / 2, 154);
   ctx.restore();
 }
 

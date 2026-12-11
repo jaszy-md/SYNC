@@ -95,7 +95,7 @@ export function updateShrink(size, dt, player, { tunnels, solids, onGrow }) {
   }
 }
 
-// Task 02 gameplay state. All positions and collisions come from GATE, never from images.
+// Secret task part 1 (optional diamond route) gameplay state. All positions and collisions come from GATE, never from images.
 export class ForgottenGate {
   constructor() {
     this.block = { progress: 0, moving: false };
@@ -196,7 +196,6 @@ export class ForgottenGate {
     if (target === 'block') {
       if (id !== STRENGTH) {
         stage.say(AGILITY, 'Dit is te zwaar voor mij...', { cooldown: 5 });
-        stage.say(STRENGTH, 'Ik denk dat ik dit wel kan verplaatsen.', { cooldown: 5 });
         return true;
       }
       this.block.moving = true;
@@ -283,7 +282,7 @@ export class ForgottenGate {
       if (this.sync >= SYNC_TIME) {
         this.door.state = 'opening';
         this.completed = true;
-        stage.progress.task02 = true;
+        stage.progress.secretPart1 = true;
         // Success must read immediately: drop any pending hints before the celebration lines.
         stage.talkQueue = [];
         stage.talk = null;
@@ -329,10 +328,7 @@ export class ForgottenGate {
     const agile = stage.players[AGILITY];
     if (!agile) return;
     if (this.blockMoved && this.size.phase === 'normal' && inReach(agile, GATE.rune, 70))
-      stage.sayOnce('rune', [
-        [AGILITY, 'Dit symbool herken ik!'],
-        [STRENGTH, 'Misschien kun je jezelf hier verkleinen.'],
-      ]);
+      stage.sayOnce('rune', [[AGILITY, 'Dit symbool herken ik!']]);
     if (this.door.state === 'locked' && inReach(agile, GATE.lock, 70))
       stage.sayOnce('mechanism', [
         [AGILITY, 'Ik heb hier een mechanisme gevonden!'],

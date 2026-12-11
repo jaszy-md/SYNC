@@ -1,3 +1,4 @@
+import { drawTaskBanner, taskLabel } from '../../ui/components/taskBanner.js';
 import { drawFacilityBackground, drawFacilityStructure } from './facilityView.js';
 import { drawStage01ControlHints } from './hints/controlHints.js';
 import { drawPowerNetwork, drawPortalGate } from './powerNetworkView.js';
@@ -81,6 +82,13 @@ export function drawStage1(ctx, stage, debug = false, bindings = []) {
   drawStage01ControlHints(ctx, stage, bindings);
 
   drawHealth(ctx, stage);
+  if (stage.taskBanner)
+    drawTaskBanner(
+      ctx,
+      { title: taskLabel(stage.taskBanner.task), subtitle: 'COMPLETE!' },
+      stage.time - stage.taskBanner.at,
+      ctx.canvas.width,
+    );
   stage.opening?.draw(ctx, stage.players);
 
   if (debug) {

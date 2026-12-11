@@ -13,6 +13,8 @@ import { EnergyBlaster } from './objects/energyBlaster.js';
 import { createSessionState } from '../../core/gameState.js';
 import { MINI_GUARD, MINI_GUARD_SPAWN_DELAY } from './stage01CombatConfig.js';
 
+export const STAGE1_TASKS = ['SYMBOLS', 'ENTRY', 'TRANSFER', 'CHARGE', 'KEY', 'EXIT'];
+
 // Energy relay: the same physical cell must be moved between two sockets.
 // Opening a passage requires a partner to remain at a remote control.
 export class Stage1 {
@@ -111,6 +113,11 @@ export class Stage1 {
   update(dt, inputs) {
     if (this.complete) return;
     this.time += dt;
+    // Each finished phase is a task: show "TASK 0n / COMPLETE!" when the phase moves on.
+    const done = STAGE1_TASKS.indexOf(this.lastPhase ?? this.phase);
+    if (STAGE1_TASKS.indexOf(this.phase) > done)
+      this.taskBanner = { task: done + 1, at: this.time };
+    this.lastPhase = this.phase;
     this.symbolPuzzle.update(dt);
     if (this.exitAnimation) {
       this.blaster.updateSpeech(dt);

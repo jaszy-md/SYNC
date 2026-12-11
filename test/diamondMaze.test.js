@@ -161,7 +161,11 @@ test('full route: push the boulder, collect every coin, pour the sand, take the 
   assert.equal(maze.locked, true);
   go(stage, AGILITY, 4);
   run(stage, 0.5);
-  assert.equal(maze.locked, false, 'the key opens the grate');
+  assert.equal(maze.locked, true, 'standing on the grate with the key is not enough');
+  assert.equal(maze.hintTarget(stage.players[AGILITY]), MAZE_EXIT);
+  press(stage, AGILITY);
+  run(stage, 0.5);
+  assert.equal(maze.locked, false, 'the key opens the grate with interact');
   digDown(stage, STRENGTH);
   go(stage, STRENGTH, 5);
   run(stage, 2);

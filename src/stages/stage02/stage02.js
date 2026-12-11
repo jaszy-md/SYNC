@@ -4,6 +4,7 @@ import { PLAYER_HEIGHT } from '../../entities/player/playerConfig.js';
 import { createSessionState } from '../../core/gameState.js';
 import { drawHealth } from '../../ui/components/healthPortrait.js';
 import { drawSpeechBubble } from '../../ui/components/speechBubble.js';
+import { drawTaskBanner, taskLabel } from '../../ui/components/taskBanner.js';
 import { drawControlHints } from '../../ui/controlHints.js';
 import { getCharacterImage } from '../../entities/player/characterAssets.js';
 import { drawJungle } from './jungleView.js';
@@ -303,6 +304,7 @@ export class Stage2 {
     // Task 01 (crossing planks over the quicksand) counts as done for every skip point.
     Object.assign(this.plank, { state: 'consumed', carrier: null, auto: null, speech: null });
     Object.assign(this.plank, { safeCheckpoint: true, thanked: true });
+    this.task1At = -Infinity;
     this.players.forEach(({ id }) => this.plank.crossed.add(id));
     this.solids = [...Object.values(LAND), ...this.plank.solids];
     if (at === 'bridge' || at === 'diamond') {
@@ -557,6 +559,8 @@ export class Stage2 {
     if (craftingOwner !== null) this.crafting.handleControls(dt, inputs[craftingOwner]?.crafting);
     this.crafting.update(dt, this);
     this.plank.update(dt, this);
+    // Task 01 is done once both are safely across and the crossing planks give way.
+    if (this.plank.safeCheckpoint && this.task1At === undefined) this.task1At = this.time;
     this.solids = [...Object.values(LAND), ...this.plank.solids];
     const pendingGrabs = [];
     for (const [index, player] of this.players.entries()) {
@@ -932,6 +936,13 @@ export class Stage2 {
     else if (!(clearance > 8) && !(this.slipMessage?.until > this.time))
       this.drawTalk(ctx, bindings);
     drawHealth(ctx, this);
+    if (this.task1At !== undefined)
+      drawTaskBanner(
+        ctx,
+        { title: taskLabel(1), subtitle: 'COMPLETE!' },
+        this.time - this.task1At,
+        WIDTH,
+      );
     if (this.secretBannerAt !== undefined)
       drawSecretBanner(ctx, 2, this.time - this.secretBannerAt, WIDTH);
     this.opening?.draw(ctx, this.players);

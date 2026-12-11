@@ -313,7 +313,21 @@ export class DiamondMaze {
     stage.sounds.stone?.(PUSH_TIME);
   }
 
+  // The key carrier standing on the grate opens the lock with the interact button.
+  atLock(player) {
+    return (
+      this.locked &&
+      this.key.carrier === player.id &&
+      player.grounded &&
+      overlaps(player, { ...MAZE_EXIT, y: MAZE_EXIT.y - 6, h: 12 })
+    );
+  }
+
   interact(player, stage) {
+    if (this.atLock(player)) {
+      this.unlock(stage);
+      return;
+    }
     const rune = MAZE_RUNES.find((r) => inReach(player, r));
     if (!rune) return;
     if (player.id !== AGILITY) {
@@ -333,6 +347,7 @@ export class DiamondMaze {
 
   hintTarget(player) {
     if (!player.grounded) return null;
+    if (this.atLock(player)) return MAZE_EXIT;
     if (player.id === AGILITY && this.size.phase === 'normal')
       return MAZE_RUNES.find((r) => inReach(player, r)) ?? null;
     return null;
@@ -382,10 +397,6 @@ export class DiamondMaze {
       this.collectCoin(coin, stage);
     }
     // The key opens the grate as soon as its carrier stands on it.
-    if (this.locked && key.carrier !== null) {
-      const carrier = players[key.carrier];
-      if (overlaps(carrier, { ...MAZE_EXIT, y: MAZE_EXIT.y - 6, h: 12 })) this.unlock(stage);
-    }
     // Through the open grate players fall out of the bottom of the maze.
     for (const player of inside) {
       if (player.y < MAZE_BOTTOM + 8) continue;

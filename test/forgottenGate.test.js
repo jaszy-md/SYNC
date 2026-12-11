@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Stage2 } from '../src/stages/stage02/stage02.js';
-import { GATE, LAND, WORLD } from '../src/stages/stage02/stage02Layout.js';
+import { CROSSING, GATE, LAND, WORLD } from '../src/stages/stage02/stage02Layout.js';
 import { AGILITY, STRENGTH } from '../src/stages/stage02/powers/ancientEnergy.js';
 import { SHRINK_SCALE } from '../src/stages/stage02/gate/forgottenGate.js';
 import { overlaps } from '../src/core/physics/collision.js';
@@ -50,15 +50,16 @@ test('intro grants both slot powers once; respawn keeps them and a full reset cl
   assert.equal(stage.energy.state, 'dormant');
 });
 
-test('both players at the far edge continue to the Forgotten Gate together', () => {
+test('both players at the near-bank edge after Task 01 continue to the Forgotten Gate together', () => {
   const stage = new Stage2(CHARACTERS.slice(0, 2));
   const [a, b] = stage.players;
-  Object.assign(a, { x: WORLD.width - a.w, y: LAND.farBank.y - a.h, grounded: true });
+  const edge = CROSSING.left - a.w - 4;
+  Object.assign(a, { x: edge, y: LAND.nearBank.y - a.h, grounded: true });
   run(stage, STEP);
   assert.equal(stage.section, 'crossing');
-  Object.assign(b, { x: WORLD.width - b.w - 30, y: LAND.farBank.y - b.h, grounded: true });
-  Object.assign(a, { x: WORLD.width - a.w, y: LAND.farBank.y - a.h, grounded: true });
-  run(stage, 0.4, (id) => (id === 1 ? { move: 1 } : {}));
+  Object.assign(b, { x: edge - 60, y: LAND.nearBank.y - b.h, grounded: true });
+  Object.assign(a, { x: edge, y: LAND.nearBank.y - a.h, grounded: true });
+  run(stage, 0.15, (id) => (id === 1 ? { move: 1 } : {}));
   assert.equal(stage.section, 'gate');
   assert.equal(stage.powers.granted, true);
   assert.equal(stage.players[0].x, GATE.spawn[0]);

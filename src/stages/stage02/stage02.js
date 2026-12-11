@@ -7,7 +7,7 @@ import { drawSpeechBubble } from '../../ui/components/speechBubble.js';
 import { drawControlHints } from '../../ui/controlHints.js';
 import { getCharacterImage } from '../../entities/player/characterAssets.js';
 import { drawJungle } from './jungleView.js';
-import { GATE, LAND, PARKOUR_VINE, QUICKSAND, WORLD } from './stage02Layout.js';
+import { CROSSING, GATE, LAND, PARKOUR_VINE, QUICKSAND, WORLD } from './stage02Layout.js';
 import { drawJungleTerrain, drawQuicksand } from './stage02View.js';
 import { HINT_REACH, Vine } from './objects/vine.js';
 import { Plank } from './objects/plank.js';
@@ -41,7 +41,12 @@ const FAILED_FALL_MAX_DRIFT = 38;
 const SLIP_MESSAGE_TIME = 3;
 const SINK_SPEED = 58;
 const SLIP_MESSAGE = 'Ohh... ik moet blijkbaar op een andere manier oversteken!';
-const EXIT_EDGE = WIDTH - 6;
+// The chasm beyond the near bank has no crossing yet, so Task 02 starts from its edge.
+const EXIT_EDGE = CROSSING.left - 48;
+const onExitBank = (player) =>
+  player.grounded &&
+  player.x + player.w / 2 > LAND.nearBank.x &&
+  Math.abs(player.y + player.h - LAND.nearBank.y) <= 1;
 const LINE_MIN_TIME = 1.6;
 const LINE_TIME_PER_CHAR = 0.045;
 const DEMO_HOLD = 1.1;
@@ -464,13 +469,12 @@ export class Stage2 {
     this.updateExit();
   }
 
-  // Both players continue together past the far bank to the Forgotten Gate.
+  // Both players continue together from the near-bank edge to the Forgotten Gate.
   updateExit() {
     const ready = this.players.map(
       (player, id) =>
-        player.grounded &&
+        onExitBank(player) &&
         player.x + player.w >= EXIT_EDGE &&
-        player.y + player.h <= LAND.farBank.y + 1 &&
         !this.respawns[id] &&
         !this.sinking[id] &&
         this.plank.carrier !== id,
@@ -508,8 +512,8 @@ export class Stage2 {
 
   getHintMessage() {
     if (this.section === 'gate') return this.getGateHint();
-    if (this.players.some((player) => player.x + player.w >= EXIT_EDGE))
-      return 'Loop samen naar de rechterrand om dieper de jungle in te gaan.';
+    if (this.players.some((player) => onExitBank(player)))
+      return 'Ga samen rechts bij het bord ANCIENT CROSSING staan om verder te gaan.';
     if (this.players.some((player) => this.plank.canDiscover(player)))
       return 'Twee losse planken liggen tegen de stenen verhoging.';
     if (this.plank.auto) return 'De oversteekplanken worden neergelegd.';
@@ -612,11 +616,14 @@ export class Stage2 {
     });
     drawEnergyFlow(ctx, this.energy, this.players, this.motion?.matches);
     drawGateEffects(ctx, { effects: this.demoEffects }, this.time, this.motion?.matches);
-    if (
-      this.powers.granted &&
-      this.players.some((player) => player.x + player.w / 2 > LAND.farBank.x)
-    )
-      drawExitArrow(ctx, WIDTH - 34, LAND.farBank.y - 70, sceneryTime, this.motion?.matches);
+    if (this.powers.granted && this.players.some((player) => onExitBank(player)))
+      drawExitArrow(
+        ctx,
+        CROSSING.left - 26,
+        LAND.nearBank.y - 78,
+        sceneryTime,
+        this.motion?.matches,
+      );
     const plankHints = this.players.flatMap((player) =>
       bindings[player.id] &&
       !this.respawns[player.id] &&

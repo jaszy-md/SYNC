@@ -1,0 +1,336 @@
+import { overlaps } from '../../../core/physics/collision.js';
+import { LAND, WIND_TEMPLE } from '../stage02Layout.js';
+import { AGILITY, STRENGTH } from '../powers/ancientEnergy.js';
+import { createShrinkState, inReach, setPlayerScale, updateShrink } from '../gate/forgottenGate.js';
+
+export const STONE_TIME = 0.8;
+const LIFT_SPEED = 150;
+const FLOAT_FALL = 170;
+const GRAVITY = 1600;
+const LOWER_SPEED = 220;
+const HAUL_SPEED = 85;
+const HAUL_NUDGE = 2.5;
+const { rope: ROPE, ledge: LEDGE, beam: BEAM } = WIND_TEMPLE;
+const centerX = (rect) => rect.x + rect.w / 2;
+const feet = (player) => player.y + player.h;
+const standsOn = (player, surface) =>
+  player.grounded &&
+  Math.abs(feet(player) - surface.y) <= 1 &&
+  centerX(player) >= surface.x &&
+  centerX(player) <= surface.x + surface.w;
+const slotCenter = (slot) => centerX(WIND_TEMPLE.sluices[slot]);
+
+// Task 02 – De Windtempel. Strength slides stones over three sluices; the one open sluice
+// sends a strong current through its vent, which lifts only a shrunk Agility. At the top
+// Agility lowers a long vine and hauls Strength up; together they open the Stage 3 portal.
+export class WindTemple {
+  constructor() {
+    this.slots = [...WIND_TEMPLE.startStones];
+    this.slide = null;
+    this.size = createShrinkState();
+    this.rope = { length: ROPE.up - ROPE.top, state: 'up', occupant: null, idle: 0 };
+    this.portalOpenAt = null;
+    this.entered = new Set();
+    this.doneAt = null;
+    this.effects = [];
+    this.inWind = false;
+  }
+
+  static solids() {
+    const { ledgeA, ledgeB, ledge, pillar, beam } = WIND_TEMPLE;
+    return [ledgeA, ledgeB, ledge, pillar, beam];
+  }
+
+  // The vent that blows now: exactly the uncovered sluice, and none while a stone slides.
+  get activeVent() {
+    if (this.slide) return null;
+    const open = this.slots.indexOf(null);
+    return open < 0 ? null : open;
+  }
+
+  stoneRect(id) {
+    const { stone } = WIND_TEMPLE;
+    let slot = this.slots.indexOf(id);
+    let x = slotCenter(slot);
+    if (this.slide?.id === id) {
+      const t = this.slide.t * this.slide.t * (3 - 2 * this.slide.t);
+      x =
+        slotCenter(this.slide.from) + (slotCenter(this.slide.to) - slotCenter(this.slide.from)) * t;
+    }
+    return { x: x - stone.w / 2, y: LAND.lower.y - stone.h, w: stone.w, h: stone.h };
+  }
+
+  get gripY() {
+    return ROPE.top + this.rope.length;
+  }
+
+  ropeGrip() {
+    return { x: ROPE.x, y: this.gripY, w: 0, h: 0 };
+  }
+
+  nearestStone(player) {
+    if (!standsOn(player, LAND.lower) || this.slide) return null;
+    for (const id of [0, 1]) if (inReach(player, this.stoneRect(id), 14)) return id;
+    return null;
+  }
+
+  // The object a player would use now, for interaction hints and presses.
+  target(player) {
+    if (!player.grounded || this.entered.has(player.id) || this.rope.occupant === player.id)
+      return null;
+    if (this.portalOpenAt !== null && inReach(player, WIND_TEMPLE.portal, 4)) return 'portal';
+    if (
+      this.rope.state === 'down' &&
+      this.rope.occupant === null &&
+      Math.abs(centerX(player) - ROPE.x) <= 26 &&
+      standsOn(player, LAND.nearBank)
+    )
+      return 'rope';
+    if (inReach(player, WIND_TEMPLE.lier, 18) && standsOn(player, BEAM)) return 'lier';
+    if (inReach(player, WIND_TEMPLE.rune) && standsOn(player, LAND.nearBank)) return 'rune';
+    if (this.nearestStone(player) !== null) return 'stone';
+    return null;
+  }
+
+  canUse(id, target) {
+    if (target === 'stone' || target === 'rope') return id === STRENGTH;
+    if (target === 'rune') return id === AGILITY && ['normal', 'small'].includes(this.size.phase);
+    if (target === 'lier') return this.rope.occupant === null || id !== this.rope.occupant;
+    return target === 'portal';
+  }
+
+  frozen(id) {
+    return (
+      this.entered.has(id) ||
+      this.rope.occupant === id ||
+      (id === AGILITY && ['shrinking', 'growing'].includes(this.size.phase))
+    );
+  }
+
+  effect(kind, rect, time, color) {
+    this.effects.push({ kind, x: centerX(rect), y: rect.y + rect.h, at: time, color });
+  }
+
+  interact(id, stage) {
+    const player = stage.players[id];
+    const target = this.target(player);
+    if (!target) return false;
+    if (target === 'stone') {
+      if (id !== STRENGTH) {
+        stage.say(AGILITY, 'Oei, te zwaar voor mij.', { cooldown: 5 });
+        return true;
+      }
+      const stone = this.nearestStone(player);
+      const from = this.slots.indexOf(stone);
+      const to = this.slots.indexOf(null);
+      if (Math.abs(to - from) !== 1) {
+        stage.say(STRENGTH, 'Die zit klem. Eerst de andere steen.', { cooldown: 5 });
+        return true;
+      }
+      this.slide = { id: stone, from, to, t: 0 };
+      stage.sounds.stone?.(STONE_TIME);
+      return true;
+    }
+    if (target === 'rune') {
+      if (id !== AGILITY) {
+        stage.say(STRENGTH, 'Het symbool reageert niet op mijn kracht.', { cooldown: 5 });
+        return true;
+      }
+      if (this.size.phase === 'small') {
+        if (!this.fits(player, 1, stage)) return false;
+        Object.assign(this.size, { phase: 'growing', t: 0 });
+        this.effect('grow', player, stage.time);
+      } else Object.assign(this.size, { phase: 'shrinking', t: 0, entered: false, outside: 0 });
+      if (this.size.phase === 'shrinking') this.effect('shrink', player, stage.time);
+      stage.sounds.magic?.();
+      return true;
+    }
+    if (target === 'rope') {
+      if (id !== STRENGTH) {
+        stage.say(AGILITY, 'Ik hou het niet lang vol aan die liaan.', { cooldown: 5 });
+        return true;
+      }
+      this.rope.occupant = id;
+      this.rope.idle = 0;
+      Object.assign(player, { vx: 0, vy: 0, swingMomentum: 0 });
+      this.holdOnRope(player);
+      return true;
+    }
+    if (target === 'lier') {
+      if (this.rope.occupant !== null) return false;
+      if (this.rope.state === 'up') {
+        this.rope.state = 'lowering';
+        stage.sounds.stone?.(1.2);
+        stage.sayOnce('lier', [[AGILITY, 'Pak de liaan, ik trek je omhoog!']]);
+      } else if (this.rope.state === 'down') this.rope.state = 'raising';
+      return true;
+    }
+    if (target === 'portal') {
+      this.entered.add(id);
+      this.effect('shrink', player, stage.time, '#7fe6ff');
+      stage.sounds.magic?.();
+      if (this.entered.size < stage.players.length)
+        stage.say(id, 'Kom je ook? Ik wacht in het portaal!', { cooldown: 6 });
+      return true;
+    }
+    return false;
+  }
+
+  // Runs before the players move. Returns the ids whose interact press was used here.
+  update(dt, stage, inputs) {
+    const { players, time } = stage;
+    const used = new Set();
+    for (const id of players.keys())
+      if (inputs[id]?.interact && !this.frozen(id) && this.interact(id, stage)) used.add(id);
+    if (this.slide) {
+      this.slide.t = Math.min(1, this.slide.t + dt / STONE_TIME);
+      if (this.slide.t >= 1) {
+        this.slots[this.slide.from] = null;
+        this.slots[this.slide.to] = this.slide.id;
+        this.slide = null;
+      }
+    }
+    this.updateRope(dt, stage, inputs);
+    const agile = players[AGILITY];
+    if (agile && !stage.respawns?.[AGILITY] && !stage.chasm?.fallen[AGILITY])
+      updateShrink(this.size, dt, agile, {
+        tunnels: [WIND_TEMPLE.zone],
+        solids: stage.solids,
+        onGrow: () => {
+          this.effect('grow', agile, time);
+          stage.sounds.magic?.();
+        },
+      });
+    this.effects = this.effects.filter((effect) => time - effect.at < 1.2);
+    this.updateProgress(stage);
+    return used;
+  }
+
+  updateRope(dt, stage, inputs) {
+    const { rope } = this;
+    const full = ROPE.down - ROPE.top;
+    const short = ROPE.up - ROPE.top;
+    if (rope.state === 'lowering') {
+      rope.length = Math.min(full, rope.length + LOWER_SPEED * dt);
+      if (rope.length >= full) rope.state = 'down';
+    } else if (rope.state === 'raising') {
+      rope.length = Math.max(short, rope.length - LOWER_SPEED * dt);
+      if (rope.length <= short) rope.state = 'up';
+    }
+    if (rope.occupant === null) return;
+    const climber = stage.players[rope.occupant];
+    if (inputs[rope.occupant]?.jump && rope.length > full - 40) {
+      this.dropRope(stage);
+      return;
+    }
+    const hauler = stage.players.find(
+      (player) =>
+        player.id !== rope.occupant &&
+        inputs[player.id]?.interactHeld &&
+        !this.frozen(player.id) &&
+        this.target(player) === 'lier',
+    );
+    if (hauler) {
+      rope.idle = 0;
+      rope.length = Math.max(short, rope.length - HAUL_SPEED * dt);
+    } else if ((rope.idle += dt) >= HAUL_NUDGE)
+      stage.say(rope.occupant, 'Trek maar!', { cooldown: 6 });
+    this.holdOnRope(climber);
+    if (feet(climber) <= BEAM.y + 2) {
+      // At the top Strength steps onto the old beam beside the winch.
+      rope.occupant = null;
+      rope.state = 'up';
+      climber.hanging = null;
+      Object.assign(climber, {
+        x: WIND_TEMPLE.lier.x + WIND_TEMPLE.lier.w + 4,
+        y: BEAM.y - climber.h,
+        vx: 0,
+        vy: 0,
+        grounded: true,
+      });
+      stage.sounds.stone?.(0.3);
+    }
+  }
+
+  holdOnRope(player) {
+    const grip = this.ropeGrip();
+    Object.assign(player, {
+      x: grip.x - player.w / 2,
+      y: grip.y - 12,
+      vx: 0,
+      vy: 0,
+      grounded: false,
+      hanging: { grip, angle: 0 },
+    });
+  }
+
+  dropRope(stage) {
+    const id = this.rope.occupant;
+    if (id === null) return;
+    this.rope.occupant = null;
+    const player = stage.players[id];
+    if (player) player.hanging = null;
+  }
+
+  updateProgress(stage) {
+    const [agile, strong] = stage.players;
+    if (
+      this.portalOpenAt === null &&
+      agile &&
+      strong &&
+      standsOn(agile, LEDGE) &&
+      standsOn(strong, LEDGE)
+    ) {
+      this.portalOpenAt = stage.time;
+      stage.talkQueue = [];
+      stage.talk = null;
+      stage.say(AGILITY, 'We zijn er!');
+      stage.say(STRENGTH, 'Goed teamwork!');
+      stage.sounds.magic?.();
+    }
+    if (this.doneAt === null && this.entered.size === stage.players.length)
+      this.doneAt = stage.time;
+    if (agile && (standsOn(agile, WIND_TEMPLE.ledgeA) || standsOn(agile, WIND_TEMPLE.ledgeB)))
+      stage.sayOnce('windHelp', [[AGILITY, 'Kun jij de wind hierheen sturen?']]);
+  }
+
+  // Before a player moves: currents lift a small Agility, a small player floats down slowly.
+  applyWind(player, dt, stage) {
+    const vent = this.activeVent;
+    const current = vent === null ? null : WIND_TEMPLE.vents[vent];
+    const inside = current && overlaps(player, current.current);
+    if (player.id !== AGILITY || this.size.phase !== 'small') {
+      if (inside && feet(player) < LAND.nearBank.y - 12)
+        stage.sayOnce(`heavy${player.id}`, [[player.id, 'Ik ben te zwaar voor die wind.']]);
+      return;
+    }
+    if (!inside) {
+      if (this.inWind && !player.grounded && this.windVent !== vent)
+        stage.say(AGILITY, 'Hé, de wind is weg!', { cooldown: 6 });
+      this.inWind = false;
+      if (!player.grounded) player.vy = Math.min(player.vy, FLOAT_FALL - GRAVITY * dt);
+      return;
+    }
+    this.inWind = true;
+    this.windVent = vent;
+    const rising = feet(player) > current.current.y + 2;
+    player.vy = (rising ? -LIFT_SPEED : 0) - GRAVITY * dt;
+    player.grounded = false;
+    if (current.push) Object.assign(player, { swingMomentum: current.push, swingControlTime: 0 });
+  }
+
+  fits(player, scale, stage) {
+    const rect = { ...player };
+    setPlayerScale(rect, scale);
+    return !stage.solids.some((solid) => overlaps(rect, solid));
+  }
+
+  resetSize(player) {
+    Object.assign(this.size, createShrinkState());
+    this.inWind = false;
+    if (player) {
+      setPlayerScale(player, 1);
+      delete player.sizeScale;
+    }
+  }
+}

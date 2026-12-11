@@ -156,25 +156,6 @@ function drawVineTip(ctx, { x, y }) {
   ctx.fill();
 }
 
-function drawVine(ctx, { x, y, length }, time) {
-  const bend = Math.sin(time * 0.95 + x * 0.03) * 7;
-  const top = { x: x - 8, y: -1 };
-  const pivot = { x, y };
-  const tip = { x: x + bend, y: y + length };
-  const lowerControl = { x: x - 9, y: y + length * 0.56 };
-  const upperControl = { x: x + 9 * 0.18, y: y - length * 0.56 * 0.18 };
-  ctx.strokeStyle = '#355432';
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(top.x, top.y);
-  ctx.quadraticCurveTo(upperControl.x, upperControl.y, pivot.x, pivot.y);
-  ctx.quadraticCurveTo(lowerControl.x, lowerControl.y, tip.x, tip.y);
-  ctx.stroke();
-  drawVineLeaves(ctx, top, upperControl, pivot, [0.14, 0.33, 0.46, 0.7, 0.87]);
-  drawVineLeaves(ctx, pivot, lowerControl, tip, [0.14, 0.35, 0.58, 0.72, 1]);
-  drawVineTip(ctx, tip);
-}
-
 function drawSwingingVine(ctx, { x, grip }, shake) {
   const top = { x: x - 8, y: -1 };
   const control = { x: top.x + (grip.x - top.x) * 0.25 + shake, y: (top.y + grip.y) / 2 };
@@ -241,7 +222,6 @@ function drawBrokenBridge(ctx, time) {
 export function drawJungleTerrain(ctx, time, vine, vineShake = 0) {
   ctx.save();
   drawSwingingVine(ctx, vine, vineShake);
-  drawVine(ctx, CROSSING.vine, time);
   drawRavine(ctx);
   Object.values(LAND).forEach((surface) => {
     if (surface === LAND.low) drawLog(ctx, surface);
@@ -257,8 +237,6 @@ export function drawJungleTerrain(ctx, time, vine, vineShake = 0) {
   ])
     drawFern(ctx, x, y, time);
 
-  ctx.fillStyle = '#735b3f';
-  ctx.fillRect(CROSSING.vine.x - 4, LAND.perch.y - 12, 8, 12);
   const { y } = LAND.nearBank;
   const signX = LAND.nearBank.x + 11;
   ctx.fillStyle = '#54402c';

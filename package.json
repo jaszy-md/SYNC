@@ -13,6 +13,8 @@
     "stage2:portal": "node scripts/dev-stage.mjs 2 --at=portal",
     "stage2:maze": "node scripts/dev-stage.mjs 2 --at=maze",
     "stage2:bridge-diamond": "node scripts/dev-stage.mjs 2 --at=diamond",
+    "stage2:windtempel": "node scripts/dev-stage.mjs 2 --at=windtempel",
+    "stage2:lier": "node scripts/dev-stage.mjs 2 --at=lier",
     "stage3": "node scripts/dev-stage.mjs 3",
     "stage3:diamond": "node scripts/dev-stage.mjs 3 --diamond",
     "clean": "node -e \"for (const path of ['dist', 'node_modules/.vite']) require('node:fs').rmSync(path, { recursive: true, force: true })\"",

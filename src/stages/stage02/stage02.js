@@ -8,7 +8,17 @@ import { drawTaskBanner, taskLabel } from '../../ui/components/taskBanner.js';
 import { drawControlHints } from '../../ui/controlHints.js';
 import { getCharacterImage } from '../../entities/player/characterAssets.js';
 import { drawJungle } from './jungleView.js';
-import { CROSSING, GATE, LAND, PARKOUR_VINE, QUICKSAND, WORLD } from './stage02Layout.js';
+import {
+  CROSSING,
+  GATE,
+  LAND,
+  PARKOUR_VINE,
+  QUICKSAND,
+  WIND_TEMPLE,
+  WORLD,
+} from './stage02Layout.js';
+import { WindTemple } from './windTemple/windTemple.js';
+import { drawWindTemple, drawWindTempleBanners } from './windTemple/windTempleView.js';
 import { drawJungleTerrain, drawQuicksand } from './stage02View.js';
 import { HINT_REACH, Vine } from './objects/vine.js';
 import { Plank } from './objects/plank.js';
@@ -63,6 +73,9 @@ const inChasm = (player) => {
   const center = player.x + player.w / 2;
   return center > CROSSING.left && center < CROSSING.right;
 };
+const crossingSolids = (plank) => [...Object.values(LAND), ...plank.solids, ...WindTemple.solids()];
+const atChasmEdge = (player) =>
+  onExitBank(player) && player.x + player.w / 2 > CROSSING.mechanism.x - 10;
 const onExitBank = (player) =>
   player.grounded &&
   player.x + player.w / 2 > LAND.nearBank.x &&
@@ -147,9 +160,9 @@ export class Stage2 {
     this.complete = false;
     this.time = 0;
     this.motion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
-    this.solids = Object.values(LAND);
     this.vine = new Vine(PARKOUR_VINE);
     this.plank = new Plank();
+    this.solids = crossingSolids(this.plank);
     this.crafting = new PlankCrafting(playWoodImpact);
     this.vineHints = new WeakSet();
     this.players = characters.map((character, index) => spawnPlayer(index, character));
@@ -170,6 +183,8 @@ export class Stage2 {
     this.energy = new AncientEnergy();
     this.gate = null;
     this.maze = null;
+    // Task 02 (mandatory): the wind temple up to the Stage 3 portal.
+    this.temple = new WindTemple();
     this.chasm = {
       fallen: this.players.map(() => false),
       rescueAt: null,
@@ -306,7 +321,19 @@ export class Stage2 {
     Object.assign(this.plank, { safeCheckpoint: true, thanked: true });
     this.task1At = -Infinity;
     this.players.forEach(({ id }) => this.plank.crossed.add(id));
-    this.solids = [...Object.values(LAND), ...this.plank.solids];
+    this.solids = crossingSolids(this.plank);
+    if (at === 'windtempel' || at === 'lier') {
+      this.returnToBridge('left');
+      // Lier skip: the stones already route the wind and Agility waits on the temple ledge.
+      if (at === 'lier') {
+        this.temple.slots = [0, 1, null];
+        const agile = this.players[AGILITY];
+        Object.assign(agile, { x: WIND_TEMPLE.ledge.x + 20, y: WIND_TEMPLE.ledge.y - agile.h });
+      }
+      this.talk = null;
+      this.talkQueue = [];
+      return;
+    }
     if (at === 'bridge' || at === 'diamond') {
       if (at === 'diamond') openGate();
       this.returnToBridge(at === 'diamond' ? 'won' : 'left');
@@ -352,6 +379,9 @@ export class Stage2 {
     this.players = this.players.map(({ id, character }) => spawnPlayer(id, character, 'bridge'));
     this.respawns = this.players.map(() => null);
     this.sinking = this.players.map(() => null);
+    this.temple.resetSize();
+    this.temple.dropRope(this);
+    this.temple.entered.clear();
     this.chasm = {
       fallen: this.players.map(() => false),
       rescueAt: null,
@@ -411,6 +441,7 @@ export class Stage2 {
   rescueInputs(inputs) {
     const { fallen, rescueAt } = this.chasm;
     if (rescueAt === null || this.time < rescueAt) return inputs;
+    this.temple.dropRope(this);
     return inputs.map((input, id) => {
       const player = this.players[id];
       if (fallen[id] || player.x + player.w / 2 < LAND.lower.x || this.crafting.busy) return input;
@@ -436,6 +467,14 @@ export class Stage2 {
           return;
         }
         const partner = this.players.find((other, i) => i !== id && !fallen[i]);
+        // A partner up in the wind temple cannot follow: bring the faller back to the bank.
+        if (partner && partner.y + partner.h < LAND.nearBank.y - 100) {
+          fallen[id] = false;
+          if (id === AGILITY) this.temple.resetSize();
+          this.players[id] = spawnPlayer(id, player.character, 'bridge');
+          this.respawns[id] = new PortalOpening({ local: true });
+          return;
+        }
         if (partner) {
           this.say(partner.id, 'Ik kom je helpen!');
           this.chasm.rescueAt = this.time + RESCUE_DELAY;
@@ -515,6 +554,8 @@ export class Stage2 {
     Object.assign(request, { grabUntil: 0, regrabAt: 0, slipAt: 0, failedSwing, manualDrop: null });
     this.sinking[id] = null;
     if (this.section === 'gate' && id === AGILITY) this.gate.resetSize();
+    if (this.section === 'crossing' && id === AGILITY) this.temple.resetSize();
+    if (this.temple.rope.occupant === id) this.temple.dropRope(this);
     this.players[id] = spawnPlayer(id, character, this.section);
     if (
       this.section === 'crossing' &&
@@ -561,10 +602,19 @@ export class Stage2 {
     this.plank.update(dt, this);
     // Task 01 is done once both are safely across and the crossing planks give way.
     if (this.plank.safeCheckpoint && this.task1At === undefined) this.task1At = this.time;
-    this.solids = [...Object.values(LAND), ...this.plank.solids];
+    this.solids = crossingSolids(this.plank);
+    const used = this.powers.granted ? this.temple.update(dt, this, inputs) : new Set();
+    inputs = inputs.map((input, id) =>
+      this.temple.frozen(id)
+        ? lockedInput(input)
+        : used.has(id)
+          ? { ...input, interact: false }
+          : input,
+    );
     const pendingGrabs = [];
     for (const [index, player] of this.players.entries()) {
       if (this.chasm.fallen[index] || this.chasm.spit[index] !== null) continue;
+      if (this.temple.rope.occupant === index || this.temple.entered.has(index)) continue;
       const request = this.vineInput[index];
       const respawn = this.respawns[index];
       if (respawn) {
@@ -604,7 +654,7 @@ export class Stage2 {
       if (interact && this.plank.interact(player, this.players)) {
         interact = false;
         request.grabUntil = 0;
-        this.solids = [...Object.values(LAND), ...this.plank.solids];
+        this.solids = crossingSolids(this.plank);
       }
       const { hanging } = player;
       let jumping = jump;
@@ -648,6 +698,7 @@ export class Stage2 {
       const movement = request.failedSwing
         ? { move: 0, jump: false, crouch: false }
         : { move, jump: jumping, crouch: hanging && jumping ? false : crouch };
+      if (!hanging) this.temple.applyWind(player, dt, this);
       player.update(movement, request.failedSwing ? dt * FAILED_FALL_RATE : dt, this.solids, WIDTH);
       if (player.grounded) {
         request.failedSwing = false;
@@ -717,8 +768,9 @@ export class Stage2 {
     if (this.section === 'gate') return this.getGateHint();
     if (this.section === 'maze')
       return 'Verzamel alle muntjes: dan verschijnt de sleutel voor het slot in de vloer. Loop tegen aarde of zand om te graven, bukken graaft omlaag. Zand stroomt weg als je de aarde eronder weghaalt en kan zo een gat vullen. Rotsblokken vallen als er niets meer onder ligt; alleen Spirit of Strength kan ze duwen. Spirit of Agility krimpt bij het blauwe symbool en kruipt door lage gangen. Spring op kevers om ze uit te schakelen. Vast? Houd allebei 3 seconden de interactieknop ingedrukt om terug te gaan naar de brug.';
-    if (this.players.some((player) => onExitBank(player)))
+    if (this.players.some((player) => atChasmEdge(player)))
       return 'De oude brug is ingestort. Waar zou die diepte naartoe leiden?';
+    if (this.plank.safeCheckpoint && this.temple.doneAt === null) return this.getTempleHint();
     if (this.players.some((player) => this.plank.canDiscover(player)))
       return 'Twee losse planken liggen tegen de stenen verhoging.';
     if (this.plank.auto) return 'De oversteekplanken worden neergelegd.';
@@ -731,6 +783,40 @@ export class Stage2 {
       return 'Spring vanaf de boomstam en pak de liaan vast. Stuur mee met de zwaai. Spring op het juiste moment los om het drijfzand over te steken.';
     }
     return 'Jungleverbinding actief. Jullie kunnen samen op verkenning.';
+  }
+
+  getTempleHint() {
+    const { temple } = this;
+    const agile = this.players[AGILITY];
+    const feetOn = (surface) =>
+      agile.grounded &&
+      Math.abs(agile.y + agile.h - surface.y) <= 1 &&
+      agile.x + agile.w / 2 >= surface.x &&
+      agile.x + agile.w / 2 <= surface.x + surface.w;
+    if (temple.portalOpenAt !== null)
+      return 'Het portaal naar Stage 03 is open. Stap er allebei in met je interactieknop.';
+    if (temple.rope.occupant !== null)
+      return 'Spirit of Agility houdt de interactieknop bij de lier ingedrukt om de liaan op te takelen.';
+    if (feetOn(WIND_TEMPLE.ledge) || feetOn(WIND_TEMPLE.beam))
+      return 'Spirit of Agility kan de lier bedienen. Alleen Spirit of Strength houdt het lang genoeg vol aan die liaan.';
+    if (feetOn(WIND_TEMPLE.ledgeB))
+      return 'Welk symbool hoort bij de stenen kop naast de hoogste richel?';
+    if (feetOn(WIND_TEMPLE.ledgeA))
+      return 'Spirit of Strength kan de stenen over de sluizen schuiven. Eén open sluis = één sterke windstroom.';
+    if (temple.size.phase === 'small')
+      return 'Ventielen blazen alleen als hun sluis open ligt. Kijk naar de symbolen.';
+    return 'Het blauwe symbool maakt Spirit of Agility licht genoeg voor de wind.';
+  }
+
+  getTempleHints(bindings) {
+    if (this.opening?.active) return [];
+    return this.players.flatMap((player) => {
+      const binding = bindings[player.id];
+      const target = this.temple.target(player);
+      if (!binding || this.respawns[player.id] || this.temple.frozen(player.id)) return [];
+      if (!target || !this.temple.canUse(player.id, target)) return [];
+      return [{ player, object: player, binding }];
+    });
   }
 
   // Mica (HINT button) explains the powers on request; speech bubbles stay light.
@@ -854,6 +940,7 @@ export class Stage2 {
     drawJungleTerrain(ctx, sceneryTime, this.vine, wobble * 10);
     if (this.chasm.monsterAt !== undefined) drawChasmMonster(ctx, this.time - this.chasm.monsterAt);
     drawIntroRunes(ctx, this.energy, this.powers, sceneryTime, this.motion?.matches);
+    drawWindTemple(ctx, this.temple, this.players, sceneryTime, this.motion?.matches);
     this.plank.draw(ctx, sceneryTime);
     this.players.forEach((player, index) => {
       const respawn = this.respawns[index];
@@ -870,12 +957,14 @@ export class Stage2 {
         ctx.rotate(player.facing * slip ** 2 * 0.26 + wobble * 0.2);
         ctx.translate(-x, -y);
       }
-      if (!this.chasm.fallen[index]) drawScaledPlayer(ctx, player);
+      if (!this.chasm.fallen[index] && !this.temple.entered.has(index))
+        drawScaledPlayer(ctx, player);
       ctx.restore();
       respawn?.draw(ctx, [player]);
     });
     drawEnergyFlow(ctx, this.energy, this.players, this.motion?.matches);
     drawGateEffects(ctx, { effects: this.demoEffects }, this.time, this.motion?.matches);
+    drawGateEffects(ctx, this.temple, this.time, this.motion?.matches);
     const plankHints = this.players.flatMap((player) =>
       bindings[player.id] &&
       !this.respawns[player.id] &&
@@ -886,7 +975,13 @@ export class Stage2 {
         ? [{ player, object: player, binding: bindings[player.id] }]
         : [],
     );
-    drawControlHints(ctx, this, [...this.getVineHints(bindings), ...plankHints], undefined, 72);
+    drawControlHints(
+      ctx,
+      this,
+      [...this.getVineHints(bindings), ...plankHints, ...this.getTempleHints(bindings)],
+      undefined,
+      72,
+    );
     const fallingPlayer = this.players.find(
       ({ id }) =>
         (this.vineInput[id].failedSwing || this.vineInput[id].manualDrop?.quicksandAhead) &&
@@ -946,6 +1041,7 @@ export class Stage2 {
       );
     if (this.secretBannerAt !== undefined)
       drawSecretBanner(ctx, 2, this.time - this.secretBannerAt, WIDTH);
+    drawWindTempleBanners(ctx, this.temple, this.time, WIDTH);
     this.opening?.draw(ctx, this.players);
     if (debug) {
       ctx.strokeStyle = '#ff7493';

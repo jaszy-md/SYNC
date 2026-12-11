@@ -7,7 +7,6 @@ export const LAND = {
   low: { x: 320, y: 561, w: 100, h: 99 },
   lower: { x: 592, y: 531, w: 96, h: 129 },
   nearBank: { x: 688, y: 483, w: 164, h: 177 },
-  perch: { x: 749, y: 415, w: 66, h: 11 },
   farBank: { x: 1066, y: 475, w: 134, h: 185 },
 };
 
@@ -15,7 +14,6 @@ export const CROSSING = {
   left: LAND.nearBank.x + LAND.nearBank.w,
   right: LAND.farBank.x,
   mechanism: { x: 815, y: LAND.nearBank.y },
-  vine: { x: 784, y: 272, length: 112 },
 };
 
 const logEdge = LAND.low.x + LAND.low.w;
@@ -47,4 +45,53 @@ export const GATE = {
   returnRune: { x: 872, y: WORLD.trailY - 40, w: 26, h: 40 },
   lever: { x: 440, y: WORLD.trailY - 72, w: 36, h: 72 },
   lock: { x: 962, y: WORLD.trailY - 84, w: 40, h: 84 },
+};
+
+// Task 02 – De Windtempel. Gameplay geometry only; windTempleView reads these rectangles.
+// Jump: ~78 px rise, ~150 px level travel. Every ledge is out of jump reach from below,
+// so only the wind (small Agility) or the hauled vine (Strength) gets a player up.
+const SLUICE_W = 30;
+export const WIND_TEMPLE = {
+  // Small Agility stays small inside this zone and grows back on the temple ledge.
+  zone: { x: LAND.nearBank.x, y: 40, w: 372, h: WORLD.height - 40 },
+  rune: { x: 812, y: LAND.nearBank.y - 40, w: 24, h: 40 },
+  ledgeA: { x: 700, y: 360, w: 66, h: 14 },
+  ledgeB: { x: 916, y: 262, w: 74, h: 14 },
+  ledge: { x: 1060, y: 170, w: 140, h: 16 },
+  // Carries the temple ledge and walls off the far bank, so nobody slips underneath.
+  pillar: { x: 1060, y: 186, w: 18, h: LAND.farBank.y - 186 },
+  beam: { x: 812, y: 120, w: 248, h: 12 },
+  // Sluices on the lower shore: slot i feeds vent i. Stones are background props (not solid).
+  sluices: [0, 1, 2].map((i) => ({
+    x: LAND.lower.x + 3 + i * (SLUICE_W + 2),
+    y: LAND.lower.y - 4,
+    w: SLUICE_W,
+    h: 4,
+  })),
+  stone: { w: SLUICE_W, h: 28 },
+  startStones: [null, 0, 1],
+  // Currents lift a small player until their feet reach the top of the region.
+  vents: [
+    {
+      symbol: 'feather',
+      outlet: { x: 770, y: LAND.nearBank.y - 5, w: 36, h: 5 },
+      current: { x: 770, y: 350, w: 36, h: LAND.nearBank.y - 350 },
+      push: 0,
+    },
+    {
+      symbol: 'wave',
+      outlet: { x: CROSSING.left, y: 552, w: 24, h: 14 },
+      current: { x: 872, y: 252, w: 40, h: 320 },
+      push: 0,
+    },
+    {
+      symbol: 'sun',
+      outlet: { x: 976, y: 276, w: 14, h: 20 },
+      current: { x: 994, y: 160, w: 66, h: 116 },
+      push: 150,
+    },
+  ],
+  lier: { x: 812, y: 72, w: 26, h: 48 },
+  rope: { x: 798, top: 64, down: 471, up: 78 },
+  portal: { x: 1150, y: 102, w: 36, h: 68 },
 };

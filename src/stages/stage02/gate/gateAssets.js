@@ -15,6 +15,9 @@ export const STAGE2_POWER_ASSETS = {
   boulder: '/assets/images/stage2/maze/boulder.png',
   diamond: '/assets/images/stage2/maze/green-diamond.png',
   beetle: '/assets/images/stage2/maze/beetle.png',
+  windStone: '/assets/images/stage2/windtemple/stone.png',
+  windLedge: '/assets/images/stage2/windtemple/ledge.png',
+  windLier: '/assets/images/stage2/windtemple/lier.png',
 };
 
 export function drawAsset(ctx, key, rect, fallback) {

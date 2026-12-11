@@ -165,8 +165,6 @@ test('either player reaches the far shore from the log using a timed jump, grab 
     advance(stage, id, 646);
     advance(stage, id, 710, true);
     assertOn(player, LAND.nearBank);
-    advance(stage, id, 760, true);
-    assertOn(player, LAND.perch);
   }
 });
 
@@ -304,15 +302,18 @@ test('the Ancient Crossing keeps its existing coordinates and collision surfaces
     stage.solids.filter(({ x, w }) => x + w > 699),
     [
       { x: 688, y: 483, w: 164, h: 177 },
-      { x: 749, y: 415, w: 66, h: 11 },
       { x: 1066, y: 475, w: 134, h: 185 },
+      { x: 700, y: 360, w: 66, h: 14 },
+      { x: 916, y: 262, w: 74, h: 14 },
+      { x: 1060, y: 170, w: 140, h: 16 },
+      { x: 1060, y: 186, w: 18, h: 289 },
+      { x: 812, y: 120, w: 248, h: 12 },
     ],
   );
   assert.deepEqual(CROSSING, {
     left: 852,
     right: 1066,
     mechanism: { x: 815, y: 483 },
-    vine: { x: 784, y: 272, length: 112 },
   });
 });
 
@@ -456,7 +457,12 @@ test('falling where the ancient bridge is missing costs no pip; the partner foll
     const stage = new Stage2(CHARACTERS.slice(0, 2));
     const partner = stage.players[1 - id];
     const player = stage.players[id];
-    assert.ok(stage.solids.every(({ x, w }) => x + w <= CROSSING.left || x >= CROSSING.right));
+    // Only the high wind temple ledges span the chasm; nothing near the bank breaks the fall.
+    assert.ok(
+      stage.solids.every(
+        ({ x, y, w }) => x + w <= CROSSING.left || x >= CROSSING.right || y < LAND.nearBank.y - 200,
+      ),
+    );
     Object.assign(player, { x: CROSSING.left - 2, y: LAND.nearBank.y - player.h });
     Object.assign(partner, {
       x: LAND.nearBank.x + 10,

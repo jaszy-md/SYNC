@@ -261,6 +261,8 @@ document.querySelector('#app').hidden = false;
 const devLaunch = import.meta.env.DEV ? import.meta.env.SYNC_DEV_LAUNCH : undefined;
 if (devLaunch) {
   for (const gem of devLaunch.gems) manager.session.gems[gem] = true;
-  ui.prepareStage(devLaunch.stageId);
+  // A skip point (npm run stage2:portal etc.) opens straight into the game with the default characters.
+  if (devLaunch.at) start(devLaunch.stageId);
+  else ui.prepareStage(devLaunch.stageId);
 } else ui.render();
 requestAnimationFrame(frame);

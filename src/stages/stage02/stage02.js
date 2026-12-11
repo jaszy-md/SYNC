@@ -301,6 +301,11 @@ export class Stage2 {
     if (at !== 'gate') openGate();
     this.enterGate();
     if (at === 'maze') this.enterMaze();
+    // Portal skip: both players already wait right in front of the open portal.
+    if (at === 'portal')
+      this.players.forEach((p, id) =>
+        Object.assign(p, { x: 712 + id * 50, y: GATE.foundation.y - p.h }),
+      );
     this.talk = null;
     this.talkQueue = [];
   }

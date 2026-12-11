@@ -23,7 +23,7 @@ import { gateSounds } from './gate/gateAudio.js';
 import { DiamondMaze } from './maze/diamondMaze.js';
 import { drawChasmMonster, SPIT, spitPose } from './chasm/chasmMonster.js';
 import {
-  drawCarriedDiamond,
+  drawCarriedItems,
   drawGameOver,
   drawMaze,
   drawMazeHud,
@@ -781,9 +781,10 @@ export class Stage2 {
       if (this.health[player.id].invulnerable > 0 && Math.floor(this.time * 14) % 2)
         ctx.filter = 'sepia(1) saturate(8) hue-rotate(-45deg) brightness(0.9)';
       drawScaledPlayer(ctx, player);
+      ctx.filter = 'none';
+      drawCarriedItems(ctx, this.maze, player, this.time);
       ctx.restore();
     });
-    drawCarriedDiamond(ctx, this.maze, this.players, this.time);
     drawGateEffects(
       ctx,
       { effects: this.maze.effects.filter((effect) => ['shrink', 'grow'].includes(effect.kind)) },

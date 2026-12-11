@@ -353,16 +353,13 @@ export function drawGameOver(ctx, width, height) {
   ctx.restore();
 }
 
-export function drawCarriedDiamond(ctx, maze, players, time) {
-  const k = maze.key;
-  if (k.carrier !== null) {
-    const p = players[k.carrier];
-    drawKey(ctx, p.x + p.w / 2 - 16, p.y - 44 + Math.sin(time * 3) * 2);
-  }
-  const d = maze.diamond;
-  if (d.carrier === null) return;
-  const p = players[d.carrier];
-  drawDiamond(ctx, p.x + p.w / 2, p.y - 14, time, 9);
+// What a player carries floats above their head and moves with them: it is drawn
+// together with the player, so it fades and disappears through the portal with them.
+export function drawCarriedItems(ctx, maze, player, time) {
+  if (maze.key.carrier === player.id)
+    drawKey(ctx, player.x + player.w / 2 - 16, player.y - 44 + Math.sin(time * 3) * 2);
+  if (maze.diamond.carrier === player.id)
+    drawDiamond(ctx, player.x + player.w / 2, player.y - 14, time, 9);
 }
 
 // Reward feedback: glimmer bursts with a floating +1, the big diamond find, beetle pops.

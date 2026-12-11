@@ -1,4 +1,4 @@
-# Stage 2 · Oversteekplanken V5
+# Stage 2 · Oversteekplanken V7
 
 Deze eenmalige plankpuzzel helpt de achtergebleven speler over de eerste drijfzandkuil.
 De bestaande echte, kapotte brug verderop in het level blijft een ander mechanisme.
@@ -38,7 +38,7 @@ blijven tekst. Vier assetpictogrammen tonen stapvoortgang; twaalf stippen tonen 
 Het gereedschapsrek heeft een houten bovenbord, haak en bakken. Relevante objecten
 krijgen drie uitnodigende pulsen gedurende 2,1 seconden, gevolgd door rustige glow.
 Hover is lichter, een vastgehouden onderdeel turquoise en geldige plaatsing groen.
-Een uitgeruste, slagklare hamer krijgt een turquoise silhouet; de spijker een doelring.
+Een uitgeruste, slagklare hamer krijgt een turquoise silhouet; spijkerdoelringen zijn verwijderd.
 Reduced motion onderdrukt de pulsen en werkbankschok.
 
 ## Automatisch dragen, plaatsen en verdwijnen
@@ -51,25 +51,43 @@ automatisch terug naar de veilige oever en kijkt naar de partner.
 
 `Plank.controls()` vervangt alleen gedurende die sequentie de input van de bouwer.
 De partner kan vrij bewegen. Er is geen teleport, extra camerabeweging of verplichte
-handmatige plaatsingsactie. Dezelfde wereldcollision wordt gebruikt als voorheen.
+handmatige plaatsingsactie. De bestaande playerphysics ondersteunt nu één schuine, eenzijdig beloopbare plankoppervlakte.
 De constructie kan niet worden opgepakt of elders worden hergebruikt.
 
+De constructie ligt op de bestaande oevers, zonder extra steunblok. De bovenrand
+loopt van (396, 551) naar (616, 521), circa −7,8 graden. De zichtbare lengte is
+circa 222 pixels: de volledige kuil blijft overbrugd. De onderkant rust bij de
+uiteinden op de bestaande bankhoogtes 561 en 531.
+
+De collision gebruikt dezelfde schuine bovenrand als de rendering. De physics
+bemonstert de voethoogte onder het midden van het personage, volgt de helling bij
+omhoog en omlaag lopen en vangt landingen van boven op. Er is geen horizontale
+collisionplaat en geen steunblok. De korte overgang van bank naar plank volgt de
+bestaande physics met een beperkte opstap over de plankdikte. Springen en vallen
+onder de constructie behouden hun normale werking.
+
 De partner moet eerst vanaf links over de constructie lopen en vervolgens gegrond
-op de rechteroever staan. Daarna verschijnt eenmaal “Dankjewel!”. De afbraak begint
-pas wanneer **beide** spelers veilig, gegrond en vrij van de planken staan:
+op de rechteroever staan. Daarna verschijnt eenmaal “Dankjewel!”. De states zijn:
 
-- `placed`: wacht 1,1 seconde nadat iedereen veilig staat.
-- `breaking`: 0,6 seconde kraken, verzakken en splitsen; collision blijft actief.
-  Als iemand terugkomt, gaat dit terug naar `placed` en wacht de veiligheidstimer opnieuw.
-- `sinking`: twee afzonderlijk draaiende planken zinken in 2 seconden met modderrimpels
-  en vervagen. Collision en interactie zijn uitgeschakeld.
-- `consumed`: fragmenten en tijdelijke speech worden opgeruimd; de doorgang blijft verbruikt.
+- placed: stabiele schuine constructie met actieve collision.
+- unstable: begint eenmaal bij 85% van de kuiloversteek. Trillen bouwt in 650 ms
+  op tot 0,65px verticale amplitude en maximaal 0,35px verzakking. De collision
+  beweegt mee; pauzeren of teruglopen veroorzaakt geen definitieve val.
+- Veiligheidswachttijd: beide spelers staan gegrond op een daadwerkelijk bestaand
+  stenen platform aan de rechterkant, zonder contact met de planken. Na 900 ms
+  begint de val. Terugkomen vóór de val zet deze timer terug.
+- falling: de hele verbonden constructie kantelt in 850 ms om de rechterzijde,
+  schuift los en valt. Collision verdwijnt zodra de definitieve val begint, nadat
+  beide spelers veilig zijn; er blijft geen onzichtbare loopplaat achter.
+- sinking: de complete constructie zakt met 58px/s weg. Een terreinmasker verbergt
+  haar achter de oeverwanden en het modderoppervlak. Geen breuk, fragmenten of
+  opacity-fade; verbindingsstukken en spijkers blijven aan dezelfde constructie vast.
+- consumed: de eenmalige doorgang blijft verbruikt en is niet meer interactief.
 
-Vanaf het begin van zinken is een lokale respawn op de veilige oever geplaatst,
-zodat een latere dood geen speler achter de verdwenen constructie opsluit. Een
-onderbroken automatische draagsequentie hervat na respawn aan de veilige kant.
-Een volledige levelreset herstelt materialen, crafting, timers en de oorspronkelijke
-spawnplekken. `CROSSING_TIMING` in `objects/plank.js` bevat de wereldanimatietijden.
+Vanaf de definitieve val blijft de lokale respawn op de veilige oever behouden.
+Een onderbroken automatische draagsequentie hervat na respawn aan die kant.
+Een volledige levelreset herstelt materialen, waarschuwing, timers en de oorspronkelijke
+spawnplekken. PLANK_WORLD in objects/plankConfig.js bevat de wereldinstellingen.
 
 ## Modules en instellingen
 
@@ -139,8 +157,8 @@ herhaald oppakken, vrij dragen en handmatig neerleggen zijn vervangen.
 - `test/craftingV4.test.js`: PNGs, alpha, ankers en exact hamercontact.
 - `test/craftingV5.test.js`: klikken op de hamer, alleen selecteren via spijkers,
   slagvoorwaarden, instructievrije UI en startpulsen.
-- `test/plankCrossing.test.js`: beide bouwers, automatische physics en plaatsing,
-  veilige afbraak, twee zinkende fragmenten, respawn en volledige reset.
+- `test/plankCrossing.test.js`: beide bouwers, automatische physics en schuine plaatsing,
+  veilige val van de verbonden constructie, respawn en volledige reset.
 
 Start `npm run dev` en open `/test-support/crafting-preview.html` voor visuele QA.
 De scèneknoppen laden testopstellingen; de controllerdoorloop gebruikt twee
@@ -171,3 +189,36 @@ De decoratieve buitenomtrek wordt samen met inhoud en hit-testing uniform gescha
 alleen de oude procedurele buitenrand wordt vervangen. Bij ontbrekende frame-PNG
 blijft een houten fallback beschikbaar. `craftingChrome.js` en `visualConfig.js`
 scheiden omlijsting en presentatie-instellingen van de puzzellogica.
+
+## V7 · Instellingen en controles
+
+De initiële wereldplanken zijn 18% korter en proportioneel kleiner, met hun onderste
+uiteinde exact op de grond. Alleen MATERIAL_POSES verandert; de planken in de
+craftinginterface en de samengestelde constructie behouden hun eigen afmetingen.
+
+PLANK_WORLD in objects/plankConfig.js configureert materiaalverhouding, grondhoogte,
+plankdikte, oeveroverlap, plaatsingsduur en rotatieboog, waarschuwingspercentage,
+trillingsamplitude en frequentie, valhoek, verschuiving, valsnelheid en zinksnelheid.
+De plaatsingshoek wordt afgeleid van de bestaande oevers en de overlap.
+
+CRAFT_UI.title in crafting/visualConfig.js gebruikt nu Georgia/Palatino serif,
+gewicht 700, 23px, warme crème #f5e1b5 en 0,35px letterafstand. Het middelpunt staat
+10 logische pixels lager op y −29; maxWidth 214 houdt de tekst vrij van de bevestigingen.
+Kleur, fontfamilie, gewicht, letterafstand, schaduw en positie zijn afzonderlijk instelbaar.
+
+Nieuwe tests in test/craftingV7.test.js controleren titel en grondcontact, één schuine
+collisionvorm, lopen in beide richtingen met exacte voethoogte, de waarschuwing,
+pauzeren/teruglopen, echte bankcontacten, één gemaskeerde zinkende constructie en reset.
+De oudere oversteektests zijn aangepast aan de nieuwe valflow.
+
+De ontwikkelpreview heeft pauzepunten voor trillen, vallen en zinken; de oude breekfase
+is verwijderd. De afzonderlijke wereldroute en volledige controllerroute gebruiken
+dezelfde Stage2-updates als de game.
+V7-controle: alle **222 tests** slagen, inclusief de bestaande keyboard- en
+controllerflows, health, respawn en reset. Lint, projectbrede opmaakcontrole en
+productiebuild slagen. In de browser zijn de kortere wereldplanken, titel,
+schuine plaatsing, voeten op het trillende oppervlak en de intacte val-/zinkfasen
+bekeken. De preview biedt testtempo 1×/4×/8× voor de volledige Gamepadpilot;
+alle acties en physics blijven vaste stappen van 1/120 seconde gebruiken.
+De daadwerkelijke animaties zijn ook op normaal tempo met pauzepunten beoordeeld.
+Fysieke controllers en rumble zijn niet getest; er is geen nieuwe kraak-audio toegevoegd.

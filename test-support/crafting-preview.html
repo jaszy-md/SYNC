@@ -49,6 +49,14 @@
       <button data-scene="hammer">Hameren</button>
       <button data-scene="complete">Voltooid</button>
       <button id="gamepad-run">Controller doorloop + oversteek</button>
+      <label
+        >Testtempo
+        <select id="pilot-speed">
+          <option value="1">1×</option>
+          <option value="4">4×</option>
+          <option value="8">8×</option>
+        </select>
+      </label>
       <button id="sequence-run">Plaatsen + zinken</button>
       <label
         >Wereldpauze
@@ -216,7 +224,9 @@
       let last = 0,
         accumulator = 0;
       function frame(time) {
-        accumulator += Math.min((time - last) / 1000, 0.05);
+        accumulator +=
+          Math.min((time - last) / 1000, 0.05) *
+          (pilot ? Number(document.querySelector('#pilot-speed').value) : 1);
         last = time;
         while (accumulator >= 1 / 120) {
           const plank = stage.plank;

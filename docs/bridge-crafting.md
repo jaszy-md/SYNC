@@ -29,20 +29,20 @@ De planken, spijkers en gereedschappen behouden hun bestaande logische posities.
 
 `src/stages/stage02/crafting/visualConfig.js` exporteert `CRAFT_UI`:
 
-| Instelling                                  | Betekenis / standaard                                                          |
-| ------------------------------------------- | ------------------------------------------------------------------------------ |
-| viewportFill                                | Maximaal 88% van de spelviewport voor het hele frame                           |
-| frame                                       | x −60, y −82, breedte 1080; hoogte afgeleid van 1672:941                       |
-| content                                     | Binnenruimte en padding: x 28, y 20, breedte 904, hoogte 448                   |
-| title                                       | Midden van titelbordje (480, −39), 22px monospace, maximaal 232px breed        |
-| close                                       | Vierkant op (884, 36), 36 × 36, 4px afgeschuinde hoeken                        |
-| tracker                                     | Vier gelijke vakken van 44 × 38, hartlijn y 69, 220px tussen de middelpunten   |
-| tracker.icons                               | Eigen proportionele vakken en rotaties voor plank, connector, spijker en hamer |
-| tracker.lineWidth                           | Dunne verbindingslijnen van 2 logische pixels                                  |
-| tracker.gold / green / neutral              | Actieve lijn/rand, bevestiging en toekomstige stappen                          |
-| tracker.glow                                | Subtiele actieve glow van 5px                                                  |
-| tracker.futureAlpha                         | Toekomstige afbeeldingen blijven herkenbaar op 50% opacity                     |
-| tracker.checkTime / lineTime / activateTime | Bevestigen 120ms, lijn vullen 200ms, activeren 120ms                           |
+| Instelling                                  | Betekenis / standaard                                                                |
+| ------------------------------------------- | ------------------------------------------------------------------------------------ |
+| viewportFill                                | Maximaal 88% van de spelviewport voor het hele frame                                 |
+| frame                                       | x −60, y −82, breedte 1080; hoogte afgeleid van 1672:941                             |
+| content                                     | Binnenruimte en padding: x 28, y 20, breedte 904, hoogte 448                         |
+| title                                       | Midden van titelbordje (480, −29), 23px Georgia/Palatino serif, maximaal 214px breed |
+| close                                       | Vierkant op (884, 36), 36 × 36, 4px afgeschuinde hoeken                              |
+| tracker                                     | Vier gelijke vakken van 44 × 38, hartlijn y 69, 220px tussen de middelpunten         |
+| tracker.icons                               | Eigen proportionele vakken en rotaties voor plank, connector, spijker en hamer       |
+| tracker.lineWidth                           | Dunne verbindingslijnen van 2 logische pixels                                        |
+| tracker.gold / green / neutral              | Actieve lijn/rand, bevestiging en toekomstige stappen                                |
+| tracker.glow                                | Subtiele actieve glow van 5px                                                        |
+| tracker.futureAlpha                         | Toekomstige afbeeldingen blijven herkenbaar op 50% opacity                           |
+| tracker.checkTime / lineTime / activateTime | Bevestigen 120ms, lijn vullen 200ms, activeren 120ms                                 |
 
 `craftingChrome.js` beheert de decoratieve framelaag, titel, progression tracker en
 sluitknop. `progressionState()` leidt uitsluitend presentatiestates af van de
@@ -93,3 +93,7 @@ bereikte twaalf impacts, automatisch dragen/plaatsen, veilige oversteek,
 Eindcontrole: **215 tests geslaagd**; ESLint, projectbrede Prettier-controle,
 productiebuild en `git diff --check` slagen. Fysieke controllers en daadwerkelijke
 rumble zijn niet getest. Er is geen Git-commit gemaakt.
+
+V7 verfijnt de titel met een lagere positie, karaktervolle serif, warme crèmekleur en
+configureerbare letterafstand en schaduw. Zie [plank-crafting.md](plank-crafting.md)
+voor de actuele schuine oversteek, waarschuwing en val-/zinkflow zonder breuk.

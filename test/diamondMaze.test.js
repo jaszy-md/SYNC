@@ -161,6 +161,25 @@ test('jumping on a beetle knocks it out without losing health', () => {
   assert.equal(stage.maze.result, null);
 });
 
+test('a falling boulder costs one health pip and never traps the player inside it', () => {
+  const stage = inMaze();
+  const boulder = stage.maze.boulders.find((b) => b.c === 11 && b.r === 3);
+  stage.maze.enemies.forEach((enemy) => (enemy.alive = false));
+  stage.maze.tiles[4 * 30 + 11] = null;
+  const strong = stage.players[STRENGTH];
+  Object.assign(strong, { x: 11 * TILE + 4, y: 20 + 7 * TILE - strong.h });
+  run(stage, 1);
+  assert.equal(stage.health[STRENGTH].value, 3);
+  assert.equal(stage.maze.result, null);
+  const rock = { x: boulder.x, y: boulder.y, w: TILE, h: TILE };
+  const p = stage.players[STRENGTH];
+  assert.ok(rock.y + rock.h <= p.y + 1, 'boulder rests above the player');
+  walkTo(stage, STRENGTH, 9.5 * TILE, 2);
+  run(stage, 1.5);
+  assert.equal(boulder.r, 6, 'boulder falls once the player steps away');
+  assert.equal(stage.health[STRENGTH].value, 3);
+});
+
 test('beetles are crushed by falling boulders', () => {
   const other = inMaze();
   const hazard = other.maze.boulders.find((b) => b.c === 11 && b.r === 3);

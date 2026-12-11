@@ -327,8 +327,19 @@ export class DiamondMaze {
         overlaps(player, { x: object.x + 4, y: object.y + 6, w: TILE - 8, h: TILE - 6 }),
       );
       if (hit && !this.result) {
-        this.crushed = hit.id;
-        this.result = 'dead';
+        // A boulder never kills outright: one health pip, then it rests on the cell above the
+        // player's head so nobody ends up stuck inside it. Walk away and it falls again.
+        this.hurt(hit, stage);
+        const headRow = Math.floor((hit.y - ORIGIN_Y) / TILE);
+        object.r = Math.min(object.r, headRow - 1);
+        Object.assign(object, {
+          y: ORIGIN_Y + object.r * TILE,
+          state: 'rest',
+          t: 0,
+          vy: 0,
+          toR: undefined,
+        });
+        return;
       }
       for (const enemy of this.enemies)
         if (
@@ -343,6 +354,21 @@ export class DiamondMaze {
           });
         }
     }
+  }
+
+  // Every maze hazard costs one health pip with a short red flicker; the last pip ends the run
+  // for both players.
+  hurt(player, stage) {
+    const health = stage.health[player.id];
+    if (health.invulnerable > 0 || this.result) return;
+    health.value = Math.max(0, health.value - 1);
+    health.invulnerable = HIT_COOLDOWN;
+    player.vy = -260;
+    player.grounded = false;
+    if (health.value === 0) {
+      this.crushed = player.id;
+      this.result = 'dead';
+    } else stage.say(player.id, 'Au!');
   }
 
   // Grid helpers shared by enemies and the solvability check.
@@ -406,16 +432,7 @@ export class DiamondMaze {
           stage.sounds.stone?.();
           continue;
         }
-        const health = stage.health[player.id];
-        if (health.invulnerable > 0) continue;
-        health.value = Math.max(0, health.value - 1);
-        health.invulnerable = HIT_COOLDOWN;
-        player.vy = -260;
-        player.grounded = false;
-        if (health.value === 0) {
-          this.crushed = player.id;
-          this.result = 'dead';
-        } else stage.say(player.id, 'Au!', { cooldown: 0 });
+        this.hurt(player, stage);
       }
     }
   }

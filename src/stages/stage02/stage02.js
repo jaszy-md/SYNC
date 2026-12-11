@@ -344,7 +344,7 @@ export class Stage2 {
     if (won) {
       this.say(AGILITY, 'We hebben de diamant!');
       this.say(STRENGTH, 'Goed teamwork!');
-    } else this.say(STRENGTH, 'Au... dat rotsblok. De diamant is weg, we moeten opnieuw.');
+    } else this.say(STRENGTH, 'Au... De diamant is weg, we moeten opnieuw.');
   }
 
   updateMaze(dt, inputs) {

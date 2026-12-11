@@ -50,15 +50,30 @@ function dirtTile(ctx, c, r, maze, time) {
   ctx.moveTo(x + 8, y);
   ctx.quadraticCurveTo(x + 14, y + 16, x + 9, y + 30);
   ctx.stroke();
-  // A glimmer peeking out of the dirt invites digging.
-  if (maze.glimmers.has(r * MAZE_MAP[0].length + c)) {
-    const tw = 0.5 + 0.5 * Math.sin(time * 3 + c * 1.7 + r);
-    const gx = x + 10 + hash(c * 5 + r) * 20,
-      gy = y + 10 + hash(r * 3 + c) * 20;
-    ctx.fillStyle = `rgba(255, 226, 120, ${0.35 + tw * 0.6})`;
-    ctx.fillRect(gx - 1, gy - 4, 2, 8);
-    ctx.fillRect(gx - 4, gy - 1, 8, 2);
+  // The edge of a buried coin peeks out of the dirt and invites digging.
+  if (maze.buriedCoins.has(r * MAZE_MAP[0].length + c)) {
+    const gx = x + 10 + hash(c * 5 + r) * 16,
+      gy = y + 12 + hash(r * 3 + c) * 14;
+    const tw = 0.6 + 0.4 * Math.sin(time * 3 + c * 1.7 + r);
+    ctx.fillStyle = '#7a5410';
+    ctx.fillRect(gx - 1, gy - 1, 14, 6);
+    ctx.fillStyle = `rgba(255, 205, 70, ${tw})`;
+    ctx.fillRect(gx, gy, 12, 4);
+    ctx.fillStyle = '#fff2b0';
+    ctx.fillRect(gx + 2, gy, 3, 1);
   }
+}
+
+function sandTile(ctx, c, r) {
+  const { x, y, w, h } = cellRect(c, r);
+  ctx.fillStyle = '#c9a25e';
+  ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = '#e0bd78';
+  for (let i = 0; i < 10; i++)
+    ctx.fillRect(x + hash(c * 19 + r * 3 + i) * 37, y + hash(r * 23 + c + i * 7) * 37, 3, 2);
+  ctx.fillStyle = '#a8833f';
+  for (let i = 0; i < 6; i++)
+    ctx.fillRect(x + hash(c * 7 + r * 13 + i * 5) * 37, y + hash(r * 5 + c * 3 + i) * 37, 2, 2);
 }
 
 function boulder(ctx, b, time, reduced) {
@@ -110,33 +125,80 @@ export function drawDiamond(ctx, cx, cy, time, size = 13) {
   });
 }
 
-// Daylight falling down the shaft that leads back up to the ancient bridge.
-function drawExit(ctx, time, reduced) {
-  const { x, w } = MAZE_EXIT;
-  const bottom = MAZE_EXIT.y + MAZE_EXIT.h;
+// The exit in the floor: a dark drop with a warm glow below, closed by an iron grate with a
+// lock until the key is used. Players fall through and disappear out of the bottom.
+function drawExit(ctx, maze, time, reduced) {
+  const { x, y, w, h } = MAZE_EXIT;
   ctx.save();
-  const light = ctx.createLinearGradient(0, 0, 0, bottom);
-  light.addColorStop(0, '#fff4c8cc');
-  light.addColorStop(1, '#fff4c81a');
-  ctx.fillStyle = light;
-  ctx.fillRect(x + 2, 0, w - 4, bottom);
-  const sway = reduced ? 0 : Math.sin(time * 1.6) * 3;
-  ctx.strokeStyle = '#4f7a3a';
-  ctx.lineWidth = 3;
-  for (const [dx, len] of [
-    [9, 110],
-    [27, 80],
-  ]) {
-    ctx.beginPath();
-    ctx.moveTo(x + dx, 0);
-    ctx.quadraticCurveTo(x + dx + sway, len / 2, x + dx - sway / 2, len);
-    ctx.stroke();
+  const glow = ctx.createLinearGradient(0, y, 0, y + h);
+  glow.addColorStop(0, '#05070488');
+  glow.addColorStop(1, '#ffcf6a55');
+  ctx.fillStyle = '#050704';
+  ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = glow;
+  ctx.fillRect(x, y, w, h);
+  if (!maze.locked) {
+    // The grate swings down into the drop after unlocking.
+    const k = Math.min(1, (time - maze.unlockedAt) / 0.5);
+    ctx.globalAlpha = 1 - k;
   }
-  ctx.fillStyle = '#fff8dc';
-  for (let i = 0; i < 6; i++) {
-    const t = reduced ? i / 6 : (time * 0.3 + i / 6) % 1;
-    ctx.globalAlpha = Math.sin(t * Math.PI) * 0.8;
-    ctx.fillRect(x + 6 + ((i * 13) % (w - 12)), t * bottom, 2, 2);
+  if (maze.locked || time - maze.unlockedAt < 0.5) {
+    ctx.fillStyle = '#3b3a36';
+    ctx.fillRect(x, y, w, 8);
+    ctx.strokeStyle = '#6d6a60';
+    ctx.lineWidth = 3;
+    for (let bx = x + 6; bx < x + w; bx += 10) {
+      ctx.beginPath();
+      ctx.moveTo(bx, y + 2);
+      ctx.lineTo(bx, y + 8);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = '#4c4a44';
+    ctx.strokeRect(x + 1, y + 1, w - 2, 7);
+    // Padlock in the middle of the grate.
+    const lx = x + w / 2,
+      ly = y - 6 + (reduced ? 0 : Math.sin(time * 2) * 1);
+    ctx.strokeStyle = '#c9a23a';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(lx, ly - 4, 6, Math.PI, 0);
+    ctx.stroke();
+    ctx.fillStyle = '#e8c04a';
+    ctx.fillRect(lx - 8, ly - 4, 16, 13);
+    ctx.fillStyle = '#5a4210';
+    ctx.fillRect(lx - 1.5, ly, 3, 6);
+  }
+  ctx.restore();
+}
+
+function drawKey(ctx, x, y) {
+  ctx.save();
+  ctx.strokeStyle = '#ffe58b';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.arc(x + 9, y + 10, 7, 0, Math.PI * 2);
+  ctx.moveTo(x + 16, y + 10);
+  ctx.lineTo(x + 30, y + 10);
+  ctx.lineTo(x + 30, y + 19);
+  ctx.moveTo(x + 24, y + 10);
+  ctx.lineTo(x + 24, y + 16);
+  ctx.stroke();
+  ctx.restore();
+}
+
+export function drawCoin(ctx, cx, cy, time, size = 9) {
+  const spin = Math.abs(Math.cos(time * 3 + cx * 0.05));
+  const w = Math.max(2, size * spin);
+  ctx.save();
+  ctx.fillStyle = '#8a5e10';
+  ctx.fillRect(cx - w - 1, cy - size - 1, w * 2 + 2, size * 2 + 2);
+  ctx.fillStyle = '#f2c23c';
+  ctx.fillRect(cx - w, cy - size, w * 2, size * 2);
+  ctx.fillStyle = '#ffe58b';
+  ctx.fillRect(cx - w + 1, cy - size + 2, Math.max(1, w * 0.6), size * 2 - 4);
+  if (spin > 0.5) {
+    ctx.fillStyle = '#b8861c';
+    ctx.fillRect(cx - 1, cy - size + 4, 2, size * 2 - 8);
   }
   ctx.restore();
 }
@@ -146,6 +208,8 @@ export function drawMaze(ctx, maze, players, time, reduced, width) {
     [...row].forEach((_, c) => {
       const kind = maze.tile(c, r);
       if (kind === 'dirt') dirtTile(ctx, c, r, maze, time);
+      else if (kind === 'sand') sandTile(ctx, c, r);
+      else if (kind === 'grate') return;
       else if (kind) rockTile(ctx, maze, c, r, kind);
       else {
         // Open cave: the jungle backdrop, dimmed.
@@ -156,7 +220,10 @@ export function drawMaze(ctx, maze, players, time, reduced, width) {
   );
   ctx.fillStyle = 'hsl(75, 10%, 15%)';
   ctx.fillRect(0, 0, width, ORIGIN_Y);
-  drawExit(ctx, time, reduced);
+  drawExit(ctx, maze, time, reduced);
+  for (const coin of maze.coins)
+    if (!coin.taken) drawCoin(ctx, coin.x + TILE / 2, coin.y + TILE - 14, time);
+  if (maze.key.carrier === null && !maze.key.used) drawKey(ctx, maze.key.x + 5, maze.key.y + 14);
   const agile = players[0];
   MAZE_RUNES.forEach((rune, i) => {
     const near = agile && Math.abs(agile.x + agile.w / 2 - (rune.x + rune.w / 2)) < 80;
@@ -234,6 +301,11 @@ export function drawGameOver(ctx, width, height) {
 }
 
 export function drawCarriedDiamond(ctx, maze, players, time) {
+  const k = maze.key;
+  if (k.carrier !== null) {
+    const p = players[k.carrier];
+    drawKey(ctx, p.x + p.w / 2 - 16, p.y - 44 + Math.sin(time * 3) * 2);
+  }
   const d = maze.diamond;
   if (d.carrier === null) return;
   const p = players[d.carrier];
@@ -245,7 +317,7 @@ export function drawMazeRewards(ctx, maze, time, reduced) {
   for (const effect of maze.effects) {
     const age = time - effect.at;
     ctx.save();
-    if (effect.kind === 'glimmer' && age < 0.9) {
+    if (effect.kind === 'coin' && age < 0.9) {
       const t = age / 0.9;
       const cx = effect.x + TILE / 2,
         cy = effect.y + TILE / 2;
@@ -307,13 +379,14 @@ export function drawMazeRewards(ctx, maze, time, reduced) {
 // Glimmer counter, plus the progress of the hold-to-leave safety net.
 export function drawMazeHud(ctx, maze, width, giveUpTime) {
   ctx.save();
-  const label = `✦ ${maze.glimmersFound}/${maze.glimmersTotal}`;
+  const label = `${maze.coinsFound}/${maze.coinsTotal}`;
   ctx.font = '800 14px ui-monospace, monospace';
-  const w = ctx.measureText(label).width + 20;
+  const w = ctx.measureText(label).width + 40;
   ctx.fillStyle = 'rgba(14, 22, 20, 0.8)';
   ctx.beginPath();
   ctx.roundRect(width - w - 16, 14, w, 26, 8);
   ctx.fill();
+  drawCoin(ctx, width - w - 2, 27, 0, 7);
   ctx.fillStyle = '#ffe27a';
   ctx.textAlign = 'right';
   ctx.textBaseline = 'middle';

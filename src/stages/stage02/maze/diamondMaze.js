@@ -14,35 +14,36 @@ const MAX_FALL = 620;
 const ENEMY_SPEED = 52;
 const ENEMY_SIZE = { w: 30, h: 22 };
 const TRAPPED_TIME = 3; // only after the team has been provably stuck for a while
-const GLIMMER_SHARE = 0.3; // share of dirt cells hiding a small glimmer
+const SAND_STEP = 0.07; // seconds per sand cell of falling
 const HIT_COOLDOWN = 1.2; // seconds of red flicker after a beetle bite
 const STOMP_BOUNCE = 420;
 const CHECK_INTERVAL = 0.25;
 
-// Legend: # rock, . dirt, = narrow ceiling, ^ low ceiling, O boulder, D diamond,
-// E jungle beetle, S shrink rune, X exit (daylight shaft back to the ancient bridge),
-// 1/2 player spawns (players teleport in there).
-// Three levels: drop down through dirt, climb back via rock steps. Player 2 has to push the
-// middle boulder against the wall as a step to the exit before anyone digs the dirt plug under
-// its path. The diamond lies in a pit on the lowest level behind a crawlway that only the
-// shrunk Player 1 fits through; digging carelessly drops the hanging boulder onto it.
+// Legend: # rock, . dirt, $ dirt with a buried coin, : sand (falls and pours), c loose coin,
+// = narrow ceiling, ^ low ceiling, O boulder, D diamond, K key, E jungle beetle, S shrink
+// rune, X locked grate in the floor (the exit), 1/2 player spawns (players teleport in there).
+// Route: dig down from the top, Player 2 pushes the boulder in the middle corridor into its
+// hole, Player 1 shrinks and crawls east for the key. Releasing the sand above the corridor
+// fills the pit to the west; from there a dirt shaft drops into the exit chamber, where the
+// key opens the grate and both players fall through. The diamond sits under a sand column
+// with a boulder on top: grab it and get out before the sand and the boulder come down.
 export const MAZE_MAP = [
-  '############################ #',
-  '#######    ################# #',
-  '#   ...     . #######        #',
-  '# 12...  E  . ######        X#',
-  '#############.#####   ###   ##',
-  '#############.#      ###   ###',
-  '#########...     .  ###   ####',
-  '#########...  O   E ##   #####',
-  '################.####   ######',
-  '####O######     .###   #######',
-  '####. .. ..   .   ==  ########',
-  '####. .....  E   S   #########',
-  '###...  ######################',
-  '###    #######################',
-  '### D ########################',
   '##############################',
+  '#####:::::###   ##############',
+  '#####:::::#     .$############',
+  '#####:::::#12 Ec..############',
+  '######:::#######.###########O#',
+  '#######.########.##   ### cc:#',
+  '##      .$       ..    ==   :#',
+  '##      ..   cO  .$ E S  SK D#',
+  '##.#   #### ##################',
+  '##.#   #### ##################',
+  '##$###########################',
+  '##.###########################',
+  '##.#    ######################',
+  '#      c######################',
+  '#c    E ######################',
+  '####XX########################',
 ];
 
 export const cellRect = (c, r) => ({ x: c * TILE, y: ORIGIN_Y + r * TILE, w: TILE, h: TILE });
@@ -50,32 +51,39 @@ export const cellRect = (c, r) => ({ x: c * TILE, y: ORIGIN_Y + r * TILE, w: TIL
 function parse() {
   const tiles = [];
   const boulders = [];
-  const markers = { spawn: [], exit: [], runes: [], enemies: [] };
-  let diamond = null;
+  const markers = { spawn: [], exit: [], runes: [], enemies: [], coins: [], buried: [] };
+  const items = {};
   MAZE_MAP.forEach((row, r) =>
     [...row].forEach((ch, c) => {
-      const tile = { '#': 'rock', '.': 'dirt', '=': 'narrow', '^': 'low' }[ch];
-      tiles.push(tile ?? null);
+      const tile = { '#': 'rock', '.': 'dirt', $: 'dirt', ':': 'sand', '=': 'narrow' }[ch];
+      tiles.push(tile ?? (ch === '^' ? 'low' : ch === 'X' ? 'grate' : null));
       if (ch === 'O') boulders.push({ c, r });
-      if (ch === 'D') diamond = { c, r };
+      if (ch === 'D') items.diamond = { c, r };
+      if (ch === 'K') items.key = { c, r };
       if (ch === 'E') markers.enemies.push({ c, r });
       if (ch === 'X') markers.exit.push({ c, r });
+      if (ch === 'c') markers.coins.push({ c, r });
+      if (ch === '$') markers.buried.push(r * row.length + c);
       if (ch === 'S') markers.runes.push({ c, r, kind: ch });
       if (ch === '1' || ch === '2') markers.spawn[Number(ch) - 1] = { c, r };
     }),
   );
-  return { tiles, boulders, diamond, markers };
+  return { tiles, boulders, items, markers };
 }
 
 const COLS = MAZE_MAP[0].length;
 const ROWS = MAZE_MAP.length;
 const LAYOUT = parse();
 
-// The exit: standing in the daylight shaft takes a player back up to the ancient bridge.
+// The exit: a locked grate in the floor. Opened with the key, players drop through it.
 export const MAZE_EXIT = (() => {
-  const { c, r } = LAYOUT.markers.exit[0];
-  return { ...cellRect(c, r - 1), h: TILE * 2 };
+  const cells = LAYOUT.markers.exit;
+  const left = Math.min(...cells.map(({ c }) => c));
+  return { ...cellRect(left, cells[0].r), w: TILE * cells.length };
 })();
+const MAZE_BOTTOM = ORIGIN_Y + MAZE_MAP.length * TILE;
+const DIGGABLE = new Set(['dirt', 'sand']);
+const item = ({ c, r }) => ({ c, r, ...cellRect(c, r), state: 'rest', t: 0, vy: 0, carrier: null });
 export const MAZE_RUNES = LAYOUT.markers.runes.map(({ c, r, kind }) => ({
   kind,
   x: c * TILE + 7,
@@ -91,11 +99,6 @@ function tileRect(kind, c, r) {
   return rect;
 }
 
-const hashCell = (i) => {
-  const v = Math.sin(i * 91.7 + 12.9) * 43758.5453;
-  return v - Math.floor(v);
-};
-
 const feet = (p) => ({ x: p.x + p.w / 2, y: p.y + p.h });
 
 function inReach(player, rect, reach = 26) {
@@ -104,6 +107,29 @@ function inReach(player, rect, reach = 26) {
     player.y + player.h >= rect.y &&
     player.y <= rect.y + rect.h
   );
+}
+
+// One sand step over a tile grid: straight down if free, otherwise pour off the pile to one
+// side (alternating). Bottom-up so a column falls together. Returns whether anything moved.
+export function stepSand(tiles, blocked, flip) {
+  let moved = false;
+  for (let r = ROWS - 2; r >= 0; r--)
+    for (let k = 0; k < COLS; k++) {
+      const c = flip ? COLS - 1 - k : k;
+      if (tiles[r * COLS + c] !== 'sand') continue;
+      const open = (cc, rr) =>
+        cc >= 0 && cc < COLS && rr < ROWS && !tiles[rr * COLS + cc] && !blocked(cc, rr);
+      let to = null;
+      if (open(c, r + 1)) to = [c, r + 1];
+      else
+        for (const d of flip ? [1, -1] : [-1, 1])
+          if (!to && open(c + d, r) && open(c + d, r + 1)) to = [c + d, r + 1];
+      if (!to) continue;
+      tiles[r * COLS + c] = null;
+      tiles[to[1] * COLS + to[0]] = 'sand';
+      moved = true;
+    }
+  return moved;
 }
 
 export class DiamondMaze {
@@ -117,8 +143,11 @@ export class DiamondMaze {
       t: 0,
       vy: 0,
     }));
-    const { c, r } = LAYOUT.diamond;
-    this.diamond = { c, r, ...cellRect(c, r), state: 'rest', t: 0, vy: 0, carrier: null };
+    this.diamond = item(LAYOUT.items.diamond);
+    this.key = { ...item(LAYOUT.items.key), used: false };
+    this.locked = true;
+    this.unlockedAt = null;
+    this.sandClock = 0;
     this.enemies = LAYOUT.markers.enemies.map(({ c, r }, i) => ({
       x: c * TILE + (TILE - ENEMY_SIZE.w) / 2,
       y: ORIGIN_Y + (r + 1) * TILE - ENEMY_SIZE.h,
@@ -128,12 +157,11 @@ export class DiamondMaze {
       alive: true,
     }));
     this.trappedFor = 0;
-    // Small glimmers hidden in the dirt: pure reward for digging, no effect on the route.
-    this.glimmers = new Set(
-      this.tiles.flatMap((kind, i) => (kind === 'dirt' && hashCell(i) < GLIMMER_SHARE ? [i] : [])),
-    );
-    this.glimmersTotal = this.glimmers.size;
-    this.glimmersFound = 0;
+    // Coins: buried in dirt or loose in the caves. Pure reward, no effect on the route.
+    this.buriedCoins = new Set(LAYOUT.markers.buried);
+    this.coins = LAYOUT.markers.coins.map(({ c, r }) => ({ ...cellRect(c, r), taken: false }));
+    this.coinsTotal = this.buriedCoins.size + this.coins.length;
+    this.coinsFound = 0;
     this.streak = { count: 0, at: -Infinity };
     this.shakeUntil = 0;
     this.giveUp = 0;
@@ -146,7 +174,7 @@ export class DiamondMaze {
     this.crushed = null;
     this.rockSolids = [];
     this.tiles.forEach((kind, i) => {
-      if (kind && kind !== 'dirt')
+      if (kind && !DIGGABLE.has(kind) && kind !== 'grate')
         this.rockSolids.push(tileRect(kind, i % COLS, Math.floor(i / COLS)));
     });
     this.narrows = this.tiles.flatMap((kind, i) =>
@@ -167,7 +195,8 @@ export class DiamondMaze {
   get solids() {
     const dirt = [];
     this.tiles.forEach((kind, i) => {
-      if (kind === 'dirt') dirt.push(cellRect(i % COLS, Math.floor(i / COLS)));
+      if (DIGGABLE.has(kind) || kind === 'grate')
+        dirt.push(cellRect(i % COLS, Math.floor(i / COLS)));
     });
     return [
       ...this.rockSolids,
@@ -182,8 +211,9 @@ export class DiamondMaze {
     if (['narrow', 'low'].includes(this.tile(c, r - 1))) return false;
     if (this.boulders.some((b) => b !== self && b.c === c && (b.r === r || b.toR === r)))
       return false;
-    const d = this.diamond;
-    if (d !== self && d.carrier === null && d.c === c && d.r === r) return false;
+    for (const thing of [this.diamond, this.key])
+      if (thing !== self && thing.carrier === null && !thing.used && thing.c === c && thing.r === r)
+        return false;
     const rect = cellRect(c, r);
     return !players.some((player) => overlaps(player, rect));
   }
@@ -195,23 +225,39 @@ export class DiamondMaze {
     if (input.crouch && player.grounded) probe.y += 4;
     let dug = false;
     this.tiles.forEach((kind, i) => {
-      if (kind !== 'dirt') return;
+      if (!DIGGABLE.has(kind)) return;
       const c = i % COLS,
         r = Math.floor(i / COLS);
       if (overlaps(probe, cellRect(c, r))) {
         this.tiles[i] = null;
         this.effects.push({ kind: 'dust', ...cellRect(c, r), at: this.time });
         dug = true;
-        if (this.glimmers.delete(i)) {
-          this.glimmersFound++;
-          this.streak.count = this.time - this.streak.at < 3 ? this.streak.count + 1 : 0;
-          this.streak.at = this.time;
-          this.effects.push({ kind: 'glimmer', ...cellRect(c, r), at: this.time });
-          stage?.sounds.glimmer?.(this.streak.count);
-        } else stage?.sounds.dig?.();
+        if (this.buriedCoins.delete(i)) this.collectCoin(cellRect(c, r), stage);
+        else stage?.sounds.dig?.();
       }
     });
     return dug;
+  }
+
+  collectCoin(rect, stage) {
+    this.coinsFound++;
+    this.streak.count = this.time - this.streak.at < 3 ? this.streak.count + 1 : 0;
+    this.streak.at = this.time;
+    this.effects.push({ kind: 'coin', x: rect.x, y: rect.y, at: this.time });
+    stage?.sounds.glimmer?.(this.streak.count);
+  }
+
+  // Sand falls straight down, or pours sideways off a pile, one cell per SAND_STEP.
+  updateSand(dt, players) {
+    this.sandClock += dt;
+    let moved = false;
+    while (this.sandClock >= SAND_STEP) {
+      this.sandClock -= SAND_STEP;
+      this.sandFlip = !this.sandFlip;
+      moved =
+        stepSand(this.tiles, (c, r) => !this.cellFree(c, r, null, players), this.sandFlip) || moved;
+    }
+    return moved;
   }
 
   tryPush(player, move, stage) {
@@ -274,14 +320,16 @@ export class DiamondMaze {
     }
   }
 
-  // After player movement: objects, gravity, crush, pickup and the exit portal.
+  // After player movement: sand, objects, gravity, crush, pickups, the lock and the exit.
   afterMove(dt, stage) {
     const { players } = stage;
-    for (const boulder of this.boulders) this.updateObject(boulder, dt, players, true, stage);
-    const diamond = this.diamond;
+    const inside = players.filter((player) => !this.exited.has(player.id));
+    this.updateSand(dt, inside);
+    for (const boulder of this.boulders) this.updateObject(boulder, dt, inside, true, stage);
+    const { diamond, key } = this;
     if (diamond.carrier === null) {
-      this.updateObject(diamond, dt, players, false, stage);
-      const taker = players.find((player) => overlaps(player, diamond));
+      this.updateObject(diamond, dt, inside, false, stage);
+      const taker = inside.find((player) => overlaps(player, diamond));
       if (taker) {
         diamond.carrier = taker.id;
         this.effects.push({ kind: 'treasure', x: diamond.x, y: diamond.y, at: this.time });
@@ -289,13 +337,30 @@ export class DiamondMaze {
         stage.sounds.treasure?.();
       }
     }
-    // Leaving through the daylight shaft works with or without the diamond.
-    for (const player of players) {
-      if (this.exited.has(player.id) || !overlaps(player, MAZE_EXIT)) continue;
+    if (key.carrier === null && !key.used) {
+      this.updateObject(key, dt, inside, false, stage);
+      const taker = inside.find((player) => overlaps(player, key));
+      if (taker) {
+        key.carrier = taker.id;
+        this.effects.push({ kind: 'coin', x: key.x, y: key.y, at: this.time });
+        stage.sounds.magic?.();
+      }
+    }
+    for (const coin of this.coins) {
+      if (coin.taken || !inside.some((player) => overlaps(player, coin))) continue;
+      coin.taken = true;
+      this.collectCoin(coin, stage);
+    }
+    // The key opens the grate as soon as its carrier stands on it.
+    if (this.locked && key.carrier !== null) {
+      const carrier = players[key.carrier];
+      if (overlaps(carrier, { ...MAZE_EXIT, y: MAZE_EXIT.y - 6, h: 12 })) this.unlock(stage);
+    }
+    // Through the open grate players fall out of the bottom of the maze.
+    for (const player of inside) {
+      if (player.y < MAZE_BOTTOM + 8) continue;
       this.exited.add(player.id);
       if (diamond.carrier === player.id) this.diamondOut = true;
-      this.effects.push({ kind: 'grow', ...feet(player), at: this.time });
-      stage.sounds.magic?.();
       if (player.id === AGILITY) this.resetSize(player);
     }
     if (this.exited.size === players.length) this.result = this.diamondOut ? 'won' : 'left';
@@ -312,6 +377,23 @@ export class DiamondMaze {
         },
       });
     this.effects = this.effects.filter((effect) => this.time - effect.at < 1.2);
+  }
+
+  unlock(stage) {
+    this.locked = false;
+    this.unlockedAt = this.time;
+    this.key.used = true;
+    this.key.carrier = null;
+    for (const { c, r } of LAYOUT.markers.exit) this.tiles[r * COLS + c] = null;
+    this.effects.push({
+      kind: 'treasure',
+      x: MAZE_EXIT.x + TILE / 2,
+      y: MAZE_EXIT.y,
+      at: this.time,
+    });
+    this.shakeUntil = this.time + 0.3;
+    stage.sounds.stone?.(0.6);
+    stage.sounds.magic?.();
   }
 
   updateObject(object, dt, players, heavy, stage) {
@@ -414,7 +496,7 @@ export class DiamondMaze {
   // Grid helpers shared by enemies and the solvability check.
   blocks(c, r, passable = new Set()) {
     const kind = this.tile(c, r);
-    if (kind && kind !== 'dirt') return true;
+    if (kind && !DIGGABLE.has(kind)) return true;
     return this.boulders.some((b) => b.c === c && b.r === r && !passable.has(b));
   }
 
@@ -535,19 +617,34 @@ export class DiamondMaze {
             if (support(c + 3 * d, r + 1) && fits(c + 3 * d, r)) visit(c + 3 * d, r);
         }
       }
-      if (this.tile(c, r + 1) === 'dirt') visit(c, r + 1);
+      if (DIGGABLE.has(this.tile(c, r + 1))) visit(c, r + 1);
     }
     return seen;
   }
 
-  // Can every player still in the maze reach the exit? Boulders Player 2 can push count as
-  // movable: out of the way, or slid along their floor to serve as a step.
+  // Where the sand would end up if every dirt plug holding it were dug away: those cells may
+  // become floor, so the escape check counts them as possible support.
+  predictSand() {
+    const tiles = [...this.tiles];
+    for (let pass = 0; pass < ROWS; pass++)
+      tiles.forEach((kind, i) => {
+        if (kind === 'sand' && tiles[i + COLS] === 'dirt') tiles[i + COLS] = null;
+      });
+    const blocked = (c, r) =>
+      this.boulders.some((b) => b.c === c && b.r === r) ||
+      [this.diamond, this.key].some((t) => t.carrier === null && !t.used && t.c === c && t.r === r);
+    for (let i = 0; i < 200 && stepSand(tiles, blocked, i % 2 === 0); i++);
+    return tiles.flatMap((kind, i) => (kind === 'sand' && this.tiles[i] !== 'sand' ? [i] : []));
+  }
+
+  // Can everyone still inside get out? Needs the grate (open, or the key can reach it) and a
+  // way down to it for each player. Boulders Player 2 can push count as movable: out of the
+  // way, or slid along their floor as a step. Fresh sand counts as possible floor.
   canEscape(players) {
     const p2 = players[STRENGTH];
     const passable = new Set();
-    const steps = new Set();
+    const steps = new Set(this.predictSand());
     const key = (c, r) => r * COLS + c;
-    const exit = this.cellOf(MAZE_EXIT);
     const inside = players.filter((player) => !this.exited.has(player.id));
     for (let pass = 0; pass < 4; pass++) {
       const before = passable.size;
@@ -568,10 +665,16 @@ export class DiamondMaze {
       }
       if (passable.size === before) break;
     }
-    return inside.every((player) =>
-      this.reach(this.cellsOf(player), player.id === AGILITY, passable, steps).has(
-        key(exit.c, exit.r),
-      ),
+    const targets = LAYOUT.markers.exit.flatMap(({ c, r }) => [key(c, r - 1), key(c, r)]);
+    const reachFrom = (start, id) => this.reach(start, id === AGILITY, passable, steps);
+    const escapes = (set) => targets.some((t) => set.has(t));
+    const reaches = new Map(inside.map((p) => [p.id, reachFrom(this.cellsOf(p), p.id)]));
+    if (!inside.every((p) => escapes(reaches.get(p.id)))) return false;
+    if (!this.locked) return true;
+    const k = this.key;
+    if (k.carrier !== null) return !this.exited.has(k.carrier);
+    return inside.some(
+      (p) => reaches.get(p.id).has(key(k.c, k.r)) && escapes(reachFrom({ c: k.c, r: k.r }, p.id)),
     );
   }
 

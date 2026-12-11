@@ -298,7 +298,7 @@ export class Stage2 {
     this.solids = [...Object.values(LAND), ...this.plank.solids];
     if (at === 'bridge' || at === 'diamond') {
       if (at === 'diamond') openGate();
-      this.returnToBridge(at === 'diamond');
+      this.returnToBridge(at === 'diamond' ? 'won' : 'left');
       this.talk = null;
       this.talkQueue = [];
       return;
@@ -324,11 +324,11 @@ export class Stage2 {
     this.talk = null;
     this.talkQueue = [];
     this.opening = new PortalOpening();
-    this.say(AGILITY, 'Een groene diamant! Samen krijgen we die wel hier.');
   }
 
   // Back at the ancient bridge: with the diamond when the maze was solved, without after a death.
-  returnToBridge(won) {
+  returnToBridge(result) {
+    const won = result === 'won';
     if (won) {
       this.session.gems.green = true;
       this.progress.secretPart2 = true;
@@ -350,10 +350,8 @@ export class Stage2 {
     this.talk = null;
     this.talkQueue = [];
     this.opening = new PortalOpening();
-    if (won) {
-      this.say(AGILITY, 'We hebben de diamant!');
-      this.say(STRENGTH, 'Goed teamwork!');
-    } else this.say(STRENGTH, 'Au... De diamant is weg, we moeten opnieuw.');
+    if (result === 'won' || result === 'left') this.say(AGILITY, 'We zijn er weer uit!');
+    else this.say(STRENGTH, 'Au... dat ging mis.');
   }
 
   updateMaze(dt, inputs) {
@@ -363,13 +361,14 @@ export class Stage2 {
     if (maze.result) {
       this.mazeEndAt ??= this.time + (maze.result === 'trapped' ? GAME_OVER_TIME : MAZE_END_DELAY);
       if (maze.result === 'dead') this.say(maze.crushed, 'Aaahh!');
-      if (this.time >= this.mazeEndAt) this.returnToBridge(maze.result === 'won');
+      if (this.time >= this.mazeEndAt) this.returnToBridge(maze.result);
       return;
     }
     maze.beforeMove(dt, this, inputs);
     const solids = maze.solids;
     this.solids = solids;
     for (const [index, player] of this.players.entries()) {
+      if (maze.exited.has(index)) continue;
       const input = maze.frozen(index)
         ? lockedInput(inputs[index])
         : { ...inputs[index], interact: false };
@@ -684,7 +683,7 @@ export class Stage2 {
   getHintMessage() {
     if (this.section === 'gate') return this.getGateHint();
     if (this.section === 'maze')
-      return 'Breng de groene diamant naar het portaal. Loop tegen aarde om te graven; rotsblokken vallen als er niets meer onder ligt. Alleen Spirit of Strength kan ze duwen, Spirit of Agility kruipt na het krimpen door lage gangen. Pas op voor de kevers.';
+      return 'Loop tegen aarde om te graven, bukken graaft omlaag. Rotsblokken vallen als je de aarde eronder weghaalt. Alleen Spirit of Strength kan ze duwen, en een rotsblok tegen een muur is een opstapje. Spirit of Agility krimpt bij het blauwe symbool en kruipt door lage gangen. Spring op kevers om ze uit te schakelen. Het daglicht leidt naar buiten.';
     if (this.players.some((player) => onExitBank(player)))
       return 'De oude brug is ingestort. Waar zou die diepte naartoe leiden?';
     if (this.players.some((player) => this.plank.canDiscover(player)))
@@ -738,6 +737,7 @@ export class Stage2 {
     drawBackground(ctx);
     drawMaze(ctx, this.maze, this.players, time, reduced, WIDTH);
     this.players.forEach((player) => {
+      if (this.maze.exited.has(player.id)) return;
       ctx.save();
       ctx.globalAlpha *= this.opening?.playerOpacity ?? 1;
       // Hit by a beetle: flicker red while briefly invulnerable.

@@ -19,25 +19,28 @@ const STOMP_BOUNCE = 420;
 const CHECK_INTERVAL = 0.25;
 
 // Legend: # rock, . dirt, = narrow ceiling, ^ low ceiling, O boulder, D diamond,
-// E jungle beetle, P portal, S shrink rune, R return rune, 1/2 player spawns.
-// One tier with two push pits, a crawlway, hanging boulders, beetles and a diamond above a
-// deep pocket: digging the diamond down too far traps it (GAME OVER).
+// E jungle beetle, S shrink rune, X exit (daylight shaft back to the ancient bridge),
+// 1/2 player spawns (players teleport in there).
+// Three levels: drop down through dirt, climb back via rock steps. Player 2 has to push the
+// middle boulder against the wall as a step to the exit before anyone digs the dirt plug under
+// its path. The diamond lies in a pit on the lowest level behind a crawlway that only the
+// shrunk Player 1 fits through; digging carelessly drops the hanging boulder onto it.
 export const MAZE_MAP = [
-  '##############################',
-  '##############################',
-  '##############################',
-  '###########O##########  O   ##',
-  '########^  .#^########  .  D##',
-  '#P   .            ====     .##',
-  '#P 12.  O  E O  S     R E  .##',
-  '######### #### ############.##',
-  '########################### ##',
-  '########################### ##',
-  '##############################',
-  '##############################',
-  '##############################',
-  '##############################',
-  '##############################',
+  '############################ #',
+  '#######    ################# #',
+  '#   ...     . #######        #',
+  '# 12...  E  . ######        X#',
+  '#############.#####   ###   ##',
+  '#############.#      ###   ###',
+  '#########...     .  ###   ####',
+  '#########...  O   E ##   #####',
+  '################.####   ######',
+  '####O######     .###   #######',
+  '####. .. ..   .   ==  ########',
+  '####. .....  E   S   #########',
+  '###...  ######################',
+  '###    #######################',
+  '### D ########################',
   '##############################',
 ];
 
@@ -46,7 +49,7 @@ export const cellRect = (c, r) => ({ x: c * TILE, y: ORIGIN_Y + r * TILE, w: TIL
 function parse() {
   const tiles = [];
   const boulders = [];
-  const markers = { spawn: [], portal: [], runes: [], enemies: [] };
+  const markers = { spawn: [], exit: [], runes: [], enemies: [] };
   let diamond = null;
   MAZE_MAP.forEach((row, r) =>
     [...row].forEach((ch, c) => {
@@ -55,8 +58,8 @@ function parse() {
       if (ch === 'O') boulders.push({ c, r });
       if (ch === 'D') diamond = { c, r };
       if (ch === 'E') markers.enemies.push({ c, r });
-      if (ch === 'P') markers.portal.push({ c, r });
-      if (ch === 'S' || ch === 'R') markers.runes.push({ c, r, kind: ch });
+      if (ch === 'X') markers.exit.push({ c, r });
+      if (ch === 'S') markers.runes.push({ c, r, kind: ch });
       if (ch === '1' || ch === '2') markers.spawn[Number(ch) - 1] = { c, r };
     }),
   );
@@ -67,10 +70,10 @@ const COLS = MAZE_MAP[0].length;
 const ROWS = MAZE_MAP.length;
 const LAYOUT = parse();
 
-export const MAZE_PORTAL = (() => {
-  const cells = LAYOUT.markers.portal;
-  const top = Math.min(...cells.map(({ r }) => r));
-  return { ...cellRect(cells[0].c, top), h: TILE * cells.length };
+// The exit: standing in the daylight shaft takes a player back up to the ancient bridge.
+export const MAZE_EXIT = (() => {
+  const { c, r } = LAYOUT.markers.exit[0];
+  return { ...cellRect(c, r - 1), h: TILE * 2 };
 })();
 export const MAZE_RUNES = LAYOUT.markers.runes.map(({ c, r, kind }) => ({
   kind,
@@ -119,6 +122,8 @@ export class DiamondMaze {
       alive: true,
     }));
     this.trappedFor = 0;
+    this.exited = new Set();
+    this.diamondOut = false;
     this.nextCheck = 0;
     this.size = createShrinkState();
     this.result = null;
@@ -224,6 +229,7 @@ export class DiamondMaze {
   }
 
   frozen(id) {
+    if (this.exited.has(id)) return true;
     return id === AGILITY && ['shrinking', 'growing'].includes(this.size.phase);
   }
 
@@ -256,13 +262,19 @@ export class DiamondMaze {
       const taker = players.find((player) => overlaps(player, diamond));
       if (taker) {
         diamond.carrier = taker.id;
-        stage.say(taker.id, 'Ik heb de diamant! Snel naar het portaal!');
         stage.sounds.magic?.();
       }
-    } else {
-      const carrier = players[diamond.carrier];
-      if (overlaps(carrier, MAZE_PORTAL)) this.result = 'won';
     }
+    // Leaving through the daylight shaft works with or without the diamond.
+    for (const player of players) {
+      if (this.exited.has(player.id) || !overlaps(player, MAZE_EXIT)) continue;
+      this.exited.add(player.id);
+      if (diamond.carrier === player.id) this.diamondOut = true;
+      this.effects.push({ kind: 'grow', ...feet(player), at: this.time });
+      stage.sounds.magic?.();
+      if (player.id === AGILITY) this.resetSize(player);
+    }
+    if (this.exited.size === players.length) this.result = this.diamondOut ? 'won' : 'left';
     this.updateEnemies(dt, stage);
     this.updateTrapped(dt, stage);
     const agile = players[AGILITY];
@@ -445,15 +457,17 @@ export class DiamondMaze {
   }
 
   // Cells a player can stand in (two cells tall, or one under a crawl ceiling for Player 1).
-  reach(start, canCrawl, passable) {
+  // `steps` are cells a pushable boulder can still be slid onto, so they may become a step.
+  reach(start, canCrawl, passable, steps = new Set()) {
+    const key = (c, r) => r * COLS + c;
     const free = (c, r) => !this.blocks(c, r, passable);
+    const support = (c, r) => steps.has(key(c, r)) || this.supports(c, r);
     const fits = (c, r) =>
       free(c, r) && (free(c, r - 1) || (canCrawl && this.tile(c, r - 1) === 'narrow'));
     const settle = (c, r) => {
-      while (r < ROWS - 1 && !this.supports(c, r + 1)) r++;
+      while (r < ROWS - 1 && !support(c, r + 1)) r++;
       return r;
     };
-    const key = (c, r) => r * COLS + c;
     const seen = new Set();
     const queue = [];
     const visit = (c, r) => {
@@ -469,7 +483,7 @@ export class DiamondMaze {
       for (const d of [-1, 1]) {
         visit(c + d, r);
         // One-cell step up with room to jump.
-        if (this.supports(c + d, r) && free(c, r - 2) && free(c, r - 1))
+        if (support(c + d, r) && free(c, r - 2) && free(c, r - 1))
           if (fits(c + d, r - 1)) visit(c + d, r - 1);
       }
       if (this.tile(c, r + 1) === 'dirt') visit(c, r + 1);
@@ -477,60 +491,52 @@ export class DiamondMaze {
     return seen;
   }
 
-  // Can the diamond still reach the portal? Boulders count as passable when Player 2 can
-  // push them or anyone can dig them loose from below.
-  solvable(players) {
-    const p1 = players[AGILITY],
-      p2 = players[STRENGTH];
+  // Can every player still in the maze reach the exit? Boulders Player 2 can push count as
+  // movable: out of the way, or slid along their floor to serve as a step.
+  canEscape(players) {
+    const p2 = players[STRENGTH];
     const passable = new Set();
-    let r1, r2;
-    for (let pass = 0; pass < 5; pass++) {
-      r1 = this.reach(this.cellOf(p1), true, passable);
-      r2 = this.reach(this.cellOf(p2), false, passable);
+    const steps = new Set();
+    const key = (c, r) => r * COLS + c;
+    const exit = this.cellOf(MAZE_EXIT);
+    const inside = players.filter((player) => !this.exited.has(player.id));
+    for (let pass = 0; pass < 4; pass++) {
       const before = passable.size;
-      const has = (set, c, r) => set.has(r * COLS + c);
+      const r2 = this.exited.has(STRENGTH)
+        ? new Set()
+        : this.reach(this.cellOf(p2), false, passable, steps);
       for (const b of this.boulders) {
-        if (passable.has(b)) continue;
-        for (const d of [-1, 1])
-          if (has(r2, b.c - d, b.r) && this.cellFree(b.c + d, b.r, b)) passable.add(b);
-        let k = b.r + 1;
-        while (this.tile(b.c, k) === 'dirt') k++;
-        if (k > b.r + 1 && !this.blocks(b.c, k))
-          for (let s = k + 1; s <= k + 3; s++)
-            if (has(r1, b.c, s) || has(r2, b.c, s)) passable.add(b);
+        if (passable.has(b) || b.state !== 'rest') continue;
+        for (const d of [-1, 1]) {
+          if (!r2.has(key(b.c - d, b.r)) || !this.cellFree(b.c + d, b.r, b)) continue;
+          passable.add(b);
+          let c = b.c;
+          while (this.cellFree(c + d, b.r, b) && this.supports(c + d, b.r + 1)) {
+            c += d;
+            steps.add(key(c, b.r));
+          }
+        }
       }
       if (passable.size === before) break;
     }
-    const portal = this.cellOf({ ...MAZE_PORTAL, y: MAZE_PORTAL.y, h: MAZE_PORTAL.h });
-    const reachesPortal = (set) => set.has(portal.r * COLS + portal.c);
-    const d = this.diamond;
-    if (d.carrier !== null) {
-      const carrier = players[d.carrier];
-      return reachesPortal(this.reach(this.cellOf(carrier), d.carrier === AGILITY, passable));
-    }
-    const grabs = (set, canCrawl) =>
-      [...set].some((cell) => {
-        const c = cell % COLS,
-          r = Math.floor(cell / COLS);
-        if (c !== d.c || r < d.r) return false;
-        for (let k = d.r + 1; k < r - 1; k++) if (this.blocks(c, k, passable)) return false;
-        return reachesPortal(this.reach({ c, r }, canCrawl, passable));
-      });
-    return grabs(r1, true) || grabs(r2, false);
+    return inside.every((player) =>
+      this.reach(this.cellOf(player), player.id === AGILITY, passable, steps).has(
+        key(exit.c, exit.r),
+      ),
+    );
   }
 
   updateTrapped(dt, stage) {
     if (this.result) return;
     const settled =
       this.boulders.every((b) => b.state === 'rest') &&
-      ['rest'].includes(this.diamond.state) &&
-      stage.players.every((p) => p.grounded) &&
+      stage.players.every((p) => p.grounded || this.exited.has(p.id)) &&
       this.size.phase !== 'shrinking' &&
       this.size.phase !== 'growing';
     if (!settled) return;
     if (this.time >= this.nextCheck) {
       this.nextCheck = this.time + CHECK_INTERVAL;
-      this.stuck = !this.solvable(stage.players);
+      this.stuck = !this.canEscape(stage.players);
     }
     this.trappedFor = this.stuck ? this.trappedFor + dt : 0;
     if (this.trappedFor >= TRAPPED_TIME) this.result = 'trapped';

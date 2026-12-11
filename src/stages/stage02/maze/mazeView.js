@@ -1,6 +1,6 @@
 import { drawAsset } from '../gate/gateAssets.js';
-import { drawPortal, runeStone } from '../gate/gateView.js';
-import { MAZE_MAP, MAZE_PORTAL, MAZE_RUNES, ORIGIN_Y, TILE, cellRect } from './diamondMaze.js';
+import { runeStone } from '../gate/gateView.js';
+import { MAZE_EXIT, MAZE_MAP, MAZE_RUNES, ORIGIN_Y, TILE, cellRect } from './diamondMaze.js';
 
 // Rendering only; the maze grid and objects come from DiamondMaze.
 const hash = (n) => {
@@ -101,6 +101,37 @@ export function drawDiamond(ctx, cx, cy, time, size = 13) {
   });
 }
 
+// Daylight falling down the shaft that leads back up to the ancient bridge.
+function drawExit(ctx, time, reduced) {
+  const { x, w } = MAZE_EXIT;
+  const bottom = MAZE_EXIT.y + MAZE_EXIT.h;
+  ctx.save();
+  const light = ctx.createLinearGradient(0, 0, 0, bottom);
+  light.addColorStop(0, '#fff4c8cc');
+  light.addColorStop(1, '#fff4c81a');
+  ctx.fillStyle = light;
+  ctx.fillRect(x + 2, 0, w - 4, bottom);
+  const sway = reduced ? 0 : Math.sin(time * 1.6) * 3;
+  ctx.strokeStyle = '#4f7a3a';
+  ctx.lineWidth = 3;
+  for (const [dx, len] of [
+    [9, 110],
+    [27, 80],
+  ]) {
+    ctx.beginPath();
+    ctx.moveTo(x + dx, 0);
+    ctx.quadraticCurveTo(x + dx + sway, len / 2, x + dx - sway / 2, len);
+    ctx.stroke();
+  }
+  ctx.fillStyle = '#fff8dc';
+  for (let i = 0; i < 6; i++) {
+    const t = reduced ? i / 6 : (time * 0.3 + i / 6) % 1;
+    ctx.globalAlpha = Math.sin(t * Math.PI) * 0.8;
+    ctx.fillRect(x + 6 + ((i * 13) % (w - 12)), t * bottom, 2, 2);
+  }
+  ctx.restore();
+}
+
 export function drawMaze(ctx, maze, players, time, reduced, width) {
   MAZE_MAP.forEach((row, r) =>
     [...row].forEach((_, c) => {
@@ -116,7 +147,7 @@ export function drawMaze(ctx, maze, players, time, reduced, width) {
   );
   ctx.fillStyle = 'hsl(75, 10%, 15%)';
   ctx.fillRect(0, 0, width, ORIGIN_Y);
-  drawPortal(ctx, MAZE_PORTAL, time, reduced);
+  drawExit(ctx, time, reduced);
   const agile = players[0];
   MAZE_RUNES.forEach((rune, i) => {
     const near = agile && Math.abs(agile.x + agile.w / 2 - (rune.x + rune.w / 2)) < 80;

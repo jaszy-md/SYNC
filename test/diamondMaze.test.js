@@ -140,3 +140,15 @@ test('beetles bite players but are crushed by falling boulders', () => {
   assert.equal(target.alive, false);
   assert.ok(hazard.r > 3);
 });
+
+test('dev skip points jump straight to the bridge, gate, open portal or maze', () => {
+  const expected = { bridge: 'crossing', gate: 'gate', portal: 'gate', maze: 'maze' };
+  for (const [at, section] of Object.entries(expected)) {
+    const stage = new Stage2(CHARACTERS.slice(0, 2));
+    stage.devSkip(at);
+    assert.equal(stage.section, section, at);
+    assert.equal(stage.powers.granted, true);
+    if (at === 'portal') assert.equal(stage.gate.door.state, 'open');
+    if (at === 'gate') assert.equal(stage.gate.door.state, 'locked');
+  }
+});

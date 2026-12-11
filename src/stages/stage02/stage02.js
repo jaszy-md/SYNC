@@ -274,6 +274,29 @@ export class Stage2 {
       this.say(STRENGTH, 'Het portaal is er nog. Nog een poging?');
   }
 
+  // Dev-only test shortcuts, called by npm run stage2:<point>. Never used in normal play.
+  devSkip(at) {
+    this.powers.granted = true;
+    this.energy.state = 'done';
+    const openGate = () => {
+      this.gate ??= new ForgottenGate();
+      this.gate.block.progress = 1;
+      Object.assign(this.gate.door, { state: 'open', progress: 1 });
+      this.gate.openedAt = this.time - 10;
+      this.gate.completed = true;
+      this.progress.secretPart1 = true;
+    };
+    if (at === 'bridge') {
+      this.players = this.players.map(({ id, character }) => spawnPlayer(id, character, 'bridge'));
+      return;
+    }
+    if (at !== 'gate') openGate();
+    this.enterGate();
+    if (at === 'maze') this.enterMaze();
+    this.talk = null;
+    this.talkQueue = [];
+  }
+
   enterMaze() {
     this.section = 'maze';
     this.maze = new DiamondMaze();

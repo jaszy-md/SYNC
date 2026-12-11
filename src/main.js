@@ -68,6 +68,9 @@ async function start(stageId) {
     input.clear();
     accumulator = 0;
     stage = stageId === 1 ? manager.newRun(stageId, characters) : manager.load(stageId, characters);
+    // Dev-only shortcut (npm run stage2:gate etc.); never present in production builds.
+    if (import.meta.env.DEV && devLaunch?.at && stageId === devLaunch.stageId)
+      stage.devSkip?.(devLaunch.at);
     stage.opening = new PortalOpening();
     hud.reset();
     ui.resetPanel();

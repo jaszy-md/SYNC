@@ -2,7 +2,7 @@ name: SYNC - Continuous Integration
 
 on:
   push:
-    branches: [main, stage2]
+    branches: [main, stage2/fix-ci-pipeline]
   pull_request:
     branches: [main]
 

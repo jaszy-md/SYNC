@@ -86,12 +86,36 @@ export const WIND_TEMPLE = {
     },
     {
       symbol: 'sun',
-      outlet: { x: 976, y: 276, w: 14, h: 20 },
+      outlet: { x: 1042, y: 272, w: 18, h: 22 },
       current: { x: 994, y: 160, w: 66, h: 116 },
       push: 150,
     },
   ],
   lier: { x: 812, y: 72, w: 26, h: 48 },
   rope: { x: 798, top: 64, down: 471, up: 78 },
-  portal: { x: 1150, y: 102, w: 36, h: 68 },
+  // Stage 1 portal arch (64x90 native) at 0.78 scale; visible but dormant from the start.
+  portal: { x: 1140, y: 100, w: 50, h: 70 },
+  // The wind source: an old turbine above the sluices blows into the one open intake.
+  fan: { x: 640, y: 452, r: 22 },
+  // Stone ducts from each sluice along the cliff faces to its vent mask (drawn only).
+  ducts: [
+    [
+      [608, 531],
+      [608, 592],
+      [788, 592],
+      [788, 488],
+    ],
+    [
+      [640, 531],
+      [640, 612],
+      [864, 612],
+      [864, 566],
+    ],
+    [
+      [672, 531],
+      [672, 634],
+      [1051, 634],
+      [1051, 294],
+    ],
+  ],
 };

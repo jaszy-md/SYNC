@@ -22,7 +22,7 @@ const slotCenter = (slot) => centerX(WIND_TEMPLE.sluices[slot]);
 
 // Task 02 – De Windtempel. Strength slides stones over three sluices; the one open sluice
 // sends a strong current through its vent, which lifts only a shrunk Agility. At the top
-// Agility lowers a long vine and hauls Strength up; together they open the Stage 3 portal.
+// Agility lowers a rope and hauls Strength up; together they open the Stage 3 portal.
 export class WindTemple {
   constructor() {
     this.slots = [...WIND_TEMPLE.startStones];
@@ -147,7 +147,7 @@ export class WindTemple {
     }
     if (target === 'rope') {
       if (id !== STRENGTH) {
-        stage.say(AGILITY, 'Ik hou het niet lang vol aan die liaan.', { cooldown: 5 });
+        stage.say(AGILITY, 'Ik hou het niet lang vol aan dat touw.', { cooldown: 5 });
         return true;
       }
       this.rope.occupant = id;
@@ -161,7 +161,7 @@ export class WindTemple {
       if (this.rope.state === 'up') {
         this.rope.state = 'lowering';
         stage.sounds.stone?.(1.2);
-        stage.sayOnce('lier', [[AGILITY, 'Pak de liaan, ik trek je omhoog!']]);
+        stage.sayOnce('lier', [[AGILITY, 'Pak het touw, ik draai je omhoog!']]);
       } else if (this.rope.state === 'down') this.rope.state = 'raising';
       return true;
     }

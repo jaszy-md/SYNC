@@ -467,12 +467,14 @@ export class Stage2 {
           return;
         }
         const partner = this.players.find((other, i) => i !== id && !fallen[i]);
-        // A partner up in the wind temple cannot follow: bring the faller back to the bank.
-        if (partner && partner.y + partner.h < LAND.nearBank.y - 100) {
-          fallen[id] = false;
-          if (id === AGILITY) this.temple.resetSize();
-          this.players[id] = spawnPlayer(id, player.character, 'bridge');
-          this.respawns[id] = new PortalOpening({ local: true });
+        // A partner up in the wind temple (or on the rope) cannot jump after them: the
+        // chasm pulls them along, so a fall always leads to the secret task.
+        if (partner && (partner.y + partner.h < LAND.nearBank.y - 100 || partner.hanging)) {
+          this.temple.dropRope(this);
+          this.say(partner.id, 'Ik kom je helpen!');
+          this.temple.effect('shrink', partner, this.time, '#9ef7ec');
+          this.sounds.magic?.();
+          fallen[partner.id] = true;
           return;
         }
         if (partner) {
@@ -796,16 +798,16 @@ export class Stage2 {
     if (temple.portalOpenAt !== null)
       return 'Het portaal naar Stage 03 is open. Stap er allebei in met je interactieknop.';
     if (temple.rope.occupant !== null)
-      return 'Spirit of Agility houdt de interactieknop bij de lier ingedrukt om de liaan op te takelen.';
+      return 'Spirit of Agility houdt de interactieknop bij de lier ingedrukt om het touw op te draaien.';
     if (feetOn(WIND_TEMPLE.ledge) || feetOn(WIND_TEMPLE.beam))
-      return 'Spirit of Agility kan de lier bedienen. Alleen Spirit of Strength houdt het lang genoeg vol aan die liaan.';
+      return 'Spirit of Agility kan de lier bedienen. Alleen Spirit of Strength houdt het lang genoeg vol aan dat touw.';
     if (feetOn(WIND_TEMPLE.ledgeB))
-      return 'Welk symbool hoort bij de stenen kop naast de hoogste richel?';
+      return 'Welke sluis voedt het masker aan de pilaar onder het portaal?';
     if (feetOn(WIND_TEMPLE.ledgeA))
       return 'Spirit of Strength kan de stenen over de sluizen schuiven. Eén open sluis = één sterke windstroom.';
     if (temple.size.phase === 'small')
-      return 'Ventielen blazen alleen als hun sluis open ligt. Kijk naar de symbolen.';
-    return 'Het blauwe symbool maakt Spirit of Agility licht genoeg voor de wind.';
+      return 'De oude turbine blaast alleen door de open sluis. Volg de buis naar het masker met hetzelfde symbool.';
+    return 'Het portaal rechtsboven is jullie uitgang. Het blauwe symbool maakt Spirit of Agility licht genoeg voor de wind.';
   }
 
   getTempleHints(bindings) {

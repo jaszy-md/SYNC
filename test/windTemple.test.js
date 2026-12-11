@@ -137,3 +137,22 @@ test('Strength cannot climb the temple without the vine', () => {
   assert.ok(feet(stage.players[STRENGTH]) >= LAND.nearBank.y - 1);
   assert.ok(!on(stage.players[STRENGTH], WIND_TEMPLE.ledgeA));
 });
+
+test('a fall into the chasm always leads to the secret task, also with the partner up in the temple; progress stays', () => {
+  const stage = atBank();
+  stage.temple.slots = [0, null, 1];
+  const agile = stage.players[AGILITY];
+  stage.temple.size.phase = 'small';
+  Object.assign(agile, { x: 720, y: WIND_TEMPLE.ledgeA.y - 22, w: 11, h: 22, sizeScale: 0.4 });
+  run(stage, 0.3);
+  assert.ok(on(agile, WIND_TEMPLE.ledgeA));
+  // Strength walks off the bank into the chasm while Agility waits on ledge A.
+  stage.temple.slots = [0, 1, null];
+  run(stage, 1.5, (id) => (id === STRENGTH ? { move: 1 } : {}));
+  run(stage, 4);
+  assert.equal(stage.section, 'gate');
+  stage.returnToBridge('left');
+  assert.equal(stage.section, 'crossing');
+  assert.deepEqual(stage.temple.slots, [0, 1, null]);
+  assert.equal(stage.temple.size.phase, 'normal');
+});

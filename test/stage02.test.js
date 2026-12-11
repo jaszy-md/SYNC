@@ -621,6 +621,7 @@ test('gameplay draws a jungle fallback, then uses the loaded image behind the pl
     moveTo() {},
     lineTo() {},
     quadraticCurveTo() {},
+    ellipse() {},
     stroke() {},
     fill() {},
     translate() {},
@@ -672,8 +673,9 @@ test('gameplay draws a jungle fallback, then uses the loaded image behind the pl
   stage.opening = new PortalOpening();
   stage.opening.update(0.6);
   stage.draw(ctx);
+  // The spawn portals draw last, after the wind temple machinery that also uses ellipses.
   assert.deepEqual(
-    portals,
+    portals.slice(-stage.players.length),
     stage.players.map((p) => [p.x + p.w / 2, p.y + p.h / 2]),
   );
 });

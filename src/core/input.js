@@ -271,6 +271,8 @@ export class InputManager {
         move: Math.max(-1, Math.min(1, Number(held('right')) - Number(held('left')) + padMove)),
         jump: pressed('jump') || !!(buttons[0] && !previous[0]),
         crouch: held('crouch') || !!buttons[1] || !!buttons[13],
+        // Held up (jump key, d-pad up or stick up) for continuous controls such as a winch.
+        up: held('jump') || !!buttons[12] || (pad?.axes[1] ?? 0) < -0.5,
         interact: pressed('interact') || !!(buttons[interactButton] && !previous[interactButton]),
         interactHeld: held('interact') || !!buttons[interactButton],
         shoot:

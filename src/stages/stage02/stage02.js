@@ -798,7 +798,7 @@ export class Stage2 {
       agile.x + agile.w / 2 >= surface.x &&
       agile.x + agile.w / 2 <= surface.x + surface.w;
     if (temple.unclog.visible)
-      return 'Spirit of Strength pompt druk in de buis, maar niet te hard. Spirit of Agility kruipt naar elke verstopping en houdt de interactieknop vast terwijl de meter in het groen staat. Daarna terug naar het luik. Houd omlaag vast om het venster te sluiten.';
+      return 'Spirit of Strength laat Spirit of Agility met het touw zakken (omhoog/omlaag) en houdt het stil bij elke verstopping. Spirit of Agility kiest het juiste gereedschap (links/rechts) en houdt de interactieknop vast. Daarna trekt Spirit of Strength het touw weer omhoog.';
     if (!temple.unclogged)
       return 'De oude afzuigbuis uit de facility zit verstopt. Ontstop hem samen bij de schacht op de oever.';
     if (temple.portalOpenAt !== null)

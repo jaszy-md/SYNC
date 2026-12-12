@@ -1,8 +1,8 @@
 import { benchFrame } from '../crafting/craftingConfig.js';
 import { drawDecorativeFrame } from '../crafting/craftingChrome.js';
 import { CRAFT_UI } from '../crafting/visualConfig.js';
-import { AGILITY, STRENGTH } from '../powers/ancientEnergy.js';
-import { PATH_LENGTH, pointAt, UNCLOG } from './unclogTask.js';
+import { AGILITY } from '../powers/ancientEnergy.js';
+import { TOOLS, UNCLOG } from './unclogTask.js';
 
 const METAL = '#425a62';
 const METAL_DARK = '#182c34';
@@ -10,168 +10,84 @@ const METAL_LIGHT = '#aec4b6';
 const BLUE = '#5fdcff';
 const GOLD = '#ffb347';
 const MOSS = ['#4f7a3a', '#6f9a48', '#3b5d2e'];
-const PIPE = 46;
-const PUMP = { x: 130, y: 200 };
-const GAUGE = { x: 230, y: 270, r: 30 };
+const SHAFT = { x: 390, w: 180 };
+const TOP = 90;
+const VIEW = 330;
 
 function label(ctx, text, x, y, color, align = 'center') {
   ctx.save();
   ctx.font = 'bold 15px monospace';
   ctx.textAlign = align;
   ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#0b1416cc';
   const w = ctx.measureText?.(text)?.width ?? text.length * 9;
   const left = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
+  ctx.fillStyle = '#0b1416cc';
   ctx.fillRect(left - 6, y - 11, w + 12, 22);
   ctx.fillStyle = color;
   ctx.fillText(text, x, y);
   ctx.restore();
 }
 
-function drawPipe(ctx, task, reduced) {
-  const { path } = UNCLOG;
+function toolIcon(ctx, tool, x, y, size, color) {
   ctx.save();
-  ctx.lineJoin = 'round';
+  ctx.translate(x, y);
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = 3;
   ctx.lineCap = 'round';
-  for (const [width, color] of [
-    [PIPE + 10, METAL_DARK],
-    [PIPE + 4, METAL],
-    [PIPE - 6, '#0d1a1c'],
-  ]) {
-    ctx.strokeStyle = color;
-    ctx.lineWidth = width;
+  ctx.beginPath();
+  if (tool === 'zaag') {
+    ctx.moveTo(-size, size * 0.4);
+    ctx.lineTo(size, -size * 0.4);
+    ctx.stroke();
+    for (let i = -2; i <= 2; i++) ctx.fillRect(i * size * 0.35 - 1, -i * size * 0.14 + 3, 3, 4);
+  } else if (tool === 'schep') {
+    ctx.moveTo(0, -size);
+    ctx.lineTo(0, size * 0.3);
+    ctx.stroke();
+    ctx.fillRect(-size * 0.45, size * 0.3, size * 0.9, size * 0.7);
+  } else {
+    ctx.moveTo(-size * 0.8, size * 0.8);
+    ctx.lineTo(size * 0.4, -size * 0.4);
+    ctx.stroke();
     ctx.beginPath();
-    path.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+    ctx.arc(size * 0.55, -size * 0.55, size * 0.35, 0, Math.PI * 2);
     ctx.stroke();
   }
-  // Flanges with moss, like the overgrown facility outside.
-  path.slice(1, -1).forEach(([x, y], i) => {
-    ctx.fillStyle = METAL_LIGHT;
-    ctx.fillRect(x - PIPE / 2 - 5, y - PIPE / 2 - 5, PIPE + 10, 6);
-    ctx.fillStyle = MOSS[i % 3];
-    ctx.fillRect(x - PIPE / 2, y - PIPE / 2 - 8, 22, 4);
-  });
-  // Air that already flows up to the next clog.
-  const reach = task.blocker ? task.blocker.s : PATH_LENGTH;
-  if (task.pressure > 0.05 && !reduced) {
-    ctx.fillStyle = task.inGreen ? '#bfffe6' : '#8fb7b0';
-    for (let i = 0; i < 16; i++) {
-      const s = (task.age * 160 + i * 70) % reach || 0;
-      const p = pointAt(s);
-      ctx.globalAlpha = task.pressure;
-      ctx.fillRect(p.x - 2, p.y - 2, 4, 4);
-    }
-  }
   ctx.restore();
-  // Hatch (start) and outlet toward the wind temple (end).
-  const [hx, hy] = path[0];
-  ctx.fillStyle = '#b8862f';
-  ctx.fillRect(hx - 30, hy - 26, 8, 52);
-  const [ex, ey] = path.at(-1);
-  ctx.fillStyle = METAL_LIGHT;
-  ctx.fillRect(ex + 20, ey - 30, 10, 60);
-  label(ctx, 'NAAR DE TEMPEL', ex - 40, ey + 52, '#d8f3ea');
 }
 
-function drawClog(ctx, clog, task, time) {
+function drawClog(ctx, clog, y, time) {
   if (clog.cleared) return;
-  const p = pointAt(clog.s);
+  const { x, w } = SHAFT;
   const shake = clog.progress > 0 ? Math.sin(time * 50) * clog.progress * 3 : 0;
   ctx.save();
-  ctx.translate(p.x + shake, p.y);
+  ctx.translate(shake, 0);
   if (clog.kind === 'roots') {
     ctx.strokeStyle = '#7a5532';
-    ctx.lineWidth = 4;
-    for (let i = -2; i <= 2; i++) {
+    ctx.lineWidth = 5;
+    for (let i = 0; i < 6; i++) {
+      const fromLeft = i % 2 === 0;
       ctx.beginPath();
-      ctx.moveTo(i * 6, -18);
-      ctx.quadraticCurveTo(i * 9, 0, i * 4, 18);
+      ctx.moveTo(fromLeft ? x : x + w, y - 20 + i * 8);
+      ctx.quadraticCurveTo(x + w / 2, y - 30 + i * 12, fromLeft ? x + w - 20 : x + 20, y + i * 5);
       ctx.stroke();
     }
   } else if (clog.kind === 'mud') {
     ctx.fillStyle = '#5a4128';
-    ctx.fillRect(-14, -18, 28, 36);
+    ctx.fillRect(x + 6, y - 14, w - 12, 34);
     ctx.fillStyle = MOSS[1];
-    for (let i = 0; i < 5; i++) ctx.fillRect(-12 + i * 5, -16 + (i % 2) * 20, 6, 4);
+    for (let i = 0; i < 9; i++) ctx.fillRect(x + 14 + i * 18, y - 16 + (i % 2) * 30, 9, 5);
   } else {
-    ctx.rotate(0.5 - clog.progress * 0.5);
-    ctx.fillStyle = '#8a4b2a';
-    ctx.fillRect(-4, -19, 8, 38);
-    ctx.fillStyle = '#5c2f1a';
-    ctx.fillRect(-6, -4, 12, 8);
-  }
-  ctx.restore();
-  // Loosening progress ring.
-  if (clog.progress > 0) {
     ctx.save();
-    ctx.strokeStyle = BLUE;
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.arc(p.x, p.y - 40, 12, -Math.PI / 2, -Math.PI / 2 + clog.progress * Math.PI * 2);
-    ctx.stroke();
+    ctx.translate(x + 8, y);
+    ctx.rotate(0.12 - clog.progress * 0.9);
+    ctx.fillStyle = '#8a4b2a';
+    ctx.fillRect(0, -6, w - 16, 12);
+    ctx.fillStyle = '#5c2f1a';
+    for (let k = 20; k < w - 20; k += 30) ctx.fillRect(k, -8, 8, 16);
     ctx.restore();
   }
-}
-
-function drawCrawler(ctx, task) {
-  const p = pointAt(task.crawler);
-  ctx.save();
-  ctx.translate(p.x, p.y + 8);
-  ctx.scale(task.facing, 1);
-  ctx.fillStyle = BLUE;
-  ctx.shadowColor = BLUE;
-  ctx.shadowBlur = 8;
-  ctx.fillRect(-9, -8, 16, 9);
-  ctx.beginPath();
-  ctx.arc(10, -6, 5, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-}
-
-function drawPump(ctx, task) {
-  const stroke = Math.max(0, 1 - (task.age - task.pumpAt) / 0.25);
-  const { x, y } = PUMP;
-  ctx.save();
-  ctx.fillStyle = METAL_DARK;
-  ctx.fillRect(x - 26, y + 20, 52, 70);
-  ctx.fillStyle = METAL;
-  ctx.fillRect(x - 22, y + 24, 44, 62);
-  ctx.fillStyle = METAL_LIGHT;
-  ctx.fillRect(x - 4, y - 20 + stroke * 22, 8, 46);
-  ctx.fillStyle = '#b8862f';
-  ctx.fillRect(x - 36, y - 26 + stroke * 22, 72, 10);
-  ctx.fillStyle = MOSS[0];
-  ctx.fillRect(x - 26, y + 18, 30, 4);
-  ctx.restore();
-}
-
-function drawGauge(ctx, task) {
-  const { x, y, r } = GAUGE;
-  const [low, high] = UNCLOG.green;
-  const angleOf = (v) => Math.PI + v * Math.PI;
-  ctx.save();
-  ctx.fillStyle = METAL_DARK;
-  ctx.beginPath();
-  ctx.arc(x, y, r + 6, Math.PI, 0);
-  ctx.fill();
-  ctx.lineWidth = 8;
-  for (const [from, to, color] of [
-    [0, low, '#5b6e6c'],
-    [low, high, '#5fd17a'],
-    [high, 1, '#e0584a'],
-  ]) {
-    ctx.strokeStyle = color;
-    ctx.beginPath();
-    ctx.arc(x, y, r - 4, angleOf(from), angleOf(to));
-    ctx.stroke();
-  }
-  const a = angleOf(Math.min(1, task.pressure));
-  ctx.strokeStyle = '#f5e1b5';
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(x, y);
-  ctx.lineTo(x + Math.cos(a) * (r - 2), y + Math.sin(a) * (r - 2));
-  ctx.stroke();
   ctx.restore();
 }
 
@@ -179,45 +95,152 @@ export function drawUnclog(ctx, task, world, bindings = [], reduced = false) {
   if (!task.visible) return;
   const frame = benchFrame(world);
   const time = reduced ? 0 : task.age;
+  const camera = Math.max(0, Math.min(UNCLOG.depth + 60 - VIEW, task.rope - VIEW * 0.45));
+  const screenY = (depth) => TOP + depth - camera;
+  const { x, w } = SHAFT;
   ctx.save();
   ctx.fillStyle = '#071b1c99';
   ctx.fillRect(0, 0, world.width, world.height);
   ctx.translate(frame.x, frame.y);
   ctx.scale(frame.scale, frame.scale);
-  ctx.fillStyle = '#122220';
+  ctx.fillStyle = '#16231f';
   ctx.fillRect(0, 0, 960, 480);
-  // Faint jungle and facility wall behind the cutaway.
-  ctx.fillStyle = '#1b2f2b';
-  for (let i = 0; i < 12; i++) ctx.fillRect(i * 84, 0, 40, 480);
-  drawPipe(ctx, task, reduced);
-  task.clogs.forEach((clog) => drawClog(ctx, clog, task, time));
+  // Soil around the shaft.
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 60, 960, 400);
+  ctx.clip();
+  ctx.fillStyle = '#2b2217';
+  ctx.fillRect(x - 70, screenY(0), w + 140, 2000);
+  ctx.fillStyle = '#3a2d1e';
+  for (let d = 30; d < UNCLOG.depth + 100; d += 70) {
+    ctx.fillRect(x - 60 + (d % 40), screenY(d), 14, 6);
+    ctx.fillRect(x + w + 30 - (d % 30), screenY(d + 30), 12, 5);
+  }
+  // The pipe itself: wide, riveted facility metal, overgrown at the top.
+  ctx.fillStyle = METAL_DARK;
+  ctx.fillRect(x - 12, screenY(0), 12, 2000);
+  ctx.fillRect(x + w, screenY(0), 12, 2000);
+  ctx.fillStyle = '#0d1a1c';
+  ctx.fillRect(x, screenY(0), w, 2000);
+  for (let d = 0; d < UNCLOG.depth + 100; d += 90) {
+    ctx.fillStyle = METAL;
+    ctx.fillRect(x - 14, screenY(d), w + 28, 6);
+    ctx.fillStyle = METAL_LIGHT;
+    ctx.fillRect(x - 14, screenY(d), w + 28, 1);
+  }
+  ctx.fillStyle = MOSS[0];
+  ctx.fillRect(x - 14, screenY(0) - 4, 60, 5);
+  ctx.fillRect(x + w - 30, screenY(0) - 4, 44, 5);
+  // Work zone of the current clog.
+  const blocker = task.blocker;
+  if (blocker) {
+    const zoneY = screenY(blocker.depth);
+    ctx.save();
+    ctx.strokeStyle = task.inZone ? '#5fd17a' : '#5fd17a77';
+    ctx.lineWidth = 2;
+    ctx.setLineDash?.([6, 5]);
+    for (const dy of [-UNCLOG.zone, UNCLOG.zone]) {
+      ctx.beginPath();
+      ctx.moveTo(x - 40, zoneY + dy);
+      ctx.lineTo(x - 18, zoneY + dy);
+      ctx.moveTo(x + w + 18, zoneY + dy);
+      ctx.lineTo(x + w + 40, zoneY + dy);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  // Clogs sit just below Agility's work position.
+  task.clogs.forEach((clog) => drawClog(ctx, clog, screenY(clog.depth) + 50, time));
   for (const piece of task.debris) {
     const t = task.age - piece.at;
-    ctx.globalAlpha = Math.max(0, 1 - t / 1.2);
+    ctx.globalAlpha = Math.max(0, 1 - t / 1.4);
     ctx.fillStyle = piece.kind === 'mud' ? '#5a4128' : '#7a5532';
-    ctx.fillRect(piece.x + piece.vx * t, piece.y + piece.vy * t + 60 * t * t, 5, 4);
+    ctx.fillRect(x + 20 + piece.i * 11, screenY(piece.depth) + 50 + t * (160 + piece.i * 9), 6, 5);
   }
   ctx.globalAlpha = 1;
-  drawCrawler(ctx, task);
-  drawPump(ctx, task);
-  drawGauge(ctx, task);
-  // Role labels with each player's own button.
-  const button = (id) => bindings[id]?.label ?? 'interactie';
-  label(ctx, `P2  ${button(STRENGTH)}: pompen`, PUMP.x + 40, 140, GOLD);
-  const crawler = pointAt(task.crawler);
-  const blocker = task.blocker;
-  const atClog = blocker && Math.abs(blocker.s - task.crawler) <= UNCLOG.reach;
-  label(
-    ctx,
-    task.allCleared ? 'P1  terug naar het luik' : `P1  ${button(AGILITY)} vasthouden`,
-    crawler.x,
-    crawler.y + 46,
-    BLUE,
-  );
-  const overloaded = task.age - task.overloadAt < UNCLOG.overloadTime;
-  if (overloaded) label(ctx, 'OVERDRUK!', GAUGE.x, GAUGE.y - 58, '#ff8a7a');
-  else if (atClog && task.needsPressure) label(ctx, 'MEER DRUK!', GAUGE.x, GAUGE.y - 58, '#ffd27a');
-  label(ctx, 'Houd omlaag vast om te sluiten', 910, 420, '#9fb5ad', 'right');
+  // Rope from the surface and Agility hanging on it with the selected tool.
+  const ropeX = x + w / 2;
+  const bodyY = screenY(task.rope);
+  ctx.strokeStyle = '#8a6a3e';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(ropeX, screenY(0) - 40);
+  ctx.lineTo(ropeX, bodyY);
+  ctx.stroke();
+  const sway = reduced || task.still > 0.3 ? 0 : Math.sin(task.age * 7) * 3;
+  ctx.save();
+  ctx.translate(ropeX + sway, bodyY);
+  ctx.fillStyle = BLUE;
+  ctx.shadowColor = BLUE;
+  ctx.shadowBlur = 8;
+  ctx.beginPath();
+  ctx.arc(0, 8, 6, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillRect(-5, 14, 10, 16);
+  ctx.fillRect(-5, 30, 3, 9);
+  ctx.fillRect(2, 30, 3, 9);
+  ctx.shadowBlur = 0;
+  const swing = task.using ? Math.sin(task.age * 18) * 0.5 : 0;
+  ctx.translate(10, 26);
+  ctx.rotate(0.6 + swing);
+  toolIcon(ctx, TOOLS[task.tool], 6, 0, 8, '#e6dcc0');
+  ctx.restore();
+  // Surface: Strength's winch at the top of the shaft.
+  const surface = screenY(0);
+  if (surface > 50) {
+    ctx.fillStyle = METAL;
+    ctx.fillRect(ropeX - 70, surface - 48, 140, 8);
+    ctx.fillStyle = '#b8862f';
+    ctx.beginPath();
+    ctx.arc(ropeX - 50, surface - 44, 14, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+  // Side panels: Strength's rope controls left, Agility's tool belt right.
+  label(ctx, 'P2  omhoog / omlaag: touw', 200, 110, GOLD);
+  ctx.fillStyle = '#0b1416aa';
+  ctx.fillRect(130, 140, 140, 240);
+  ctx.fillStyle = METAL;
+  ctx.fillRect(196, 154, 8, 212);
+  task.clogs.forEach((clog) => {
+    const cy = 154 + (clog.depth / UNCLOG.depth) * 204;
+    ctx.fillStyle = clog.cleared ? '#5fd17a' : '#c8843a';
+    ctx.fillRect(166, cy + 2, 22, 4);
+  });
+  ctx.fillStyle = BLUE;
+  ctx.fillRect(184, 154 + (task.rope / UNCLOG.depth) * 204, 32, 8);
+  const button = bindings[AGILITY]?.label ?? 'interactie';
+  label(ctx, 'P1  links/rechts: gereedschap', 760, 110, BLUE);
+  TOOLS.forEach((tool, i) => {
+    const tx = 690 + i * 70,
+      ty = 180;
+    ctx.fillStyle = i === task.tool ? '#26414a' : '#0b1416aa';
+    ctx.fillRect(tx - 28, ty - 28, 56, 56);
+    if (i === task.tool) {
+      ctx.strokeStyle = BLUE;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(tx - 28, ty - 28, 56, 56);
+    }
+    toolIcon(ctx, tool, tx, ty, 14, i === task.tool ? '#f5e1b5' : '#8c7f5f');
+  });
+  label(ctx, `P1  ${button} vasthouden: werken`, 760, 240, BLUE);
+  // Feedback on what the pair needs to do right now.
+  let hint = null;
+  if (task.allCleared) hint = ['P2: trek het touw omhoog!', GOLD];
+  else if (task.age - task.wrongAt < 0.6) hint = ['VERKEERD GEREEDSCHAP', '#ff8a7a'];
+  else if (task.using && task.inZone && task.still < UNCLOG.steady)
+    hint = ['HOUD HET TOUW STIL', '#ffd27a'];
+  else if (task.using && !task.inZone) hint = ['NIET OP DE GOEDE HOOGTE', '#ffd27a'];
+  if (hint) label(ctx, hint[0], 760, 310, hint[1]);
+  if (blocker && blocker.progress > 0) {
+    ctx.strokeStyle = BLUE;
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.arc(760, 370, 18, -Math.PI / 2, -Math.PI / 2 + blocker.progress * Math.PI * 2);
+    ctx.stroke();
+  }
+  label(ctx, 'P1: houd omlaag vast om te sluiten', 910, 430, '#9fb5ad', 'right');
   drawDecorativeFrame(ctx);
   const title = CRAFT_UI.title;
   ctx.font = `${title.fontWeight} ${title.fontSize}px ${title.fontFamily}`;

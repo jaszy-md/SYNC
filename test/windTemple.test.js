@@ -5,7 +5,7 @@ import { LAND, WIND_TEMPLE } from '../src/stages/stage02/stage02Layout.js';
 import { AGILITY, STRENGTH } from '../src/stages/stage02/powers/ancientEnergy.js';
 import { CHARACTERS } from '../src/entities/player/characters.js';
 import { idle } from '../test-support/stage.js';
-import { UNCLOG } from '../src/stages/stage02/windTemple/unclogTask.js';
+import { TOOLS, UNCLOG } from '../src/stages/stage02/windTemple/unclogTask.js';
 
 const STEP = 1 / 120;
 const step = (stage, inputFor = () => ({})) =>
@@ -36,21 +36,21 @@ function walkTo(stage, id, x, extra = {}) {
   }
 }
 
-// Plays the unclog window: Strength keeps the needle green, Agility crawls and wrenches.
+// Plays the unclog window: Strength works the rope, Agility picks the tool and works.
 function unclog(stage) {
   const task = stage.temple.unclog;
   walkTo(stage, STRENGTH, shaftX);
   press(stage, STRENGTH);
   assert.equal(task.visible, true);
-  let frame = 0;
   for (let t = 0; t < 40 && task.visible; t += STEP) {
-    frame++;
-    const target = task.blocker ? task.blocker.s : 0;
-    const dx = target - task.crawler;
+    const target = task.blocker ? task.blocker.depth : 0;
+    const dy = target - task.rope;
+    const tool = task.blocker ? TOOLS.indexOf(task.blocker.tool) : task.tool;
+    const toolMove = tool === task.tool || task.lastMove ? 0 : 1;
     step(stage, (id) =>
       id === STRENGTH
-        ? { interact: task.pressure < UNCLOG.green[0] + 0.1 && frame % 6 === 0 }
-        : { move: Math.abs(dx) > 8 ? Math.sign(dx) : 0, interactHeld: Math.abs(dx) <= 16 },
+        ? { crouch: dy > 2, up: dy < -2 }
+        : { move: toolMove, interactHeld: Math.abs(dy) <= 2 && !toolMove },
     );
   }
   assert.equal(task.done, true);
@@ -95,17 +95,36 @@ test('the clogged shaft blows nothing; only Strength turns the valve once it is 
   assert.equal(stage.temple.size.phase, 'normal');
 });
 
-test('overpumping blows the relief valve; closing the window keeps the progress', () => {
+test('a clog only gives way with the right tool and a still rope; closing keeps progress', () => {
   const stage = atBank();
   const task = stage.temple.unclog;
   walkTo(stage, STRENGTH, shaftX);
   press(stage, STRENGTH);
-  for (let i = 0; i < 9; i++) press(stage, STRENGTH);
-  assert.ok(task.pressure < 0.2);
-  task.clogs[0].cleared = true;
-  run(stage, 1.1, () => ({ crouch: true }));
+  const first = UNCLOG.clogs[0];
+  run(stage, first.depth / UNCLOG.ropeSpeed + 0.5, (id) =>
+    id === STRENGTH ? { crouch: true } : {},
+  );
+  assert.ok(task.inZone);
+  // Wrong tool: nothing happens.
+  task.tool = (TOOLS.indexOf(first.tool) + 1) % TOOLS.length;
+  run(stage, 1, (id) => (id === AGILITY ? { interactHeld: true } : {}));
+  assert.equal(task.clogs[0].progress, 0);
+  // Right tool but the rope keeps moving: still nothing.
+  task.tool = TOOLS.indexOf(first.tool);
+  run(stage, 1, (id) =>
+    id === AGILITY
+      ? { interactHeld: true }
+      : {
+          up: Math.floor(stage.time * 10) % 2 === 0,
+          crouch: Math.floor(stage.time * 10) % 2 === 1,
+        },
+  );
+  assert.ok(task.clogs[0].progress < 0.2);
+  run(stage, 0.3, (id) => (id === STRENGTH ? { crouch: true } : {}));
+  run(stage, 2, (id) => (id === AGILITY ? { interactHeld: true } : {}));
+  assert.equal(task.clogs[0].cleared, true);
+  run(stage, 1.1, (id) => (id === AGILITY ? { crouch: true } : {}));
   assert.equal(task.visible, false);
-  press(stage, AGILITY);
   walkTo(stage, AGILITY, shaftX);
   press(stage, AGILITY);
   assert.equal(task.visible, true);

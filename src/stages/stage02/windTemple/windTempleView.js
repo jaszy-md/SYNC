@@ -158,8 +158,9 @@ function drawFeed(ctx) {
   ctx.save();
   ctx.lineJoin = 'round';
   for (const [width, color] of [
-    [13, '#2a1d14'],
-    [9, '#7a4b2a'],
+    [24, '#2a1d14'],
+    [18, '#7a4b2a'],
+    [4, '#9a6a3e'],
   ]) {
     ctx.strokeStyle = color;
     ctx.lineWidth = width;
@@ -169,9 +170,9 @@ function drawFeed(ctx) {
   }
   for (let x = 40; x < feed[1][0]; x += 90) {
     ctx.fillStyle = METAL;
-    ctx.fillRect(x, feed[0][1] - 7, 6, 14);
+    ctx.fillRect(x, feed[0][1] - 13, 7, 26);
     ctx.fillStyle = MOSS[x % 3];
-    ctx.fillRect(x - 3, feed[0][1] - 8, 9, 3);
+    ctx.fillRect(x - 3, feed[0][1] - 14, 10, 3);
   }
   ctx.restore();
 }
@@ -198,8 +199,9 @@ function drawDuct(ctx, points, index, active, time, reduced) {
   ctx.save();
   ctx.lineJoin = 'round';
   for (const [width, color] of [
-    [9, METAL_DARK],
-    [6, METAL],
+    [17, METAL_DARK],
+    [12, METAL],
+    [3, METAL_LIGHT],
   ]) {
     ctx.strokeStyle = color;
     ctx.lineWidth = width;
@@ -210,9 +212,9 @@ function drawDuct(ctx, points, index, active, time, reduced) {
   for (let i = 1; i < points.length - 1; i++) {
     const [x, y] = points[i];
     ctx.fillStyle = METAL_LIGHT;
-    ctx.fillRect(x - 5, y - 5, 10, 10);
+    ctx.fillRect(x - 10, y - 10, 20, 20);
     ctx.fillStyle = MOSS[(i + index) % 3];
-    ctx.fillRect(x - 5, y - 6, 7, 3);
+    ctx.fillRect(x - 10, y - 11, 12, 4);
   }
   if (active) {
     ctx.fillStyle = GLOW;
@@ -220,7 +222,7 @@ function drawDuct(ctx, points, index, active, time, reduced) {
     ctx.shadowBlur = 6;
     for (let i = 0; i < 9; i++) {
       const [x, y] = pathPoint(points, ((reduced ? 0 : time * 0.45) + i / 9) % 1);
-      ctx.fillRect(x - 1.5, y - 1.5, 3, 3);
+      ctx.fillRect(x - 2.5, y - 2.5, 5, 5);
     }
   }
   ctx.restore();

@@ -60,10 +60,33 @@ export const WIND_TEMPLE = {
   // Carries the temple ledge and walls off the far bank, so nobody slips underneath.
   pillar: { x: 1060, y: 186, w: 18, h: LAND.farBank.y - 186 },
   beam: { x: 812, y: 120, w: 248, h: 12 },
-  // Old facility extraction shaft on the near bank: clogged until the unclog task, then
-  // Strength turns its heavy distributor valve to pick which mask blows.
-  shaft: { x: 694, y: LAND.nearBank.y - 36, w: 46, h: 36 },
-  valve: { x: 717, y: LAND.nearBank.y - 46, r: 12 },
+  // Air source: an exhaust hood in the facility wall on the right. Its see-through pipe
+  // crosses the chasm, runs through the near bank and ends just above the ground beside the
+  // shrink rune, pointing up. A shrunk Agility can jump into that mouth.
+  hood: { x: 1110, y: 380, w: 56, h: 36 },
+  pipe: [
+    [1110, 398],
+    [860, 398],
+    [860, 600],
+    [788, 600],
+    [788, 466],
+  ],
+  mouth: { x: 777, y: 462, w: 22, h: 8 },
+  // Where Agility hangs on the rope inside the riser during the entry animation.
+  hang: { x: 788, y: 560 },
+  // Clogs visible through the pipe, in the order Agility meets them from the mouth.
+  clogSpots: [
+    [788, 540],
+    [824, 600],
+    [860, 470],
+  ],
+  // Strength's heavy distributor valve on a stub of the same pipe.
+  valveStub: [
+    [788, 600],
+    [730, 600],
+    [730, 466],
+  ],
+  valve: { x: 730, y: 452, r: 12 },
   // Currents lift a small player until their feet reach the top of the region.
   vents: [
     {
@@ -89,29 +112,24 @@ export const WIND_TEMPLE = {
   rope: { x: 798, top: 64, down: 471, up: 78 },
   // Stage 1 portal arch (64x90 native) at 0.78 scale; visible but dormant from the start.
   portal: { x: 1140, y: 100, w: 50, h: 70 },
-  // Rusty feed pipe from the abandoned facility (off screen left) up into the shaft.
-  feed: [
-    [0, 646],
-    [706, 646],
-    [706, LAND.nearBank.y],
-  ],
-  // Ducts from the shaft along the cliff faces to each vent mask (drawn only).
+  // Each vent's air route from the hood, for the flowing particles.
   ducts: [
     [
-      [740, 476],
-      [770, 476],
+      [1110, 398],
+      [860, 398],
+      [860, 600],
+      [788, 600],
+      [788, 466],
     ],
     [
-      [720, LAND.nearBank.y],
-      [720, 612],
-      [864, 612],
-      [864, 566],
+      [1110, 398],
+      [860, 398],
+      [860, 552],
     ],
     [
-      [732, LAND.nearBank.y],
-      [732, 632],
-      [1051, 632],
-      [1051, 294],
+      [1150, 380],
+      [1150, 283],
+      [1060, 283],
     ],
   ],
 };

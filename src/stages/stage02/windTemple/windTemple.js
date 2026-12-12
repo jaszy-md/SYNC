@@ -6,6 +6,8 @@ import { UnclogTask } from './unclogTask.js';
 
 export const VALVE_TIME = 0.6;
 export const BURST_TIME = 1.6;
+// Entry: Agility drops into the mouth, Strength throws a rope, Agility hangs, window opens.
+export const ENTRY = { sink: 0.4, call: 0.5, throw: 1.1, hang: 1.6, open: 3.2 };
 const LIFT_SPEED = 150;
 const FLOAT_FALL = 170;
 const GRAVITY = 1600;
@@ -21,8 +23,9 @@ const standsOn = (player, surface) =>
   centerX(player) >= surface.x &&
   centerX(player) <= surface.x + surface.w;
 
-// Task 02 – De Windtempel. First both unclog the old facility extraction shaft together
-// (own window). Then Strength turns its heavy distributor valve; the selected mask blows a
+// Task 02 – De Windtempel. First both unclog the facility exhaust pipe together
+// (Agility jumps small into the pipe mouth, hangs on Strength's rope and cleans the pipe
+// from the inside in its own window). Then Strength turns its heavy distributor valve; the selected mask blows a
 // strong current, which lifts only a shrunk Agility. At the top
 // Agility lowers a rope and hauls Strength up; together they open the Stage 3 portal.
 export class WindTemple {
@@ -30,6 +33,7 @@ export class WindTemple {
     this.unclog = new UnclogTask();
     this.unclogged = false;
     this.burstAt = null;
+    this.entry = null;
     this.valve = { index: 0, from: 0, t: 1 };
     this.size = createShrinkState();
     this.rope = { length: ROPE.up - ROPE.top, state: 'up', occupant: null, idle: 0 };
@@ -45,7 +49,7 @@ export class WindTemple {
     return [ledgeA, ledgeB, ledge, pillar, beam];
   }
 
-  // The vent that blows now: the valve's mask, once the shaft is clear and the valve rests.
+  // The vent that blows now: the valve's mask, once the pipe is clear and the valve rests.
   get activeVent() {
     if (!this.unclogged || this.valve.t < 1) return null;
     if (this.burstAt !== null && this.age - this.burstAt < BURST_TIME * 0.4) return null;
@@ -73,15 +77,18 @@ export class WindTemple {
     )
       return 'rope';
     if (inReach(player, WIND_TEMPLE.lier, 18) && standsOn(player, BEAM)) return 'lier';
+    const { valve } = WIND_TEMPLE;
+    const valveRect = { x: valve.x - valve.r, y: valve.y - valve.r, w: valve.r * 2, h: 40 };
+    const atValve = inReach(player, valveRect, 14) && standsOn(player, LAND.nearBank);
+    // Strength reaches for the valve first, Agility for the rune.
+    if (atValve && player.id === STRENGTH) return 'valve';
     if (inReach(player, WIND_TEMPLE.rune) && standsOn(player, LAND.nearBank)) return 'rune';
-    if (inReach(player, WIND_TEMPLE.shaft, 6) && standsOn(player, LAND.nearBank))
-      return this.unclogged ? 'valve' : 'shaft';
+    if (atValve) return 'valve';
     return null;
   }
 
   canUse(id, target) {
     if (target === 'valve' || target === 'rope') return id === STRENGTH;
-    if (target === 'shaft') return true;
     if (target === 'rune') return id === AGILITY && ['normal', 'small'].includes(this.size.phase);
     if (target === 'lier') return this.rope.occupant === null || id !== this.rope.occupant;
     return target === 'portal';
@@ -90,6 +97,7 @@ export class WindTemple {
   frozen(id) {
     return (
       this.unclog.visible ||
+      this.entry !== null ||
       this.entered.has(id) ||
       this.rope.occupant === id ||
       (id === AGILITY && ['shrinking', 'growing'].includes(this.size.phase))
@@ -104,16 +112,13 @@ export class WindTemple {
     const player = stage.players[id];
     const target = this.target(player);
     if (!target) return false;
-    if (target === 'shaft') {
-      stage.sayOnce('shaft', [
-        [id, 'Die oude afzuigbuis zit helemaal verstopt.'],
-        [1 - id, 'Samen krijgen we hem wel open!'],
-      ]);
-      return this.unclog.open();
-    }
     if (target === 'valve') {
       if (id !== STRENGTH) {
         stage.say(AGILITY, 'Oei, te zwaar voor mij.', { cooldown: 5 });
+        return true;
+      }
+      if (!this.unclogged) {
+        stage.say(STRENGTH, 'Er komt nog niks door. De buis zit verstopt.', { cooldown: 5 });
         return true;
       }
       if (this.valve.t < 1) return true;
@@ -174,10 +179,16 @@ export class WindTemple {
     if (this.unclog.visible) {
       // The window takes both players' controls; the world waits.
       const result = this.unclog.update(dt, inputs, stage);
-      if (result === 'done') this.breakThrough(stage);
+      if (result) this.climbOut(stage, result === 'done');
       players.forEach((_, id) => used.add(id));
       return used;
     }
+    if (this.entry) {
+      this.updateEntry(dt, stage);
+      players.forEach((_, id) => used.add(id));
+      return used;
+    }
+    this.checkMouth(stage);
     for (const id of players.keys())
       if (inputs[id]?.interact && !this.frozen(id) && this.interact(id, stage)) used.add(id);
     if (this.valve.t < 1) this.valve.t = Math.min(1, this.valve.t + dt / VALVE_TIME);
@@ -197,7 +208,73 @@ export class WindTemple {
     return used;
   }
 
-  // The cleared pipe: air bursts through the shaft and every mask, then the valve's mask blows.
+  // A shrunk Agility that jumps into the clogged pipe mouth starts the cleaning.
+  checkMouth(stage) {
+    const agile = stage.players[AGILITY];
+    if (!agile || this.unclogged || this.unclog.done || stage.respawns?.[AGILITY]) return;
+    const { mouth } = WIND_TEMPLE;
+    const over =
+      Math.abs(centerX(agile) - centerX(mouth)) <= mouth.w / 2 &&
+      feet(agile) >= mouth.y - 2 &&
+      feet(agile) <= mouth.y + 10 &&
+      !agile.grounded;
+    if (!over || agile.vy <= 0) return;
+    if (this.size.phase !== 'small') {
+      stage.say(AGILITY, 'Zo pas ik er niet in. Eerst kleiner worden.', { cooldown: 5 });
+      return;
+    }
+    this.entry = { t: 0 };
+    Object.assign(agile, { vx: 0, vy: 0, x: centerX(mouth) - agile.w / 2, y: mouth.y - agile.h });
+    stage.sounds.magic?.();
+  }
+
+  updateEntry(dt, stage) {
+    const entry = this.entry;
+    const before = entry.t;
+    entry.t += dt;
+    const agile = stage.players[AGILITY];
+    const { mouth, hang } = WIND_TEMPLE;
+    const passed = (mark) => before < mark && entry.t >= mark;
+    if (passed(ENTRY.call)) {
+      stage.talkQueue = [];
+      stage.talk = null;
+      stage.say(STRENGTH, 'Ik gooi een touw om je te helpen!');
+    }
+    // Agility slides down the riser and ends up hanging on the rope.
+    const sink = Math.min(1, entry.t / ENTRY.hang);
+    Object.assign(agile, {
+      x: hang.x - agile.w / 2,
+      y: mouth.y - agile.h + (hang.y - mouth.y) * sink * sink,
+      vx: 0,
+      vy: 0,
+      grounded: false,
+    });
+    if (entry.t >= ENTRY.open) {
+      this.entry = null;
+      this.unclog.open();
+    }
+  }
+
+  // Back out of the mouth: after a clean pipe the air bursts through and blows Agility up.
+  climbOut(stage, done) {
+    const agile = stage.players[AGILITY];
+    const { mouth } = WIND_TEMPLE;
+    Object.assign(agile, {
+      x: centerX(mouth) - agile.w / 2,
+      y: mouth.y - agile.h - 2,
+      vx: 0,
+      vy: 0,
+      grounded: false,
+    });
+    if (done) this.breakThrough(stage);
+  }
+
+  // Agility is inside the pipe: no normal movement, drawn only while hanging in view.
+  holds(id) {
+    return id === AGILITY && (this.entry !== null || this.unclog.visible);
+  }
+
+  // The cleared pipe: air bursts out of every mask, then the valve's mask blows.
   breakThrough(stage) {
     this.unclogged = true;
     this.burstAt = stage.time;
@@ -205,7 +282,7 @@ export class WindTemple {
     stage.sounds.magic?.();
     stage.talkQueue = [];
     stage.talk = null;
-    stage.say(AGILITY, 'Hoor je dat? De lucht breekt erdoor!');
+    stage.say(AGILITY, 'Woehoe! De lucht breekt erdoor!');
     stage.say(STRENGTH, 'Nu kan ik de wind sturen.');
   }
 

@@ -134,6 +134,8 @@ function updateSimulation() {
       const owner = stage.crafting.owner;
       actions[owner].crafting = input.sampleCrafting(owner);
     }
+    // Stage 2 pipe cleaning: Agility (slot 0) aims with the crafting stick and switches tools.
+    if (stage.temple?.unclog?.visible) actions[0].crafting = input.sampleCrafting(0);
     while (accumulator >= FIXED_STEP) {
       const requestedHint = stage.helpMarker;
       stage.update(FIXED_STEP, actions);

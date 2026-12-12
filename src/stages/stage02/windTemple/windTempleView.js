@@ -5,7 +5,7 @@ import { WIND_TEMPLE } from '../stage02Layout.js';
 import { drawAsset } from '../gate/gateAssets.js';
 import { runeStone, stone } from '../gate/gateView.js';
 import { AGILITY } from '../powers/ancientEnergy.js';
-import { BURST_TIME } from './windTemple.js';
+import { BURST_TIME, ENTRY } from './windTemple.js';
 
 // Stage 1 machine palette, overgrown: weathered metal, moss and creepers.
 const METAL = '#425a62';
@@ -69,61 +69,92 @@ function symbol(ctx, kind, cx, cy, size, lit) {
   ctx.restore();
 }
 
-// The wind source: the old facility extraction shaft. Clogged with roots and mud until the
-// unclog task; afterwards its heavy valve wheel points at the mask that blows.
-function drawShaft(ctx, temple, time, reduced) {
-  const { shaft, valve, vents } = WIND_TEMPLE;
+function polyline(ctx, points) {
+  ctx.beginPath();
+  points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+  ctx.stroke();
+}
+
+// The air source: an exhaust hood in the facility wall on the right, and its wide pipe.
+// The pipe is partly see-through, so the clogs that hold the air back are visible.
+function drawHoodPipe(ctx, temple, time, reduced) {
+  const { hood, pipe, valveStub, valve, mouth, clogSpots, vents, ducts } = WIND_TEMPLE;
   ctx.save();
-  ctx.fillStyle = METAL_DARK;
-  ctx.fillRect(shaft.x, shaft.y + 6, shaft.w, shaft.h - 6);
-  ctx.fillStyle = METAL;
-  ctx.fillRect(shaft.x - 2, shaft.y + 2, shaft.w + 4, 7);
-  ctx.fillRect(shaft.x, shaft.y + 9, 5, shaft.h - 9);
-  ctx.fillRect(shaft.x + shaft.w - 5, shaft.y + 9, 5, shaft.h - 9);
-  ctx.fillStyle = METAL_LIGHT;
-  ctx.fillRect(shaft.x - 2, shaft.y + 2, shaft.w + 4, 1);
-  // Grate.
-  const gx = shaft.x + 8,
-    gy = shaft.y + 13,
-    gw = shaft.w - 16,
-    gh = shaft.h - 17;
-  ctx.fillStyle = '#0b1416';
-  ctx.fillRect(gx, gy, gw, gh);
-  ctx.fillStyle = METAL;
-  for (let x = gx + 3; x < gx + gw; x += 6) ctx.fillRect(x, gy, 2, gh);
-  if (!temple.unclogged) {
-    // Roots, leaves and mud stuck in the grate.
-    ctx.fillStyle = '#5a4128';
-    ctx.fillRect(gx, gy + gh - 7, gw, 7);
-    ctx.strokeStyle = '#6b4f2e';
-    ctx.lineWidth = 2;
-    for (let i = 0; i < 4; i++) {
-      ctx.beginPath();
-      ctx.moveTo(gx + 4 + i * 7, gy + gh - 4);
-      ctx.quadraticCurveTo(gx + 2 + i * 8, gy + 4, gx + 8 + i * 6, gy - 6 - (i % 2) * 5);
-      ctx.stroke();
-    }
-    moss(ctx, gx, gy + 2, gw, 33, 6);
-  } else if (!reduced) {
-    ctx.fillStyle = '#e9fff480';
-    for (let i = 0; i < 4; i++) {
-      const k = (time * 1.4 + i * 0.25) % 1;
-      ctx.fillRect(gx + 3 + i * 7, gy + gh - k * gh, 2, 4);
-    }
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'butt';
+  for (const points of [valveStub, ducts[2], pipe]) {
+    ctx.strokeStyle = METAL_DARK;
+    ctx.lineWidth = 24;
+    polyline(ctx, points);
+    ctx.strokeStyle = '#9fd3cf40';
+    ctx.lineWidth = 16;
+    polyline(ctx, points);
+    ctx.strokeStyle = '#d9fff230';
+    ctx.lineWidth = 3;
+    polyline(ctx, points);
   }
-  moss(ctx, shaft.x - 2, shaft.y + 2, shaft.w + 4, 37, 8);
-  // Distributor valve wheel: the pointer shows the active symbol.
+  // Riveted bands with moss along the pipe.
+  pipe.slice(1, -1).forEach(([x, y], i) => {
+    ctx.fillStyle = METAL;
+    ctx.fillRect(x - 14, y - 14, 28, 28);
+    ctx.fillStyle = METAL_LIGHT;
+    ctx.fillRect(x - 14, y - 14, 28, 2);
+    ctx.fillStyle = MOSS[i % 3];
+    ctx.fillRect(x - 14, y - 16, 16, 4);
+  });
+  // Clogs seen through the pipe wall until the matching plug is cleaned out.
+  temple.unclog.plugs.forEach((plug, i) => {
+    if (plug.cleared) return;
+    const [x, y] = clogSpots[i];
+    ctx.fillStyle = '#5a4128';
+    ctx.beginPath();
+    ctx.ellipse(x, y, 9, 9, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = MOSS[(i + 1) % 3];
+    ctx.fillRect(x - 6, y - 5, 5, 4);
+    ctx.fillRect(x + 1, y + 2, 5, 3);
+    ctx.strokeStyle = '#7a5532';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x - 8, y + 4);
+    ctx.lineTo(x + 8, y - 6);
+    ctx.stroke();
+  });
+  // Mouth just above the ground, pointing up.
+  ctx.fillStyle = METAL;
+  ctx.fillRect(mouth.x - 4, mouth.y, mouth.w + 8, 7);
+  ctx.fillStyle = METAL_LIGHT;
+  ctx.fillRect(mouth.x - 4, mouth.y, mouth.w + 8, 1);
+  ctx.fillStyle = '#0b1416';
+  ctx.fillRect(mouth.x, mouth.y + 1, mouth.w, 3);
+  moss(ctx, mouth.x - 4, mouth.y, mouth.w + 8, 47, 3);
+  // Exhaust hood in the facility wall.
+  ctx.fillStyle = METAL_DARK;
+  ctx.fillRect(hood.x - 4, hood.y - 4, hood.w + 8, hood.h + 8);
+  ctx.fillStyle = METAL;
+  ctx.beginPath();
+  ctx.moveTo(hood.x, hood.y + hood.h);
+  ctx.lineTo(hood.x + 10, hood.y);
+  ctx.lineTo(hood.x + hood.w, hood.y);
+  ctx.lineTo(hood.x + hood.w, hood.y + hood.h);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#0b1416';
+  for (let k = 0; k < 4; k++) ctx.fillRect(hood.x + 16 + k * 9, hood.y + 8, 4, hood.h - 16);
+  const lit = temple.unclogged;
+  ctx.fillStyle = lit ? GLOW : DIM;
+  ctx.fillRect(hood.x + hood.w - 10, hood.y + 4, 4, 4);
+  moss(ctx, hood.x - 4, hood.y - 4, hood.w + 8, 53, 10);
+  // Distributor valve wheel: Strength turns it, the pointer shows the active symbol.
   const v = temple.valve;
   const eased = v.t * v.t * (3 - 2 * v.t);
   const step = (Math.PI * 2) / 3;
   const angle = (v.from + ((v.index - v.from + 3) % 3) * eased) * step - Math.PI / 2;
-  ctx.fillStyle = METAL;
-  ctx.fillRect(valve.x - 2, valve.y, 4, shaft.y + 4 - valve.y);
   ctx.save();
   ctx.translate(valve.x, valve.y);
   ctx.rotate(angle);
   ctx.strokeStyle = '#b8862f';
-  ctx.lineWidth = 3;
+  ctx.lineWidth = 4;
   ctx.beginPath();
   ctx.arc(0, 0, valve.r, 0, Math.PI * 2);
   ctx.stroke();
@@ -133,47 +164,57 @@ function drawShaft(ctx, temple, time, reduced) {
     ctx.fillRect(0, -1.5, valve.r, 3);
   }
   ctx.restore();
-  const lit = temple.activeVent !== null;
-  const px = valve.x + Math.cos(angle) * (valve.r + 9);
-  const py = valve.y + Math.sin(angle) * (valve.r + 9);
-  if (temple.unclogged) symbol(ctx, vents[v.index].symbol, px, py, 4, lit);
-  // Breakthrough: dust and leaves burst out of the shaft.
+  if (temple.unclogged) {
+    const px = valve.x + Math.cos(angle) * (valve.r + 9);
+    const py = valve.y + Math.sin(angle) * (valve.r + 9);
+    symbol(ctx, vents[v.index].symbol, px, py, 4, temple.activeVent !== null);
+  }
+  // Breakthrough: dust and leaves burst out of the mouth.
   if (temple.burstAt !== null && !reduced) {
     const t = (time - temple.burstAt) / BURST_TIME;
     if (t >= 0 && t < 1) {
       for (let i = 0; i < 26; i++) {
-        const a = -Math.PI / 2 + (hash(i) - 0.5) * 2.2;
-        const d = t * (50 + hash(i * 3) * 120);
+        const a = -Math.PI / 2 + (hash(i) - 0.5) * 1.6;
+        const d = t * (50 + hash(i * 3) * 150);
         ctx.globalAlpha = 1 - t;
         ctx.fillStyle = i % 3 ? '#b9a27a' : MOSS[i % 3];
-        ctx.fillRect(shaft.x + shaft.w / 2 + Math.cos(a) * d, shaft.y + Math.sin(a) * d, 4, 3);
+        ctx.fillRect(mouth.x + mouth.w / 2 + Math.cos(a) * d, mouth.y + Math.sin(a) * d, 4, 3);
       }
     }
   }
   ctx.restore();
 }
 
-function drawFeed(ctx) {
-  const { feed } = WIND_TEMPLE;
+// Entry animation: Strength throws a rope; Agility hangs on it inside the riser.
+export function drawEntryRope(ctx, temple, players) {
+  const entry = temple.entry;
+  if (!entry || entry.t < ENTRY.throw) return;
+  const [agile, strong] = players;
+  if (!agile || !strong) return;
+  const { mouth } = WIND_TEMPLE;
+  const hand = { x: strong.x + strong.w / 2, y: strong.y + 18 };
+  const top = { x: mouth.x + mouth.w / 2, y: mouth.y };
+  const k = Math.min(1, (entry.t - ENTRY.throw) / (ENTRY.hang - ENTRY.throw));
   ctx.save();
-  ctx.lineJoin = 'round';
-  for (const [width, color] of [
-    [24, '#2a1d14'],
-    [18, '#7a4b2a'],
-    [4, '#9a6a3e'],
-  ]) {
-    ctx.strokeStyle = color;
-    ctx.lineWidth = width;
-    ctx.beginPath();
-    feed.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+  ctx.strokeStyle = '#8a6a3e';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(hand.x, hand.y);
+  const end = { x: hand.x + (top.x - hand.x) * k, y: hand.y + (top.y - hand.y) * k };
+  ctx.quadraticCurveTo(
+    (hand.x + end.x) / 2,
+    Math.min(hand.y, end.y) - 30 * (1 - k) - 8,
+    end.x,
+    end.y,
+  );
+  if (k >= 1) {
+    const waist = { x: agile.x + agile.w / 2, y: agile.y + agile.h * 0.5 };
+    ctx.lineTo(waist.x, waist.y);
     ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(waist.x, waist.y, agile.w / 2 + 2, 2.5, 0, 0, Math.PI * 2);
   }
-  for (let x = 40; x < feed[1][0]; x += 90) {
-    ctx.fillStyle = METAL;
-    ctx.fillRect(x, feed[0][1] - 13, 7, 26);
-    ctx.fillStyle = MOSS[x % 3];
-    ctx.fillRect(x - 3, feed[0][1] - 14, 10, 3);
-  }
+  ctx.stroke();
   ctx.restore();
 }
 
@@ -194,36 +235,15 @@ function pathPoint(points, k) {
   return points.at(-1);
 }
 
-// Overgrown ducts carry the air from the shaft to each mask; the selected one flows.
-function drawDuct(ctx, points, index, active, time, reduced) {
+// Flowing air inside the see-through pipe toward the selected mask.
+function drawFlow(ctx, points, time, reduced) {
   ctx.save();
-  ctx.lineJoin = 'round';
-  for (const [width, color] of [
-    [17, METAL_DARK],
-    [12, METAL],
-    [3, METAL_LIGHT],
-  ]) {
-    ctx.strokeStyle = color;
-    ctx.lineWidth = width;
-    ctx.beginPath();
-    points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
-    ctx.stroke();
-  }
-  for (let i = 1; i < points.length - 1; i++) {
-    const [x, y] = points[i];
-    ctx.fillStyle = METAL_LIGHT;
-    ctx.fillRect(x - 10, y - 10, 20, 20);
-    ctx.fillStyle = MOSS[(i + index) % 3];
-    ctx.fillRect(x - 10, y - 11, 12, 4);
-  }
-  if (active) {
-    ctx.fillStyle = GLOW;
-    ctx.shadowColor = '#58d8ff';
-    ctx.shadowBlur = 6;
-    for (let i = 0; i < 9; i++) {
-      const [x, y] = pathPoint(points, ((reduced ? 0 : time * 0.45) + i / 9) % 1);
-      ctx.fillRect(x - 2.5, y - 2.5, 5, 5);
-    }
+  ctx.fillStyle = GLOW;
+  ctx.shadowColor = '#58d8ff';
+  ctx.shadowBlur = 6;
+  for (let i = 0; i < 14; i++) {
+    const [x, y] = pathPoint(points, ((reduced ? 0 : time * 0.45) + i / 14) % 1);
+    ctx.fillRect(x - 2.5, y - 2.5, 5, 5);
   }
   ctx.restore();
 }
@@ -385,8 +405,10 @@ export function drawWindTemple(ctx, temple, players, time, reduced) {
   const { ledgeA, ledgeB, ledge, pillar, beam, vents, rune, ducts } = WIND_TEMPLE;
   const active = temple.activeVent;
   ctx.save();
-  drawFeed(ctx);
-  ducts.forEach((points, i) => drawDuct(ctx, points, i, active === i, time, reduced));
+  drawHoodPipe(ctx, temple, time, reduced);
+  ducts.forEach((points, i) => {
+    if (active === i) drawFlow(ctx, points, time, reduced);
+  });
   stone(ctx, pillar, 15, { tone: -6 });
   moss(ctx, pillar.x, pillar.y + 40, pillar.w, 17, 8);
   const burst = temple.burstAt !== null && time - temple.burstAt < BURST_TIME;
@@ -400,7 +422,6 @@ export function drawWindTemple(ctx, temple, players, time, reduced) {
   drawLedge(ctx, beam, 14);
   drawLier(ctx, temple);
   drawExit(ctx, temple, time, reduced);
-  drawShaft(ctx, temple, time, reduced);
   const agile = players[AGILITY];
   const near = agile ? Math.max(0, 1 - Math.abs(agile.x - rune.x) / 160) : 0;
   runeStone(ctx, rune, 'agility', temple.size.phase === 'small' ? 1 : near, 9);

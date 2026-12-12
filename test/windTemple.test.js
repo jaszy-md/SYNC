@@ -25,7 +25,8 @@ const on = (player, surface) =>
   Math.abs(feet(player) - surface.y) <= 1 &&
   center(player) >= surface.x &&
   center(player) <= surface.x + surface.w;
-const shaftX = WIND_TEMPLE.shaft.x + WIND_TEMPLE.shaft.w / 2;
+const valveX = WIND_TEMPLE.valve.x;
+const mouthX = WIND_TEMPLE.mouth.x + WIND_TEMPLE.mouth.w / 2;
 
 function walkTo(stage, id, x, extra = {}) {
   for (let t = 0; t < 6; t += STEP) {
@@ -36,25 +37,52 @@ function walkTo(stage, id, x, extra = {}) {
   }
 }
 
-// Plays the unclog window: Strength works the rope, Agility picks the tool and works.
-function unclog(stage) {
+function shrink(stage) {
+  walkTo(stage, AGILITY, WIND_TEMPLE.rune.x + 12);
+  press(stage, AGILITY);
+  run(stage, 0.6);
+  assert.equal(stage.temple.size.phase, 'small');
+}
+
+// Small Agility jumps into the pipe mouth; the rope animation plays and the window opens.
+function enterPipe(stage) {
+  shrink(stage);
+  walkTo(stage, AGILITY, mouthX);
+  step(stage, (id) => (id === AGILITY ? { jump: true } : {}));
+  for (let t = 0; t < 6 && !stage.temple.unclog.visible; t += STEP) step(stage);
+  assert.equal(stage.temple.unclog.visible, true);
+}
+
+// The tool a blob needs right now: slime and dry crust want the spray, leaves and soaked crust the brush.
+const toolFor = (blob) =>
+  blob.kind === 'slime' || (blob.kind === 'crust' && blob.wet < 1) ? 'spray' : 'borstel';
+
+// Plays the window: Strength works the rope, Agility aims, picks the right tool and works.
+function playWindow(stage) {
   const task = stage.temple.unclog;
-  walkTo(stage, STRENGTH, shaftX);
-  press(stage, STRENGTH);
-  assert.equal(task.visible, true);
-  for (let t = 0; t < 40 && task.visible; t += STEP) {
-    const target = task.blocker ? task.blocker.depth : 0;
-    const dy = target - task.rope;
-    const tool = task.blocker ? TOOLS.indexOf(task.blocker.tool) : task.tool;
-    const toolMove = tool === task.tool || task.lastMove ? 0 : 1;
+  for (let t = 0; t < 60 && task.visible; t += STEP) {
+    const blocker = task.blocker;
+    const dy = (blocker ? blocker.depth : 0) - task.rope;
+    const blob = blocker?.blobs.find((b) => b.dirt > 0);
+    const dx = blob ? blob.x - task.aim.x : 0;
+    const dyAim = blob ? blob.y - task.aim.y : 0;
+    const wrong = blob && TOOLS[task.tool] !== toolFor(blob);
+    const aimed = Math.hypot(dx, dyAim) < 6;
     step(stage, (id) =>
       id === STRENGTH
         ? { crouch: dy > 2, up: dy < -2 }
-        : { move: toolMove, interactHeld: Math.abs(dy) <= 2 && !toolMove },
+        : {
+            crafting: {
+              x: Math.max(-1, Math.min(1, dx / 20)),
+              y: Math.max(-1, Math.min(1, dyAim / 20)),
+              cancel: !!wrong,
+            },
+            interactHeld: !!blob && aimed && Math.abs(dy) <= 2 && !wrong,
+          },
     );
   }
   assert.equal(task.done, true);
-  run(stage, 1.2);
+  assert.equal(stage.temple.unclogged, true);
 }
 
 function atBank() {
@@ -67,6 +95,8 @@ function atBank() {
 
 test('only a shrunk Spirit of Agility rides the wind; Strength and full size stay grounded', () => {
   const stage = atBank();
+  Object.assign(stage.temple, { unclogged: true });
+  stage.temple.unclog.done = true;
   const vent = WIND_TEMPLE.vents[0].current;
   for (const id of [STRENGTH, AGILITY]) {
     walkTo(stage, id, vent.x + vent.w / 2);
@@ -75,80 +105,80 @@ test('only a shrunk Spirit of Agility rides the wind; Strength and full size sta
   }
 });
 
-test('the clogged shaft blows nothing; only Strength turns the valve once it is clear', () => {
+test('the pipe only opens for a small Agility; the valve does nothing until the pipe is clean', () => {
   const stage = atBank();
-  assert.equal(stage.temple.activeVent, null);
-  walkTo(stage, AGILITY, WIND_TEMPLE.rune.x + 12);
-  press(stage, STRENGTH);
-  unclog(stage);
-  assert.equal(stage.temple.activeVent, 0);
-  walkTo(stage, AGILITY, shaftX);
-  press(stage, AGILITY);
-  run(stage, 1);
-  assert.equal(stage.temple.activeVent, 0);
+  const { temple } = stage;
+  assert.equal(temple.activeVent, null);
+  walkTo(stage, STRENGTH, valveX);
   press(stage, STRENGTH);
   run(stage, 1);
-  assert.equal(stage.temple.activeVent, 1);
-  walkTo(stage, STRENGTH, WIND_TEMPLE.rune.x + 12);
+  assert.equal(temple.valve.index, 0);
+  // Full size: jumping onto the mouth does not open anything.
+  walkTo(stage, AGILITY, mouthX);
+  step(stage, (id) => (id === AGILITY ? { jump: true } : {}));
+  run(stage, 1);
+  assert.equal(temple.entry, null);
+  assert.equal(temple.unclog.visible, false);
+  enterPipe(stage);
+  playWindow(stage);
+  run(stage, 3);
+  assert.equal(temple.activeVent, 0);
   press(stage, STRENGTH);
   run(stage, 1);
-  assert.equal(stage.temple.size.phase, 'normal');
+  assert.equal(temple.activeVent, 1);
 });
 
-test('a clog only gives way with the right tool and a still rope; closing keeps progress', () => {
+test('wrong tool or a moving rope does nothing; spray soaks crust so the brush can scrub it', () => {
   const stage = atBank();
+  enterPipe(stage);
   const task = stage.temple.unclog;
-  walkTo(stage, STRENGTH, shaftX);
-  press(stage, STRENGTH);
-  const first = UNCLOG.clogs[0];
-  run(stage, first.depth / UNCLOG.ropeSpeed + 0.5, (id) =>
+  const first = task.blocker;
+  run(stage, first.depth / UNCLOG.ropeSpeed + 0.3, (id) =>
     id === STRENGTH ? { crouch: true } : {},
   );
   assert.ok(task.inZone);
-  // Wrong tool: nothing happens.
-  task.tool = (TOOLS.indexOf(first.tool) + 1) % TOOLS.length;
-  run(stage, 1, (id) => (id === AGILITY ? { interactHeld: true } : {}));
-  assert.equal(task.clogs[0].progress, 0);
-  // Right tool but the rope keeps moving: still nothing.
-  task.tool = TOOLS.indexOf(first.tool);
-  run(stage, 1, (id) =>
-    id === AGILITY
-      ? { interactHeld: true }
-      : {
-          up: Math.floor(stage.time * 10) % 2 === 0,
-          crouch: Math.floor(stage.time * 10) % 2 === 1,
-        },
-  );
-  assert.ok(task.clogs[0].progress < 0.2);
+  const crust = first.blobs.find((b) => b.kind === 'crust');
+  const leaves = first.blobs.find((b) => b.kind === 'leaves');
+  const hold = (blob, tool, seconds, strong = () => ({})) => {
+    task.tool = TOOLS.indexOf(tool);
+    Object.assign(task.aim, { x: blob.x, y: blob.y });
+    run(stage, seconds, (id) =>
+      id === AGILITY ? { crafting: { x: 0, y: 0 }, interactHeld: true } : strong(),
+    );
+  };
+  hold(crust, 'borstel', 0.5);
+  assert.equal(crust.dirt, 1);
+  assert.equal(task.hint, 'Te hard. Eerst inweken met de spray.');
+  hold(leaves, 'spray', 0.5);
+  assert.equal(leaves.dirt, 1);
+  hold(leaves, 'borstel', 0.5, () => ({ up: Math.floor(stage.time * 10) % 2 === 0 }));
+  assert.equal(leaves.dirt, 1);
   run(stage, 0.3, (id) => (id === STRENGTH ? { crouch: true } : {}));
-  run(stage, 2, (id) => (id === AGILITY ? { interactHeld: true } : {}));
-  assert.equal(task.clogs[0].cleared, true);
-  run(stage, 1.1, (id) => (id === AGILITY ? { crouch: true } : {}));
-  assert.equal(task.visible, false);
-  walkTo(stage, AGILITY, shaftX);
-  press(stage, AGILITY);
-  assert.equal(task.visible, true);
-  assert.equal(task.clogs[0].cleared, true);
+  hold(crust, 'spray', 1);
+  assert.equal(crust.wet, 1);
+  assert.equal(crust.dirt, 1);
+  hold(crust, 'borstel', 1.5);
+  assert.equal(crust.dirt, 0);
+  // Q / B switches the tool.
+  const before = task.tool;
+  step(stage, (id) => (id === AGILITY ? { crafting: { x: 0, y: 0, cancel: true } } : {}));
+  assert.equal(task.tool, (before + 1) % TOOLS.length);
 });
 
 test('full Windtempel route: wind A -> B -> temple, lier hauls Strength, portal completes Task 02', () => {
   const stage = atBank();
   const { temple } = stage;
-  unclog(stage);
   const agile = () => stage.players[AGILITY];
   const strong = () => stage.players[STRENGTH];
-  // Step 1: shrink at the rune and ride the feather vent up to ledge A.
-  walkTo(stage, AGILITY, WIND_TEMPLE.rune.x + 12);
-  press(stage, AGILITY);
-  run(stage, 0.6);
-  assert.equal(temple.size.phase, 'small');
-  walkTo(stage, AGILITY, 788);
-  run(stage, 1.4);
+  // Step 1: shrink, jump into the pipe, clean it; the breakthrough blows Agility up to ledge A.
+  enterPipe(stage);
+  playWindow(stage);
+  run(stage, 2.5);
   assert.ok(feet(agile()) <= WIND_TEMPLE.ledgeA.y);
   walkTo(stage, AGILITY, 740);
   assert.ok(on(agile(), WIND_TEMPLE.ledgeA));
   // Step 2: Strength turns the valve to the wave mask.
-  walkTo(stage, STRENGTH, shaftX);
+  walkTo(stage, STRENGTH, valveX);
   press(stage, STRENGTH);
   run(stage, 1);
   assert.equal(temple.activeVent, 1);
@@ -165,7 +195,7 @@ test('full Windtempel route: wind A -> B -> temple, lier hauls Strength, portal 
   run(stage, 1.2);
   assert.ok(on(agile(), WIND_TEMPLE.ledge), 'Agility reaches the temple ledge');
   assert.equal(temple.size.phase, 'normal');
-  // Step 4: up onto the beam and lower the long vine.
+  // Step 4: up onto the beam and lower the rope.
   walkTo(stage, AGILITY, 1075);
   run(stage, 0.6, (id) => (id === AGILITY ? { move: -1, jump: true } : {}));
   walkTo(stage, AGILITY, 838);
@@ -195,7 +225,7 @@ test('full Windtempel route: wind A -> B -> temple, lier hauls Strength, portal 
   assert.equal(stage.complete, false);
 });
 
-test('Strength cannot climb the temple without the vine', () => {
+test('Strength cannot climb the temple without the rope', () => {
   const stage = atBank();
   walkTo(stage, STRENGTH, 730);
   step(stage, (id) => (id === STRENGTH ? { jump: true } : {}));
@@ -222,4 +252,14 @@ test('a fall into the chasm always leads to the secret task, also with the partn
   assert.equal(stage.temple.valve.index, 2);
   assert.equal(stage.temple.unclogged, true);
   assert.equal(stage.temple.size.phase, 'normal');
+});
+
+test('lier skip starts with a clean pipe and Agility on the temple ledge', () => {
+  const stage = new Stage2(CHARACTERS.slice(0, 2));
+  stage.devSkip('lier');
+  stage.opening?.update(99);
+  run(stage, 0.5);
+  assert.equal(stage.temple.unclogged, true);
+  assert.equal(stage.temple.unclog.visible, false);
+  assert.ok(on(stage.players[AGILITY], WIND_TEMPLE.ledge));
 });

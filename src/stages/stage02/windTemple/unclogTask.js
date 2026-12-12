@@ -1,23 +1,58 @@
 import { AGILITY, STRENGTH } from '../powers/ancientEnergy.js';
 
-// Co-op window "Afzuigschacht": a zoomed-in view down the clogged facility shaft.
-// Strength works the rope (hold up / down) and lowers the shrunk Agility into the pipe;
-// Agility picks the right tool (left / right) and holds interact to clear each clog.
-// A clog only gives way while the rope is held still in its work zone.
-export const TOOLS = ['zaag', 'schep', 'sleutel'];
+// Co-op window "Afzuigbuis": Agility's point of view inside the clogged pipe, hanging on
+// Strength's rope. Strength moves the cleaner deeper or back (hold up / down) and has to keep
+// the rope still while Agility works. Agility aims (move / stick), switches tool and holds
+// interact: the spray dissolves slime and soaks crusted dirt, the brush sweeps leaves and
+// scrubs soaked crust. Clearing every blob of a plug lets the air through to the next one.
+export const TOOLS = ['spray', 'borstel'];
+export const VIEW_CENTER = { x: 480, y: 262 };
 export const UNCLOG = {
-  depth: 1000,
-  clogs: [
-    { depth: 300, kind: 'roots', tool: 'zaag' },
-    { depth: 610, kind: 'mud', tool: 'schep' },
-    { depth: 900, kind: 'flap', tool: 'sleutel' },
-  ],
-  ropeSpeed: 150,
-  zone: 16,
-  work: 0.7,
+  depth: 700,
+  zone: 22,
+  ropeSpeed: 160,
   steady: 0.12,
-  closeHold: 1,
+  aimSpeed: 430,
+  reach: 12,
+  soak: 1.3,
+  dissolve: 0.8,
+  sweep: 1,
+  scrub: 0.75,
+  plugs: [
+    {
+      depth: 150,
+      blobs: [
+        [-90, -40, 'leaves'],
+        [60, -70, 'leaves'],
+        [100, 50, 'crust'],
+        [-40, 80, 'leaves'],
+        [0, 0, 'crust'],
+      ],
+    },
+    {
+      depth: 390,
+      blobs: [
+        [-100, 10, 'slime'],
+        [80, -60, 'crust'],
+        [10, 90, 'slime'],
+        [-30, -85, 'crust'],
+        [95, 70, 'leaves'],
+      ],
+    },
+    {
+      depth: 620,
+      blobs: [
+        [-70, -60, 'crust'],
+        [70, -55, 'slime'],
+        [-85, 60, 'crust'],
+        [85, 65, 'slime'],
+        [0, 5, 'crust'],
+        [0, -100, 'leaves'],
+      ],
+    },
+  ],
 };
+const RADIUS = { leaves: 30, crust: 34, slime: 32 };
 
 export class UnclogTask {
   constructor() {
@@ -25,15 +60,25 @@ export class UnclogTask {
     this.done = false;
     this.age = 0;
     this.rope = 0;
-    this.ropeMove = 0;
     this.still = 0;
     this.tool = 0;
-    this.lastMove = 0;
+    this.aim = { ...VIEW_CENTER };
     this.using = false;
-    this.wrongAt = -Infinity;
-    this.clogs = UNCLOG.clogs.map((clog) => ({ ...clog, progress: 0, cleared: false }));
-    this.closing = 0;
-    this.debris = [];
+    this.hint = null;
+    this.effects = [];
+    this.plugs = UNCLOG.plugs.map((plug) => ({
+      depth: plug.depth,
+      cleared: false,
+      clearedAt: null,
+      blobs: plug.blobs.map(([x, y, kind]) => ({
+        x: VIEW_CENTER.x + x,
+        y: VIEW_CENTER.y + y,
+        r: RADIUS[kind],
+        kind,
+        dirt: 1,
+        wet: 0,
+      })),
+    }));
   }
 
   get busy() {
@@ -41,12 +86,12 @@ export class UnclogTask {
   }
 
   get allCleared() {
-    return this.clogs.every((clog) => clog.cleared);
+    return this.plugs.every((plug) => plug.cleared);
   }
 
-  // The first clog that is still there blocks the way down.
+  // The first plug that is still there blocks the way deeper.
   get blocker() {
-    return this.clogs.find((clog) => !clog.cleared) ?? null;
+    return this.plugs.find((plug) => !plug.cleared) ?? null;
   }
 
   get inZone() {
@@ -54,54 +99,90 @@ export class UnclogTask {
     return !!blocker && Math.abs(blocker.depth - this.rope) <= UNCLOG.zone;
   }
 
+  target() {
+    if (!this.inZone) return null;
+    return (
+      this.blocker.blobs.find(
+        (blob) =>
+          blob.dirt > 0 &&
+          Math.hypot(blob.x - this.aim.x, blob.y - this.aim.y) <= blob.r + UNCLOG.reach,
+      ) ?? null
+    );
+  }
+
   open() {
     if (this.done || this.visible) return false;
     this.visible = true;
     this.age = 0;
-    this.closing = 0;
     return true;
   }
 
-  // Returns 'done' once the shaft is clear and Strength has hauled Agility back up.
+  // One tool on one blob for one step. Returns a short hint when the tool does not fit.
+  work(blob, dt) {
+    const tool = TOOLS[this.tool];
+    if (tool === 'spray') {
+      if (blob.kind === 'slime') blob.dirt = Math.max(0, blob.dirt - UNCLOG.dissolve * dt);
+      else if (blob.kind === 'crust') blob.wet = Math.min(1, blob.wet + UNCLOG.soak * dt);
+      else return 'Bladeren veeg je weg met de borstel.';
+      this.effect('foam');
+      return null;
+    }
+    if (blob.kind === 'leaves') blob.dirt = Math.max(0, blob.dirt - UNCLOG.sweep * dt);
+    else if (blob.kind === 'crust' && blob.wet >= 1)
+      blob.dirt = Math.max(0, blob.dirt - UNCLOG.scrub * dt);
+    else if (blob.kind === 'crust') return 'Te hard. Eerst inweken met de spray.';
+    else return 'Dit slijm smeert alleen uit. Los het op met de spray.';
+    this.effect('scrub');
+    return null;
+  }
+
+  effect(kind, at = this.aim) {
+    if (this.effects.length > 160) return;
+    const i = this.effects.length;
+    this.effects.push({ kind, x: at.x, y: at.y, a: (i * 2.4) % (Math.PI * 2), at: this.age });
+  }
+
+  // Returns 'done' once every plug is gone and Strength has pulled Agility back to the mouth.
   update(dt, inputs, stage) {
     if (!this.visible) return null;
     this.age += dt;
     const agile = inputs[AGILITY] ?? {};
     const strong = inputs[STRENGTH] ?? {};
-    // Agility holds down to climb out and close the window; progress stays.
-    this.closing = agile.crouch ? this.closing + dt : 0;
-    if (this.closing >= UNCLOG.closeHold) {
-      this.visible = false;
-      return 'closed';
-    }
+    const craft = agile.crafting;
     // Strength: the rope.
     const direction = (strong.crouch ? 1 : 0) - (strong.up ? 1 : 0);
-    const floor = this.blocker ? this.blocker.depth + UNCLOG.zone : UNCLOG.depth;
+    const blocker = this.blocker;
+    const floor = blocker ? blocker.depth + UNCLOG.zone : UNCLOG.depth;
     const before = this.rope;
     this.rope = Math.max(0, Math.min(floor, this.rope + direction * UNCLOG.ropeSpeed * dt));
-    this.ropeMove = this.rope - before;
-    this.still = this.ropeMove === 0 ? this.still + dt : 0;
-    // Agility: switch tools on a fresh left / right press, hold interact to work.
-    const move = Math.sign(agile.move ?? 0);
-    if (move && move !== this.lastMove)
-      this.tool = (this.tool + move + TOOLS.length) % TOOLS.length;
-    this.lastMove = move;
+    this.still = this.rope === before ? this.still + dt : 0;
+    // Agility: aim, switch tool, work.
+    const ax = craft?.x ?? agile.move ?? 0;
+    const ay = craft?.y ?? (agile.crouch ? 1 : 0) - (agile.up ? 1 : 0);
+    this.aim.x = Math.max(180, Math.min(780, this.aim.x + ax * UNCLOG.aimSpeed * dt));
+    this.aim.y = Math.max(80, Math.min(430, this.aim.y + ay * UNCLOG.aimSpeed * dt));
+    if (craft?.cancel || agile.switchTool) this.tool = (this.tool + 1) % TOOLS.length;
     this.using = !!agile.interactHeld;
-    const blocker = this.blocker;
-    if (this.using && blocker && this.inZone) {
-      if (TOOLS[this.tool] !== blocker.tool) {
-        this.wrongAt = this.age;
-      } else if (this.still >= UNCLOG.steady) {
-        blocker.progress = Math.min(1, blocker.progress + UNCLOG.work * dt);
-        if (blocker.progress >= 1) {
-          blocker.cleared = true;
-          for (let i = 0; i < 14; i++)
-            this.debris.push({ depth: blocker.depth, i, at: this.age, kind: blocker.kind });
-          stage?.sounds?.stone?.(0.4);
+    this.hint = null;
+    if (this.using && blocker) {
+      const blob = this.target();
+      if (!this.inZone) this.hint = 'far';
+      else if (this.still < UNCLOG.steady) this.hint = 'steady';
+      else if (blob) {
+        const message = this.work(blob, dt);
+        if (message) this.hint = message;
+        if (blob.dirt <= 0) {
+          for (let i = 0; i < 8; i++) this.effect('sparkle', blob);
+          stage?.sounds?.magic?.();
         }
       }
-    } else if (blocker && !this.inZone) blocker.progress = Math.max(0, blocker.progress - dt * 0.2);
-    this.debris = this.debris.filter((piece) => this.age - piece.at < 1.4);
+      if (blocker.blobs.every((blob) => blob.dirt <= 0)) {
+        blocker.cleared = true;
+        blocker.clearedAt = this.age;
+        stage?.sounds?.stone?.(0.6);
+      }
+    }
+    this.effects = this.effects.filter((effect) => this.age - effect.at < 0.8);
     if (this.allCleared && this.rope <= 4) {
       this.visible = false;
       this.done = true;

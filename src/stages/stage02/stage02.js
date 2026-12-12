@@ -18,7 +18,11 @@ import {
   WORLD,
 } from './stage02Layout.js';
 import { WindTemple } from './windTemple/windTemple.js';
-import { drawWindTemple, drawWindTempleBanners } from './windTemple/windTempleView.js';
+import {
+  drawEntryRope,
+  drawWindTemple,
+  drawWindTempleBanners,
+} from './windTemple/windTempleView.js';
 import { drawUnclog } from './windTemple/unclogView.js';
 import { drawJungleTerrain, drawQuicksand } from './stage02View.js';
 import { HINT_REACH, Vine } from './objects/vine.js';
@@ -618,7 +622,12 @@ export class Stage2 {
     const pendingGrabs = [];
     for (const [index, player] of this.players.entries()) {
       if (this.chasm.fallen[index] || this.chasm.spit[index] !== null) continue;
-      if (this.temple.rope.occupant === index || this.temple.entered.has(index)) continue;
+      if (
+        this.temple.rope.occupant === index ||
+        this.temple.entered.has(index) ||
+        this.temple.holds(index)
+      )
+        continue;
       const request = this.vineInput[index];
       const respawn = this.respawns[index];
       if (respawn) {
@@ -798,9 +807,9 @@ export class Stage2 {
       agile.x + agile.w / 2 >= surface.x &&
       agile.x + agile.w / 2 <= surface.x + surface.w;
     if (temple.unclog.visible)
-      return 'Spirit of Strength laat Spirit of Agility met het touw zakken (omhoog/omlaag) en houdt het stil bij elke verstopping. Spirit of Agility kiest het juiste gereedschap (links/rechts) en houdt de interactieknop vast. Daarna trekt Spirit of Strength het touw weer omhoog.';
+      return 'Spirit of Strength laat het touw zakken of trekt het op (omhoog/omlaag) en houdt het stil bij een prop. Spirit of Agility mikt, wisselt gereedschap (Q of B) en houdt de interactieknop vast: spray lost slijm op en weekt korsten in, de borstel veegt bladeren weg en schrobt ingeweekte korsten.';
     if (!temple.unclogged)
-      return 'De oude afzuigbuis uit de facility zit verstopt. Ontstop hem samen bij de schacht op de oever.';
+      return 'Door de buis zie je propjes vuil zitten. Spirit of Agility kan na het krimpen bij de blauwe steen in de opening naast de steen springen.';
     if (temple.portalOpenAt !== null)
       return 'Het portaal naar Stage 03 is open. Stap er allebei in met je interactieknop.';
     if (temple.rope.occupant !== null)
@@ -971,6 +980,7 @@ export class Stage2 {
       respawn?.draw(ctx, [player]);
     });
     drawEnergyFlow(ctx, this.energy, this.players, this.motion?.matches);
+    drawEntryRope(ctx, this.temple, this.players);
     drawGateEffects(ctx, { effects: this.demoEffects }, this.time, this.motion?.matches);
     drawGateEffects(ctx, this.temple, this.time, this.motion?.matches);
     const plankHints = this.players.flatMap((player) =>

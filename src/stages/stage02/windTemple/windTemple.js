@@ -76,7 +76,7 @@ export class WindTemple {
     )
       return 'rope';
     if (inReach(player, WIND_TEMPLE.lier, 18) && standsOn(player, BEAM)) return 'lier';
-    if (inReach(player, WIND_TEMPLE.rune) && standsOn(player, LAND.nearBank)) return 'rune';
+    if (inReach(player, WIND_TEMPLE.rune, 10) && standsOn(player, LAND.nearBank)) return 'rune';
     return null;
   }
 
@@ -167,7 +167,7 @@ export class WindTemple {
       players.forEach((_, id) => used.add(id));
       return used;
     }
-    this.checkMouth(stage);
+    this.checkMouth(stage, inputs);
     for (const id of players.keys())
       if (inputs[id]?.interact && !this.frozen(id) && this.interact(id, stage)) used.add(id);
     this.updateRope(dt, stage, inputs);
@@ -186,17 +186,21 @@ export class WindTemple {
     return used;
   }
 
-  // A shrunk Agility that jumps into the clogged pipe mouth starts the cleaning.
-  checkMouth(stage) {
+  // Agility enters the clogged pipe by crouching on the mouth (or dropping into it), only small.
+  checkMouth(stage, inputs = []) {
     const agile = stage.players[AGILITY];
     if (!agile || this.unclogged || this.unclog.done || stage.respawns?.[AGILITY]) return;
+    if (['shrinking', 'growing'].includes(this.size.phase)) return;
     const { mouth } = WIND_TEMPLE;
-    const over =
-      Math.abs(centerX(agile) - centerX(mouth)) <= mouth.w / 2 &&
+    const above = Math.abs(centerX(agile) - centerX(mouth)) <= mouth.w / 2 + 4;
+    const crouching = agile.grounded && inputs[AGILITY]?.crouch && above;
+    const dropping =
+      above &&
+      !agile.grounded &&
+      agile.vy > 0 &&
       feet(agile) >= mouth.y - 2 &&
-      feet(agile) <= mouth.y + 10 &&
-      !agile.grounded;
-    if (!over || agile.vy <= 0) return;
+      feet(agile) <= mouth.y + 10;
+    if (!crouching && !dropping) return;
     if (this.size.phase !== 'small') {
       stage.say(AGILITY, 'Zo pas ik er niet in. Eerst kleiner worden.', { cooldown: 5 });
       return;

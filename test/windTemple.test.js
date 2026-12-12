@@ -43,11 +43,11 @@ function shrink(stage) {
   assert.equal(stage.temple.size.phase, 'small');
 }
 
-// Small Agility jumps into the pipe mouth; the rope animation plays and the window opens.
+// Small Agility crouches on the pipe mouth; the rope animation plays and the window opens.
 function enterPipe(stage) {
   shrink(stage);
   walkTo(stage, AGILITY, mouthX);
-  step(stage, (id) => (id === AGILITY ? { jump: true } : {}));
+  step(stage, (id) => (id === AGILITY ? { crouch: true } : {}));
   for (let t = 0; t < 6 && !stage.temple.unclog.visible; t += STEP) step(stage);
   assert.equal(stage.temple.unclog.visible, true);
 }
@@ -109,8 +109,9 @@ test('the ground pipe only opens for a small Agility and blows once clean; the w
   const { temple } = stage;
   assert.equal(temple.blows(0), false);
   assert.equal(temple.blows(1), true);
-  // Full size: jumping onto the mouth does not open anything.
+  // Full size: crouching or jumping onto the mouth does not open anything.
   walkTo(stage, AGILITY, mouthX);
+  run(stage, 0.3, (id) => (id === AGILITY ? { crouch: true } : {}));
   step(stage, (id) => (id === AGILITY ? { jump: true } : {}));
   run(stage, 1);
   assert.equal(temple.entry, null);

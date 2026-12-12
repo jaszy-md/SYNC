@@ -89,6 +89,13 @@ const LINE_MIN_TIME = 1.6;
 const LINE_TIME_PER_CHAR = 0.045;
 const DEMO_HOLD = 1.1;
 const ease = (t) => t * t * (3 - 2 * t);
+// Fixed anchor for the rune's key hint (drawn 72px above its y), diagonally above the stone.
+const RUNE_HINT = {
+  x: WIND_TEMPLE.rune.x + WIND_TEMPLE.rune.w + 4,
+  y: WIND_TEMPLE.rune.y + 64,
+  w: 0,
+  h: 0,
+};
 const lockedInput = (input) => ({
   ...input,
   move: 0,
@@ -808,8 +815,10 @@ export class Stage2 {
       agile.x + agile.w / 2 <= surface.x + surface.w;
     if (temple.unclog.visible)
       return 'Spirit of Strength laat het touw zakken of trekt het op (omhoog/omlaag) en houdt het stil bij een prop. Spirit of Agility mikt, wisselt gereedschap (Q of B) en houdt de interactieknop vast: spray lost slijm op en weekt korsten in, de borstel veegt bladeren weg en schrobt ingeweekte korsten.';
+    if (!temple.unclogged && temple.size.phase === 'small')
+      return 'Nu ben je klein genoeg. Ga boven de buisopening naast de blauwe steen staan en buk (omlaag) om erin te kruipen.';
     if (!temple.unclogged)
-      return 'Door de buis zie je propjes vuil zitten. Spirit of Agility kan na het krimpen bij de blauwe steen in de opening naast de steen springen.';
+      return 'Zie je de propjes vuil in de buis? Op ware grootte past Spirit of Agility er niet in. Krimp eerst bij de blauwe steen, dan kun je in de buis kruipen.';
     if (temple.portalOpenAt !== null)
       return 'Het portaal naar Stage 03 is open. Stap er allebei in met je interactieknop.';
     if (temple.rope.occupant !== null)
@@ -830,7 +839,8 @@ export class Stage2 {
       const target = this.temple.target(player);
       if (!binding || this.respawns[player.id] || this.temple.frozen(player.id)) return [];
       if (!target || !this.temple.canUse(player.id, target)) return [];
-      return [{ player, object: player, binding }];
+      // The rune's key sits diagonally above its right edge, not above the player.
+      return [{ player, object: target === 'rune' ? RUNE_HINT : player, binding }];
     });
   }
 

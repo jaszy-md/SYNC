@@ -96,6 +96,33 @@ function drawPipes(ctx, temple, time, reduced) {
     ctx.stroke();
   });
   pipeEnd(ctx, mouth.x + mouth.w / 2, mouth.y, temple.blows(0), 47);
+  // Small Agility: a pulsing double arrow shows the way down into the pipe.
+  if (
+    temple.size.phase === 'small' &&
+    !temple.unclogged &&
+    !temple.entry &&
+    !temple.unclog.visible
+  ) {
+    const pulse = reduced ? 0.8 : 0.5 + 0.5 * Math.sin(time * 6);
+    const cx = mouth.x + mouth.w / 2;
+    ctx.save();
+    ctx.strokeStyle = `rgba(100, 228, 255, ${0.45 + 0.55 * pulse})`;
+    ctx.shadowColor = '#64e4ff';
+    ctx.shadowBlur = 6 * pulse;
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    const bob = reduced ? 0 : pulse * 4;
+    for (const dy of [0, 9]) {
+      const y = mouth.y - 52 + dy + bob;
+      ctx.beginPath();
+      ctx.moveTo(cx - 7, y);
+      ctx.lineTo(cx, y + 6);
+      ctx.lineTo(cx + 7, y);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
   const [ex, ey] = wallPipe[wallPipe.length - 1];
   pipeEnd(ctx, ex, ey - 4, true, 61);
   // Breakthrough: dust and leaves burst out of the mouth.

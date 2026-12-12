@@ -5,6 +5,7 @@ import { LAND, WIND_TEMPLE } from '../src/stages/stage02/stage02Layout.js';
 import { AGILITY, STRENGTH } from '../src/stages/stage02/powers/ancientEnergy.js';
 import { CHARACTERS } from '../src/entities/player/characters.js';
 import { idle } from '../test-support/stage.js';
+import { UNCLOG } from '../src/stages/stage02/windTemple/unclogTask.js';
 
 const STEP = 1 / 120;
 const step = (stage, inputFor = () => ({})) =>
@@ -24,7 +25,7 @@ const on = (player, surface) =>
   Math.abs(feet(player) - surface.y) <= 1 &&
   center(player) >= surface.x &&
   center(player) <= surface.x + surface.w;
-const slotX = (slot) => WIND_TEMPLE.sluices[slot].x + WIND_TEMPLE.sluices[slot].w / 2;
+const shaftX = WIND_TEMPLE.shaft.x + WIND_TEMPLE.shaft.w / 2;
 
 function walkTo(stage, id, x, extra = {}) {
   for (let t = 0; t < 6; t += STEP) {
@@ -33,6 +34,27 @@ function walkTo(stage, id, x, extra = {}) {
     if (Math.abs(dx) < 3 && player.grounded) return;
     step(stage, (i) => (i === id ? { move: Math.sign(dx), ...extra } : {}));
   }
+}
+
+// Plays the unclog window: Strength keeps the needle green, Agility crawls and wrenches.
+function unclog(stage) {
+  const task = stage.temple.unclog;
+  walkTo(stage, STRENGTH, shaftX);
+  press(stage, STRENGTH);
+  assert.equal(task.visible, true);
+  let frame = 0;
+  for (let t = 0; t < 40 && task.visible; t += STEP) {
+    frame++;
+    const target = task.blocker ? task.blocker.s : 0;
+    const dx = target - task.crawler;
+    step(stage, (id) =>
+      id === STRENGTH
+        ? { interact: task.pressure < UNCLOG.green[0] + 0.1 && frame % 6 === 0 }
+        : { move: Math.abs(dx) > 8 ? Math.sign(dx) : 0, interactHeld: Math.abs(dx) <= 16 },
+    );
+  }
+  assert.equal(task.done, true);
+  run(stage, 1.2);
 }
 
 function atBank() {
@@ -53,21 +75,47 @@ test('only a shrunk Spirit of Agility rides the wind; Strength and full size sta
   }
 });
 
-test('Agility alone cannot move the stones; Strength cannot shrink', () => {
+test('the clogged shaft blows nothing; only Strength turns the valve once it is clear', () => {
   const stage = atBank();
-  walkTo(stage, AGILITY, slotX(1));
+  assert.equal(stage.temple.activeVent, null);
+  walkTo(stage, AGILITY, WIND_TEMPLE.rune.x + 12);
+  press(stage, STRENGTH);
+  unclog(stage);
+  assert.equal(stage.temple.activeVent, 0);
+  walkTo(stage, AGILITY, shaftX);
   press(stage, AGILITY);
   run(stage, 1);
-  assert.deepEqual(stage.temple.slots, WIND_TEMPLE.startStones);
+  assert.equal(stage.temple.activeVent, 0);
+  press(stage, STRENGTH);
+  run(stage, 1);
+  assert.equal(stage.temple.activeVent, 1);
   walkTo(stage, STRENGTH, WIND_TEMPLE.rune.x + 12);
   press(stage, STRENGTH);
   run(stage, 1);
   assert.equal(stage.temple.size.phase, 'normal');
 });
 
+test('overpumping blows the relief valve; closing the window keeps the progress', () => {
+  const stage = atBank();
+  const task = stage.temple.unclog;
+  walkTo(stage, STRENGTH, shaftX);
+  press(stage, STRENGTH);
+  for (let i = 0; i < 9; i++) press(stage, STRENGTH);
+  assert.ok(task.pressure < 0.2);
+  task.clogs[0].cleared = true;
+  run(stage, 1.1, () => ({ crouch: true }));
+  assert.equal(task.visible, false);
+  press(stage, AGILITY);
+  walkTo(stage, AGILITY, shaftX);
+  press(stage, AGILITY);
+  assert.equal(task.visible, true);
+  assert.equal(task.clogs[0].cleared, true);
+});
+
 test('full Windtempel route: wind A -> B -> temple, lier hauls Strength, portal completes Task 02', () => {
   const stage = atBank();
   const { temple } = stage;
+  unclog(stage);
   const agile = () => stage.players[AGILITY];
   const strong = () => stage.players[STRENGTH];
   // Step 1: shrink at the rune and ride the feather vent up to ledge A.
@@ -80,8 +128,8 @@ test('full Windtempel route: wind A -> B -> temple, lier hauls Strength, portal 
   assert.ok(feet(agile()) <= WIND_TEMPLE.ledgeA.y);
   walkTo(stage, AGILITY, 740);
   assert.ok(on(agile(), WIND_TEMPLE.ledgeA));
-  // Step 2: Strength slides the wave stone onto the feather sluice.
-  walkTo(stage, STRENGTH, slotX(1));
+  // Step 2: Strength turns the valve to the wave mask.
+  walkTo(stage, STRENGTH, shaftX);
   press(stage, STRENGTH);
   run(stage, 1);
   assert.equal(temple.activeVent, 1);
@@ -90,8 +138,7 @@ test('full Windtempel route: wind A -> B -> temple, lier hauls Strength, portal 
   run(stage, 1.6);
   walkTo(stage, AGILITY, 950);
   assert.ok(on(agile(), WIND_TEMPLE.ledgeB), 'Agility reaches ledge B');
-  // Step 3: the sun stone moves next, the current carries Agility onto the temple ledge.
-  walkTo(stage, STRENGTH, slotX(2));
+  // Step 3: one more turn to the sun mask carries Agility onto the temple ledge.
   press(stage, STRENGTH);
   run(stage, 1);
   assert.equal(temple.activeVent, 2);
@@ -108,7 +155,7 @@ test('full Windtempel route: wind A -> B -> temple, lier hauls Strength, portal 
   run(stage, 2.5);
   assert.equal(temple.rope.state, 'down');
   // Step 5: Strength grabs, Agility hauls.
-  walkTo(stage, STRENGTH, WIND_TEMPLE.rope.x, { jump: true });
+  walkTo(stage, STRENGTH, WIND_TEMPLE.rope.x);
   run(stage, 0.8);
   press(stage, STRENGTH);
   assert.equal(temple.rope.occupant, STRENGTH);
@@ -140,19 +187,20 @@ test('Strength cannot climb the temple without the vine', () => {
 
 test('a fall into the chasm always leads to the secret task, also with the partner up in the temple; progress stays', () => {
   const stage = atBank();
-  stage.temple.slots = [0, null, 1];
+  Object.assign(stage.temple, { unclogged: true, valve: { index: 1, from: 1, t: 1 } });
   const agile = stage.players[AGILITY];
   stage.temple.size.phase = 'small';
   Object.assign(agile, { x: 720, y: WIND_TEMPLE.ledgeA.y - 22, w: 11, h: 22, sizeScale: 0.4 });
   run(stage, 0.3);
   assert.ok(on(agile, WIND_TEMPLE.ledgeA));
   // Strength walks off the bank into the chasm while Agility waits on ledge A.
-  stage.temple.slots = [0, 1, null];
+  stage.temple.valve = { index: 2, from: 2, t: 1 };
   run(stage, 1.5, (id) => (id === STRENGTH ? { move: 1 } : {}));
   run(stage, 4);
   assert.equal(stage.section, 'gate');
   stage.returnToBridge('left');
   assert.equal(stage.section, 'crossing');
-  assert.deepEqual(stage.temple.slots, [0, 1, null]);
+  assert.equal(stage.temple.valve.index, 2);
+  assert.equal(stage.temple.unclogged, true);
   assert.equal(stage.temple.size.phase, 'normal');
 });

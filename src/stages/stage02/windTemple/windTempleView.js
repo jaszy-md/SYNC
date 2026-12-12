@@ -5,6 +5,7 @@ import { WIND_TEMPLE } from '../stage02Layout.js';
 import { drawAsset } from '../gate/gateAssets.js';
 import { runeStone, stone } from '../gate/gateView.js';
 import { AGILITY } from '../powers/ancientEnergy.js';
+import { BURST_TIME } from './windTemple.js';
 
 // Stage 1 machine palette, overgrown: weathered metal, moss and creepers.
 const METAL = '#425a62';
@@ -28,7 +29,7 @@ function moss(ctx, x, y, w, seed, drip = 0) {
   }
 }
 
-// Carved symbols shared by each sluice and vent mask, so the pairing reads at a glance.
+// Carved symbols shared by the valve and each vent mask, so the pairing reads at a glance.
 function symbol(ctx, kind, cx, cy, size, lit) {
   ctx.save();
   ctx.strokeStyle = lit ? GLOW : '#8c7f5f';
@@ -68,50 +69,109 @@ function symbol(ctx, kind, cx, cy, size, lit) {
   ctx.restore();
 }
 
-// The wind source: an old Stage 1 style turbine on a post, always spinning.
-function drawFan(ctx, time, reduced, active) {
-  const { fan, sluices } = WIND_TEMPLE;
+// The wind source: the old facility extraction shaft. Clogged with roots and mud until the
+// unclog task; afterwards its heavy valve wheel points at the mask that blows.
+function drawShaft(ctx, temple, time, reduced) {
+  const { shaft, valve, vents } = WIND_TEMPLE;
   ctx.save();
-  ctx.fillStyle = METAL;
-  ctx.fillRect(fan.x - 3, fan.y, 6, sluices[0].y - fan.y);
   ctx.fillStyle = METAL_DARK;
-  ctx.beginPath();
-  ctx.arc(fan.x, fan.y, fan.r + 4, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = METAL;
-  ctx.lineWidth = 4;
-  ctx.stroke();
-  ctx.save();
-  ctx.translate(fan.x, fan.y);
-  ctx.rotate(reduced ? 0.4 : time * 9);
+  ctx.fillRect(shaft.x, shaft.y + 6, shaft.w, shaft.h - 6);
+  ctx.fillStyle = METAL;
+  ctx.fillRect(shaft.x - 2, shaft.y + 2, shaft.w + 4, 7);
+  ctx.fillRect(shaft.x, shaft.y + 9, 5, shaft.h - 9);
+  ctx.fillRect(shaft.x + shaft.w - 5, shaft.y + 9, 5, shaft.h - 9);
   ctx.fillStyle = METAL_LIGHT;
-  for (let i = 0; i < 4; i++) {
-    ctx.rotate(Math.PI / 2);
-    ctx.beginPath();
-    ctx.ellipse(0, -fan.r * 0.5, 4, fan.r * 0.5, 0.3, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.restore();
-  ctx.fillStyle = active === null ? DIM : GLOW;
-  ctx.beginPath();
-  ctx.arc(fan.x, fan.y, 4, 0, Math.PI * 2);
-  ctx.fill();
-  moss(ctx, fan.x - fan.r - 4, fan.y - fan.r - 2, 22, 61, 6);
-  // Air from the turbine pours down into the one open intake.
-  if (active !== null && !reduced) {
-    const target = sluices[active];
-    ctx.strokeStyle = '#e9fff4aa';
+  ctx.fillRect(shaft.x - 2, shaft.y + 2, shaft.w + 4, 1);
+  // Grate.
+  const gx = shaft.x + 8,
+    gy = shaft.y + 13,
+    gw = shaft.w - 16,
+    gh = shaft.h - 17;
+  ctx.fillStyle = '#0b1416';
+  ctx.fillRect(gx, gy, gw, gh);
+  ctx.fillStyle = METAL;
+  for (let x = gx + 3; x < gx + gw; x += 6) ctx.fillRect(x, gy, 2, gh);
+  if (!temple.unclogged) {
+    // Roots, leaves and mud stuck in the grate.
+    ctx.fillStyle = '#5a4128';
+    ctx.fillRect(gx, gy + gh - 7, gw, 7);
+    ctx.strokeStyle = '#6b4f2e';
     ctx.lineWidth = 2;
-    for (let i = 0; i < 5; i++) {
-      const k = (time * 1.6 + i * 0.2) % 1;
-      const sx = fan.x + (target.x + target.w / 2 - fan.x) * k + (i - 2) * 3;
-      const sy = fan.y + fan.r + (target.y - fan.y - fan.r) * k;
-      ctx.globalAlpha = Math.sin(k * Math.PI);
+    for (let i = 0; i < 4; i++) {
       ctx.beginPath();
-      ctx.moveTo(sx, sy - 5);
-      ctx.lineTo(sx, sy + 3);
+      ctx.moveTo(gx + 4 + i * 7, gy + gh - 4);
+      ctx.quadraticCurveTo(gx + 2 + i * 8, gy + 4, gx + 8 + i * 6, gy - 6 - (i % 2) * 5);
       ctx.stroke();
     }
+    moss(ctx, gx, gy + 2, gw, 33, 6);
+  } else if (!reduced) {
+    ctx.fillStyle = '#e9fff480';
+    for (let i = 0; i < 4; i++) {
+      const k = (time * 1.4 + i * 0.25) % 1;
+      ctx.fillRect(gx + 3 + i * 7, gy + gh - k * gh, 2, 4);
+    }
+  }
+  moss(ctx, shaft.x - 2, shaft.y + 2, shaft.w + 4, 37, 8);
+  // Distributor valve wheel: the pointer shows the active symbol.
+  const v = temple.valve;
+  const eased = v.t * v.t * (3 - 2 * v.t);
+  const step = (Math.PI * 2) / 3;
+  const angle = (v.from + ((v.index - v.from + 3) % 3) * eased) * step - Math.PI / 2;
+  ctx.fillStyle = METAL;
+  ctx.fillRect(valve.x - 2, valve.y, 4, shaft.y + 4 - valve.y);
+  ctx.save();
+  ctx.translate(valve.x, valve.y);
+  ctx.rotate(angle);
+  ctx.strokeStyle = '#b8862f';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(0, 0, valve.r, 0, Math.PI * 2);
+  ctx.stroke();
+  for (let i = 0; i < 3; i++) {
+    ctx.rotate(step);
+    ctx.fillStyle = '#8f6a2a';
+    ctx.fillRect(0, -1.5, valve.r, 3);
+  }
+  ctx.restore();
+  const lit = temple.activeVent !== null;
+  const px = valve.x + Math.cos(angle) * (valve.r + 9);
+  const py = valve.y + Math.sin(angle) * (valve.r + 9);
+  if (temple.unclogged) symbol(ctx, vents[v.index].symbol, px, py, 4, lit);
+  // Breakthrough: dust and leaves burst out of the shaft.
+  if (temple.burstAt !== null && !reduced) {
+    const t = (time - temple.burstAt) / BURST_TIME;
+    if (t >= 0 && t < 1) {
+      for (let i = 0; i < 26; i++) {
+        const a = -Math.PI / 2 + (hash(i) - 0.5) * 2.2;
+        const d = t * (50 + hash(i * 3) * 120);
+        ctx.globalAlpha = 1 - t;
+        ctx.fillStyle = i % 3 ? '#b9a27a' : MOSS[i % 3];
+        ctx.fillRect(shaft.x + shaft.w / 2 + Math.cos(a) * d, shaft.y + Math.sin(a) * d, 4, 3);
+      }
+    }
+  }
+  ctx.restore();
+}
+
+function drawFeed(ctx) {
+  const { feed } = WIND_TEMPLE;
+  ctx.save();
+  ctx.lineJoin = 'round';
+  for (const [width, color] of [
+    [13, '#2a1d14'],
+    [9, '#7a4b2a'],
+  ]) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    feed.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+    ctx.stroke();
+  }
+  for (let x = 40; x < feed[1][0]; x += 90) {
+    ctx.fillStyle = METAL;
+    ctx.fillRect(x, feed[0][1] - 7, 6, 14);
+    ctx.fillStyle = MOSS[x % 3];
+    ctx.fillRect(x - 3, feed[0][1] - 8, 9, 3);
   }
   ctx.restore();
 }
@@ -133,7 +193,7 @@ function pathPoint(points, k) {
   return points.at(-1);
 }
 
-// Overgrown ducts carry the air from each sluice to its mask; the open one flows.
+// Overgrown ducts carry the air from the shaft to each mask; the selected one flows.
 function drawDuct(ctx, points, index, active, time, reduced) {
   ctx.save();
   ctx.lineJoin = 'round';
@@ -320,14 +380,16 @@ function drawExit(ctx, temple, time, reduced) {
 }
 
 export function drawWindTemple(ctx, temple, players, time, reduced) {
-  const { ledgeA, ledgeB, ledge, pillar, beam, sluices, vents, rune, ducts } = WIND_TEMPLE;
+  const { ledgeA, ledgeB, ledge, pillar, beam, vents, rune, ducts } = WIND_TEMPLE;
   const active = temple.activeVent;
   ctx.save();
+  drawFeed(ctx);
   ducts.forEach((points, i) => drawDuct(ctx, points, i, active === i, time, reduced));
   stone(ctx, pillar, 15, { tone: -6 });
   moss(ctx, pillar.x, pillar.y + 40, pillar.w, 17, 8);
+  const burst = temple.burstAt !== null && time - temple.burstAt < BURST_TIME;
   vents.forEach((vent, i) => {
-    drawMask(ctx, vent, active === i, time);
+    drawMask(ctx, vent, active === i || burst, time);
     if (active === i) drawCurrent(ctx, vent, time, reduced);
   });
   drawLedge(ctx, ledgeA, 11);
@@ -336,21 +398,7 @@ export function drawWindTemple(ctx, temple, players, time, reduced) {
   drawLedge(ctx, beam, 14);
   drawLier(ctx, temple);
   drawExit(ctx, temple, time, reduced);
-  drawFan(ctx, time, reduced, active);
-  sluices.forEach((sluice, i) => {
-    ctx.fillStyle = METAL_DARK;
-    ctx.fillRect(sluice.x, sluice.y, sluice.w, sluice.h);
-    ctx.fillStyle = METAL_LIGHT;
-    for (let k = 3; k < sluice.w - 2; k += 5) ctx.fillRect(sluice.x + k, sluice.y + 1, 2, 2);
-    symbol(ctx, vents[i].symbol, sluice.x + sluice.w / 2, sluice.y - 12, 6, active === i);
-  });
-  for (const id of [0, 1]) {
-    const rect = temple.stoneRect(id);
-    drawAsset(ctx, 'windStone', rect, () => {
-      stone(ctx, rect, 21 + id);
-      moss(ctx, rect.x, rect.y, rect.w, 23 + id, 4);
-    });
-  }
+  drawShaft(ctx, temple, time, reduced);
   const agile = players[AGILITY];
   const near = agile ? Math.max(0, 1 - Math.abs(agile.x - rune.x) / 160) : 0;
   runeStone(ctx, rune, 'agility', temple.size.phase === 'small' ? 1 : near, 9);

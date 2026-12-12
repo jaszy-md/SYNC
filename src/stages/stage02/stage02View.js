@@ -237,8 +237,9 @@ export function drawJungleTerrain(ctx, time, vine, vineShake = 0) {
   ])
     drawFern(ctx, x, y, time);
 
-  const { y } = LAND.nearBank;
-  const signX = LAND.nearBank.x + 11;
+  // The sign stands across the chasm, so the near bank stays free for the extraction shaft.
+  const { y } = LAND.farBank;
+  const signX = LAND.farBank.x + 24;
   ctx.fillStyle = '#54402c';
   ctx.fillRect(signX + 7, y - 23, 4, 23);
   ctx.fillRect(signX + 90, y - 23, 4, 23);

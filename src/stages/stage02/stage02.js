@@ -19,6 +19,7 @@ import {
 } from './stage02Layout.js';
 import { WindTemple } from './windTemple/windTemple.js';
 import { drawWindTemple, drawWindTempleBanners } from './windTemple/windTempleView.js';
+import { drawUnclog } from './windTemple/unclogView.js';
 import { drawJungleTerrain, drawQuicksand } from './stage02View.js';
 import { HINT_REACH, Vine } from './objects/vine.js';
 import { Plank } from './objects/plank.js';
@@ -326,7 +327,8 @@ export class Stage2 {
       this.returnToBridge('left');
       // Lier skip: the stones already route the wind and Agility waits on the temple ledge.
       if (at === 'lier') {
-        this.temple.slots = [0, 1, null];
+        Object.assign(this.temple, { unclogged: true, valve: { index: 2, from: 2, t: 1 } });
+        this.temple.unclog.done = true;
         const agile = this.players[AGILITY];
         Object.assign(agile, { x: WIND_TEMPLE.ledge.x + 20, y: WIND_TEMPLE.ledge.y - agile.h });
       }
@@ -795,6 +797,10 @@ export class Stage2 {
       Math.abs(agile.y + agile.h - surface.y) <= 1 &&
       agile.x + agile.w / 2 >= surface.x &&
       agile.x + agile.w / 2 <= surface.x + surface.w;
+    if (temple.unclog.visible)
+      return 'Spirit of Strength pompt druk in de buis, maar niet te hard. Spirit of Agility kruipt naar elke verstopping en houdt de interactieknop vast terwijl de meter in het groen staat. Daarna terug naar het luik. Houd omlaag vast om het venster te sluiten.';
+    if (!temple.unclogged)
+      return 'De oude afzuigbuis uit de facility zit verstopt. Ontstop hem samen bij de schacht op de oever.';
     if (temple.portalOpenAt !== null)
       return 'Het portaal naar Stage 03 is open. Stap er allebei in met je interactieknop.';
     if (temple.rope.occupant !== null)
@@ -802,11 +808,11 @@ export class Stage2 {
     if (feetOn(WIND_TEMPLE.ledge) || feetOn(WIND_TEMPLE.beam))
       return 'Spirit of Agility kan de lier bedienen. Alleen Spirit of Strength houdt het lang genoeg vol aan dat touw.';
     if (feetOn(WIND_TEMPLE.ledgeB))
-      return 'Welke sluis voedt het masker aan de pilaar onder het portaal?';
+      return 'Welk symbool hoort bij het masker aan de pilaar onder het portaal?';
     if (feetOn(WIND_TEMPLE.ledgeA))
-      return 'Spirit of Strength kan de stenen over de sluizen schuiven. Eén open sluis = één sterke windstroom.';
+      return 'Spirit of Strength draait de zware klep: die bepaalt welk masker blaast.';
     if (temple.size.phase === 'small')
-      return 'De oude turbine blaast alleen door de open sluis. Volg de buis naar het masker met hetzelfde symbool.';
+      return 'Spirit of Strength draait de klep op de schacht. Volg de buis naar het masker met hetzelfde symbool.';
     return 'Het portaal rechtsboven is jullie uitgang. Het blauwe symbool maakt Spirit of Agility licht genoeg voor de wind.';
   }
 
@@ -1050,5 +1056,6 @@ export class Stage2 {
       [...this.solids, ...this.players].forEach(({ x, y, w, h }) => ctx.strokeRect(x, y, w, h));
     }
     drawCrafting(ctx, this.crafting, WORLD, this.motion?.matches);
+    drawUnclog(ctx, this.temple.unclog, WORLD, bindings, this.motion?.matches);
   }
 }

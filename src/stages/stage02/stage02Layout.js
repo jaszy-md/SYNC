@@ -50,7 +50,6 @@ export const GATE = {
 // Task 02 – De Windtempel. Gameplay geometry only; windTempleView reads these rectangles.
 // Jump: ~78 px rise, ~150 px level travel. Every ledge is out of jump reach from below,
 // so only the wind (small Agility) or the hauled vine (Strength) gets a player up.
-const SLUICE_W = 30;
 export const WIND_TEMPLE = {
   // Small Agility stays small inside this zone and grows back on the temple ledge.
   zone: { x: LAND.nearBank.x, y: 40, w: 372, h: WORLD.height - 40 },
@@ -61,15 +60,10 @@ export const WIND_TEMPLE = {
   // Carries the temple ledge and walls off the far bank, so nobody slips underneath.
   pillar: { x: 1060, y: 186, w: 18, h: LAND.farBank.y - 186 },
   beam: { x: 812, y: 120, w: 248, h: 12 },
-  // Sluices on the lower shore: slot i feeds vent i. Stones are background props (not solid).
-  sluices: [0, 1, 2].map((i) => ({
-    x: LAND.lower.x + 3 + i * (SLUICE_W + 2),
-    y: LAND.lower.y - 4,
-    w: SLUICE_W,
-    h: 4,
-  })),
-  stone: { w: SLUICE_W, h: 28 },
-  startStones: [null, 0, 1],
+  // Old facility extraction shaft on the near bank: clogged until the unclog task, then
+  // Strength turns its heavy distributor valve to pick which mask blows.
+  shaft: { x: 694, y: LAND.nearBank.y - 36, w: 46, h: 36 },
+  valve: { x: 717, y: LAND.nearBank.y - 46, r: 12 },
   // Currents lift a small player until their feet reach the top of the region.
   vents: [
     {
@@ -95,26 +89,28 @@ export const WIND_TEMPLE = {
   rope: { x: 798, top: 64, down: 471, up: 78 },
   // Stage 1 portal arch (64x90 native) at 0.78 scale; visible but dormant from the start.
   portal: { x: 1140, y: 100, w: 50, h: 70 },
-  // The wind source: an old turbine above the sluices blows into the one open intake.
-  fan: { x: 640, y: 452, r: 22 },
-  // Stone ducts from each sluice along the cliff faces to its vent mask (drawn only).
+  // Rusty feed pipe from the abandoned facility (off screen left) up into the shaft.
+  feed: [
+    [0, 646],
+    [706, 646],
+    [706, LAND.nearBank.y],
+  ],
+  // Ducts from the shaft along the cliff faces to each vent mask (drawn only).
   ducts: [
     [
-      [608, 531],
-      [608, 592],
-      [788, 592],
-      [788, 488],
+      [740, 476],
+      [770, 476],
     ],
     [
-      [640, 531],
-      [640, 612],
+      [720, LAND.nearBank.y],
+      [720, 612],
       [864, 612],
       [864, 566],
     ],
     [
-      [672, 531],
-      [672, 634],
-      [1051, 634],
+      [732, LAND.nearBank.y],
+      [732, 632],
+      [1051, 632],
       [1051, 294],
     ],
   ],

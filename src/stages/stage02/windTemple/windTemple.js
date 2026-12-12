@@ -2,8 +2,10 @@ import { overlaps } from '../../../core/physics/collision.js';
 import { LAND, WIND_TEMPLE } from '../stage02Layout.js';
 import { AGILITY, STRENGTH } from '../powers/ancientEnergy.js';
 import { createShrinkState, inReach, setPlayerScale, updateShrink } from '../gate/forgottenGate.js';
+import { UnclogTask } from './unclogTask.js';
 
-export const STONE_TIME = 0.8;
+export const VALVE_TIME = 0.6;
+export const BURST_TIME = 1.6;
 const LIFT_SPEED = 150;
 const FLOAT_FALL = 170;
 const GRAVITY = 1600;
@@ -18,15 +20,17 @@ const standsOn = (player, surface) =>
   Math.abs(feet(player) - surface.y) <= 1 &&
   centerX(player) >= surface.x &&
   centerX(player) <= surface.x + surface.w;
-const slotCenter = (slot) => centerX(WIND_TEMPLE.sluices[slot]);
 
-// Task 02 – De Windtempel. Strength slides stones over three sluices; the one open sluice
-// sends a strong current through its vent, which lifts only a shrunk Agility. At the top
+// Task 02 – De Windtempel. First both unclog the old facility extraction shaft together
+// (own window). Then Strength turns its heavy distributor valve; the selected mask blows a
+// strong current, which lifts only a shrunk Agility. At the top
 // Agility lowers a rope and hauls Strength up; together they open the Stage 3 portal.
 export class WindTemple {
   constructor() {
-    this.slots = [...WIND_TEMPLE.startStones];
-    this.slide = null;
+    this.unclog = new UnclogTask();
+    this.unclogged = false;
+    this.burstAt = null;
+    this.valve = { index: 0, from: 0, t: 1 };
     this.size = createShrinkState();
     this.rope = { length: ROPE.up - ROPE.top, state: 'up', occupant: null, idle: 0 };
     this.portalOpenAt = null;
@@ -41,23 +45,11 @@ export class WindTemple {
     return [ledgeA, ledgeB, ledge, pillar, beam];
   }
 
-  // The vent that blows now: exactly the uncovered sluice, and none while a stone slides.
+  // The vent that blows now: the valve's mask, once the shaft is clear and the valve rests.
   get activeVent() {
-    if (this.slide) return null;
-    const open = this.slots.indexOf(null);
-    return open < 0 ? null : open;
-  }
-
-  stoneRect(id) {
-    const { stone } = WIND_TEMPLE;
-    let slot = this.slots.indexOf(id);
-    let x = slotCenter(slot);
-    if (this.slide?.id === id) {
-      const t = this.slide.t * this.slide.t * (3 - 2 * this.slide.t);
-      x =
-        slotCenter(this.slide.from) + (slotCenter(this.slide.to) - slotCenter(this.slide.from)) * t;
-    }
-    return { x: x - stone.w / 2, y: LAND.lower.y - stone.h, w: stone.w, h: stone.h };
+    if (!this.unclogged || this.valve.t < 1) return null;
+    if (this.burstAt !== null && this.age - this.burstAt < BURST_TIME * 0.4) return null;
+    return this.valve.index;
   }
 
   get gripY() {
@@ -66,12 +58,6 @@ export class WindTemple {
 
   ropeGrip() {
     return { x: ROPE.x, y: this.gripY, w: 0, h: 0 };
-  }
-
-  nearestStone(player) {
-    if (!standsOn(player, LAND.lower) || this.slide) return null;
-    for (const id of [0, 1]) if (inReach(player, this.stoneRect(id), 14)) return id;
-    return null;
   }
 
   // The object a player would use now, for interaction hints and presses.
@@ -88,12 +74,14 @@ export class WindTemple {
       return 'rope';
     if (inReach(player, WIND_TEMPLE.lier, 18) && standsOn(player, BEAM)) return 'lier';
     if (inReach(player, WIND_TEMPLE.rune) && standsOn(player, LAND.nearBank)) return 'rune';
-    if (this.nearestStone(player) !== null) return 'stone';
+    if (inReach(player, WIND_TEMPLE.shaft, 6) && standsOn(player, LAND.nearBank))
+      return this.unclogged ? 'valve' : 'shaft';
     return null;
   }
 
   canUse(id, target) {
-    if (target === 'stone' || target === 'rope') return id === STRENGTH;
+    if (target === 'valve' || target === 'rope') return id === STRENGTH;
+    if (target === 'shaft') return true;
     if (target === 'rune') return id === AGILITY && ['normal', 'small'].includes(this.size.phase);
     if (target === 'lier') return this.rope.occupant === null || id !== this.rope.occupant;
     return target === 'portal';
@@ -101,6 +89,7 @@ export class WindTemple {
 
   frozen(id) {
     return (
+      this.unclog.visible ||
       this.entered.has(id) ||
       this.rope.occupant === id ||
       (id === AGILITY && ['shrinking', 'growing'].includes(this.size.phase))
@@ -115,20 +104,21 @@ export class WindTemple {
     const player = stage.players[id];
     const target = this.target(player);
     if (!target) return false;
-    if (target === 'stone') {
+    if (target === 'shaft') {
+      stage.sayOnce('shaft', [
+        [id, 'Die oude afzuigbuis zit helemaal verstopt.'],
+        [1 - id, 'Samen krijgen we hem wel open!'],
+      ]);
+      return this.unclog.open();
+    }
+    if (target === 'valve') {
       if (id !== STRENGTH) {
         stage.say(AGILITY, 'Oei, te zwaar voor mij.', { cooldown: 5 });
         return true;
       }
-      const stone = this.nearestStone(player);
-      const from = this.slots.indexOf(stone);
-      const to = this.slots.indexOf(null);
-      if (Math.abs(to - from) !== 1) {
-        stage.say(STRENGTH, 'Die zit klem. Eerst de andere steen.', { cooldown: 5 });
-        return true;
-      }
-      this.slide = { id: stone, from, to, t: 0 };
-      stage.sounds.stone?.(STONE_TIME);
+      if (this.valve.t < 1) return true;
+      this.valve = { index: (this.valve.index + 1) % 3, from: this.valve.index, t: 0 };
+      stage.sounds.stone?.(VALVE_TIME);
       return true;
     }
     if (target === 'rune') {
@@ -179,17 +169,18 @@ export class WindTemple {
   // Runs before the players move. Returns the ids whose interact press was used here.
   update(dt, stage, inputs) {
     const { players, time } = stage;
+    this.age = time;
     const used = new Set();
+    if (this.unclog.visible) {
+      // The window takes both players' controls; the world waits.
+      const result = this.unclog.update(dt, inputs, stage);
+      if (result === 'done') this.breakThrough(stage);
+      players.forEach((_, id) => used.add(id));
+      return used;
+    }
     for (const id of players.keys())
       if (inputs[id]?.interact && !this.frozen(id) && this.interact(id, stage)) used.add(id);
-    if (this.slide) {
-      this.slide.t = Math.min(1, this.slide.t + dt / STONE_TIME);
-      if (this.slide.t >= 1) {
-        this.slots[this.slide.from] = null;
-        this.slots[this.slide.to] = this.slide.id;
-        this.slide = null;
-      }
-    }
+    if (this.valve.t < 1) this.valve.t = Math.min(1, this.valve.t + dt / VALVE_TIME);
     this.updateRope(dt, stage, inputs);
     const agile = players[AGILITY];
     if (agile && !stage.respawns?.[AGILITY] && !stage.chasm?.fallen[AGILITY])
@@ -204,6 +195,18 @@ export class WindTemple {
     this.effects = this.effects.filter((effect) => time - effect.at < 1.2);
     this.updateProgress(stage);
     return used;
+  }
+
+  // The cleared pipe: air bursts through the shaft and every mask, then the valve's mask blows.
+  breakThrough(stage) {
+    this.unclogged = true;
+    this.burstAt = stage.time;
+    stage.sounds.stone?.(1);
+    stage.sounds.magic?.();
+    stage.talkQueue = [];
+    stage.talk = null;
+    stage.say(AGILITY, 'Hoor je dat? De lucht breekt erdoor!');
+    stage.say(STRENGTH, 'Nu kan ik de wind sturen.');
   }
 
   updateRope(dt, stage, inputs) {

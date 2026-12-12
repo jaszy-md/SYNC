@@ -7,11 +7,11 @@ import { AGILITY, STRENGTH } from '../powers/ancientEnergy.js';
 // scrubs soaked crust. Clearing every blob of a plug lets the air through to the next one.
 export const TOOLS = ['spray', 'borstel'];
 export const VIEW_CENTER = { x: 480, y: 262 };
-// The tunnel view sits between Strength's rope panel (left) and Agility's tool panel (right).
+// The tunnel view sits between Agility's tool panel (left, WASD side) and Strength's rope panel (right).
 export const VIEW = { x: 222, y: 70, w: 516, h: 372 };
 export const TOOL_SLOTS = [
-  { x: 772, y: 150, w: 156, h: 88 },
-  { x: 772, y: 246, w: 156, h: 88 },
+  { x: 44, y: 150, w: 156, h: 88 },
+  { x: 44, y: 246, w: 156, h: 88 },
 ];
 const inside = (point, rect) =>
   point.x >= rect.x &&

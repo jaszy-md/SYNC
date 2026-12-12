@@ -460,9 +460,9 @@ function arrow(ctx, x, y, up, lit) {
   ctx.restore();
 }
 
-// Left panel: Strength on the winch. The drum turns and the cleaner on the rope goes up/down.
-function drawRopePanel(ctx, task, player, time) {
-  const x = 26,
+// Right panel (arrow keys side): Strength on the winch. The drum turns and the cleaner on the rope goes up/down.
+function drawRopePanel(ctx, task, player, time, hanging) {
+  const x = 754,
     y = 70,
     w = 180,
     h = 372;
@@ -519,11 +519,19 @@ function drawRopePanel(ctx, task, player, time) {
   ctx.moveTo(drumX - 20, drumY + 14);
   ctx.lineTo(px + sway, ry - 6);
   ctx.stroke();
-  ctx.fillStyle = BLUE;
-  ctx.fillRect(px - 4 + sway, ry - 6, 8, 12);
-  ctx.beginPath();
-  ctx.arc(px + sway, ry - 9, 4, 0, Math.PI * 2);
-  ctx.fill();
+  // Agility hangs on the rope: a mini jump-pose sprite looks the most like hanging.
+  const image = getCharacterImage(hanging?.character?.sprites?.jump);
+  if (image) {
+    const h = 34;
+    const w = (image.naturalWidth / image.naturalHeight) * h;
+    ctx.save();
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(image, px + sway - w / 2, ry - 8, w, h);
+    ctx.restore();
+  } else {
+    ctx.fillStyle = BLUE;
+    ctx.fillRect(px - 4 + sway, ry - 6, 8, 12);
+  }
   // Up / down keys, lit while Strength moves the rope; a still light when it hangs still.
   const ax = x + 142;
   arrow(ctx, ax, top + 30, true, task.ropeDirection < 0);
@@ -546,9 +554,9 @@ function slotIcon(ctx, tool, x, y) {
   ctx.restore();
 }
 
-// Right panel: Agility's tools. Click a slot (mouse), Q / B to switch.
+// Left panel (WASD side): Agility's tools. Click a slot (mouse), Q / B to switch.
 function drawToolPanel(ctx, task, player, bindings) {
-  const x = 754,
+  const x = 26,
     y = 70,
     w = 180,
     h = 372;
@@ -616,7 +624,7 @@ export function drawUnclog(ctx, task, world, bindings = [], reduced = false, pla
   if (!task.allCleared) drawReticle(ctx, task);
   drawHeld(ctx, task, time);
   ctx.restore();
-  drawRopePanel(ctx, task, players[STRENGTH], time);
+  drawRopePanel(ctx, task, players[STRENGTH], time, players[AGILITY]);
   drawToolPanel(ctx, task, players[AGILITY], bindings);
   const hint = hintText(task);
   if (hint) label(ctx, hint[0], VIEW.x + VIEW.w / 2, VIEW.y + VIEW.h - 24, hint[1]);

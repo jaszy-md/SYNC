@@ -260,7 +260,7 @@ function drawReticle(ctx, task) {
 }
 
 // Trigger spray bottle, held from below. Origin = bottom centre of the bottle.
-function drawSpray(ctx, using, time) {
+function drawSpray(ctx, using, time, flip = 1) {
   ctx.fillStyle = '#3f86b8';
   ctx.beginPath();
   ctx.moveTo(-30, 0);
@@ -278,7 +278,11 @@ function drawSpray(ctx, using, time) {
   ctx.fillStyle = '#3f86b8';
   ctx.font = 'bold 11px monospace';
   ctx.textAlign = 'center';
+  // The label stays readable when the bottle is mirrored.
+  ctx.save();
+  ctx.scale(flip, 1);
   ctx.fillText('SPRAY', 0, -41);
+  ctx.restore();
   ctx.fillStyle = '#ffffff55';
   ctx.fillRect(-24, -104, 6, 90);
   // Neck, head and nozzle.
@@ -338,8 +342,8 @@ function drawBrush(ctx, using, time) {
   }
 }
 
-function drawTool(ctx, tool, active, using, time) {
-  if (tool === 'spray') drawSpray(ctx, active && using, time);
+function drawTool(ctx, tool, active, using, time, flip = 1) {
+  if (tool === 'spray') drawSpray(ctx, active && using, time, flip);
   else drawBrush(ctx, active && using, time);
 }
 
@@ -351,10 +355,13 @@ function drawHeld(ctx, task, time) {
   const lean = Math.max(-0.35, Math.min(0.35, (task.aim.x - baseX) / 700));
   const ox = baseX + (task.aim.x - C.x) * 0.12;
   const oy = baseY + (task.aim.y - C.y) * 0.08;
+  // The nozzle always faces the aim: mirror the bottle when aiming to its left.
+  const flip = task.aim.x < ox + 20 ? -1 : 1;
   ctx.save();
   ctx.translate(ox, oy);
   ctx.rotate(lean);
-  drawTool(ctx, tool, true, task.using, time);
+  ctx.scale(flip, 1);
+  drawTool(ctx, tool, true, task.using, time, flip);
   ctx.fillStyle = '#5fb8d8';
   ctx.beginPath();
   ctx.ellipse(0, -18, 22, 14, 0, 0, Math.PI * 2);
@@ -362,8 +369,8 @@ function drawHeld(ctx, task, time) {
   ctx.restore();
   if (tool === 'spray' && task.using) {
     // Mist from the nozzle to the aim point.
-    const nx = ox + Math.cos(lean) * 40 + Math.sin(lean) * 146;
-    const ny = oy + Math.sin(lean) * 40 - Math.cos(lean) * 146;
+    const nx = ox + Math.cos(lean) * 42 * flip + Math.sin(lean) * 146;
+    const ny = oy + Math.sin(lean) * 42 * flip - Math.cos(lean) * 146;
     ctx.save();
     ctx.fillStyle = 'rgba(200, 240, 255, 0.25)';
     ctx.beginPath();

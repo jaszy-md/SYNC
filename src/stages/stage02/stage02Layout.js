@@ -69,9 +69,8 @@ export const WIND_TEMPLE = {
   hang: { x: 788, y: 540 },
   // Clogs visible through the pipe, in the order Agility meets them from the mouth.
   clogSpots: [
-    [788, 520],
-    [788, 576],
-    [788, 630],
+    [788, 525],
+    [788, 600],
   ],
   // Right pipe: comes straight out of the facility wall and points up. Always blows.
   wallPipe: [

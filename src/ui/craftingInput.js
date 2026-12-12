@@ -16,7 +16,13 @@ export function bindCraftingInput(canvas, getStage, isPlaying, clearInput, targe
     element.addEventListener(type, fn, { capture: true });
     listeners.push(() => element.removeEventListener(type, fn, { capture: true }));
   };
-  const active = () => (isPlaying() && getStage()?.crafting?.visible ? getStage().crafting : null);
+  // The plank bench, or Stage 2's pipe-cleaning window (mouse belongs to Agility there).
+  const active = () => {
+    if (!isPlaying()) return null;
+    const stage = getStage();
+    if (stage?.crafting?.visible) return stage.crafting;
+    return stage?.temple?.unclog?.visible ? stage.temple.unclog : null;
+  };
   const consume = (event) => {
     event.preventDefault();
     event.stopImmediatePropagation();
@@ -31,7 +37,8 @@ export function bindCraftingInput(canvas, getStage, isPlaying, clearInput, targe
       return;
     }
     if (event.button !== 0) return;
-    clearInput();
+    // Strength keeps its held rope keys while Agility clicks in the pipe window.
+    if (craft.kind !== 'unclog') clearInput();
     craft.pointerDown(craftingPoint(canvas, event));
   });
   listen(canvas, 'pointermove', (event) => {
@@ -41,9 +48,15 @@ export function bindCraftingInput(canvas, getStage, isPlaying, clearInput, targe
     if (event.isPrimary !== false) craft.pointerMove(craftingPoint(canvas, event));
   });
   listen(canvas, 'pointerup', (event) => {
-    if (active()) consume(event);
+    const craft = active();
+    if (!craft) return;
+    consume(event);
+    if (craft.kind === 'unclog') craft.pointerUp();
   });
-  listen(canvas, 'pointercancel', () => getStage()?.crafting?.cancelPointer());
+  listen(canvas, 'pointercancel', () => {
+    getStage()?.crafting?.cancelPointer();
+    getStage()?.temple?.unclog?.cancelPointer();
+  });
   listen(canvas, 'contextmenu', (event) => {
     if (active()) consume(event);
   });
@@ -61,7 +74,12 @@ export function bindCraftingInput(canvas, getStage, isPlaying, clearInput, targe
       clearInput();
     }
   });
-  listen(target, 'blur', () => getStage()?.crafting?.cancelPointer());
+  // Releasing the mouse outside the canvas still stops Agility's tool.
+  listen(target, 'pointerup', () => getStage()?.temple?.unclog?.pointerUp?.());
+  listen(target, 'blur', () => {
+    getStage()?.crafting?.cancelPointer();
+    getStage()?.temple?.unclog?.cancelPointer();
+  });
   return {
     destroy() {
       getStage()?.crafting?.cancelPointer();

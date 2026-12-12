@@ -814,7 +814,7 @@ export class Stage2 {
       agile.x + agile.w / 2 >= surface.x &&
       agile.x + agile.w / 2 <= surface.x + surface.w;
     if (temple.unclog.visible)
-      return 'Spirit of Strength laat het touw zakken of trekt het op (omhoog/omlaag) en houdt het stil bij een prop. Spirit of Agility mikt, wisselt gereedschap (Q of B) en houdt de interactieknop vast: spray lost slijm op en weekt korsten in, de borstel veegt bladeren weg en schrobt ingeweekte korsten.';
+      return 'Spirit of Strength laat het touw zakken of trekt het op (omhoog/omlaag) en houdt het stil bij een prop. Spirit of Agility mikt (muis of stick), klikt een gereedschap aan of wisselt met Q of B, en houdt de interactieknop of muisknop vast: spray lost slijm op en weekt korsten in, de borstel veegt bladeren weg en schrobt ingeweekte korsten.';
     if (!temple.unclogged && temple.size.phase === 'small')
       return 'Nu ben je klein genoeg. Ga boven de buisopening naast de blauwe steen staan en buk (omlaag) om erin te kruipen.';
     if (!temple.unclogged)
@@ -1074,6 +1074,6 @@ export class Stage2 {
       [...this.solids, ...this.players].forEach(({ x, y, w, h }) => ctx.strokeRect(x, y, w, h));
     }
     drawCrafting(ctx, this.crafting, WORLD, this.motion?.matches);
-    drawUnclog(ctx, this.temple.unclog, WORLD, bindings, this.motion?.matches);
+    drawUnclog(ctx, this.temple.unclog, WORLD, bindings, this.motion?.matches, this.players);
   }
 }

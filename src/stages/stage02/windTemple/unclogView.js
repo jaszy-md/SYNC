@@ -1,8 +1,9 @@
 import { benchFrame } from '../crafting/craftingConfig.js';
 import { drawDecorativeFrame } from '../crafting/craftingChrome.js';
 import { CRAFT_UI } from '../crafting/visualConfig.js';
-import { AGILITY } from '../powers/ancientEnergy.js';
-import { TOOLS, UNCLOG, VIEW_CENTER } from './unclogTask.js';
+import { getCharacterImage } from '../../../entities/player/characterAssets.js';
+import { AGILITY, STRENGTH } from '../powers/ancientEnergy.js';
+import { TOOL_SLOTS, TOOLS, UNCLOG, VIEW, VIEW_CENTER } from './unclogTask.js';
 
 // Agility's point of view inside the pipe: a riveted tunnel that scrolls with Strength's rope,
 // the current plug growing as the cleaner gets close, and the held spray / brush at the bottom.
@@ -342,33 +343,28 @@ function drawTool(ctx, tool, active, using, time) {
   else drawBrush(ctx, active && using, time);
 }
 
-function drawHands(ctx, task, time) {
-  TOOLS.forEach((tool, i) => {
-    const active = i === task.tool;
-    const baseX = tool === 'spray' ? 660 : 300;
+// The held tool, first person, leaning towards the aim point.
+function drawHeld(ctx, task, time) {
+  const tool = TOOLS[task.tool];
+  const baseX = 600;
+  const baseY = 470;
+  const lean = Math.max(-0.35, Math.min(0.35, (task.aim.x - baseX) / 700));
+  const ox = baseX + (task.aim.x - C.x) * 0.12;
+  const oy = baseY + (task.aim.y - C.y) * 0.08;
+  ctx.save();
+  ctx.translate(ox, oy);
+  ctx.rotate(lean);
+  drawTool(ctx, tool, true, task.using, time);
+  ctx.fillStyle = '#5fb8d8';
+  ctx.beginPath();
+  ctx.ellipse(0, -18, 22, 14, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+  if (tool === 'spray' && task.using) {
+    // Mist from the nozzle to the aim point.
+    const nx = ox + Math.cos(lean) * 40 + Math.sin(lean) * 146;
+    const ny = oy + Math.sin(lean) * 40 - Math.cos(lean) * 146;
     ctx.save();
-    if (active) {
-      // The held tool leans towards the aim point.
-      const lean = Math.max(-0.35, Math.min(0.35, (task.aim.x - baseX) / 900));
-      ctx.translate(baseX + (task.aim.x - C.x) * 0.15, 470 + (task.aim.y - C.y) * 0.08);
-      ctx.rotate(lean);
-    } else {
-      ctx.translate(baseX, 530);
-      ctx.globalAlpha = 0.55;
-    }
-    // Hand around the grip.
-    drawTool(ctx, tool, active, task.using, time);
-    ctx.fillStyle = '#5fb8d8';
-    ctx.beginPath();
-    ctx.ellipse(0, -18, 22, 14, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-  });
-  // Spray mist from the nozzle to the aim point.
-  if (TOOLS[task.tool] === 'spray' && task.using) {
-    ctx.save();
-    const nx = 660 + (task.aim.x - C.x) * 0.15 + 40;
-    const ny = 470 + (task.aim.y - C.y) * 0.08 - 146;
     ctx.fillStyle = 'rgba(200, 240, 255, 0.25)';
     ctx.beginPath();
     ctx.moveTo(nx, ny);
@@ -379,25 +375,214 @@ function drawHands(ctx, task, time) {
   }
 }
 
-function drawMeter(ctx, task) {
-  // Strength's view of the rope: how deep the cleaner hangs, where the plugs are.
-  const x = 70,
-    top = 120,
-    h = 250;
-  ctx.fillStyle = '#0b1416cc';
-  ctx.fillRect(x - 34, top - 20, 68, h + 40);
-  ctx.fillStyle = '#c9a36a';
-  ctx.fillRect(x - 2, top, 4, h);
-  for (const plug of task.plugs) {
-    const y = top + (plug.depth / UNCLOG.depth) * h;
-    ctx.fillStyle = plug.cleared ? '#5fd17a' : '#c8843a';
-    ctx.fillRect(x - 22, y - 3, 44, 6);
-  }
-  const ry = top + (task.rope / UNCLOG.depth) * h;
-  ctx.fillStyle = BLUE;
+function rrect(ctx, x, y, w, h, r) {
+  if (ctx.roundRect) ctx.roundRect(x, y, w, h, r);
+  else ctx.rect(x, y, w, h);
+}
+
+function panel(ctx, x, y, w, h, color) {
+  ctx.save();
+  ctx.fillStyle = '#0b1416e6';
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.arc(x, ry, 8, 0, Math.PI * 2);
+  rrect(ctx, x, y, w, h, 12);
   ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+}
+
+// Round badge with the character's face, cropped from the idle sprite like the health HUD.
+function badge(ctx, player, x, y, r, color, tag) {
+  ctx.save();
+  ctx.fillStyle = '#162d40';
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fill();
+  const image = getCharacterImage(player?.character?.sprites?.idle);
+  if (image) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(x, y, r - 2, 0, Math.PI * 2);
+    ctx.clip();
+    const crop = Math.min(image.naturalWidth, image.naturalHeight * 0.3);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(
+      image,
+      (image.naturalWidth - crop) / 2,
+      image.naturalHeight * 0.01,
+      crop,
+      crop,
+      x - r + 2,
+      y - r + 2,
+      (r - 2) * 2,
+      (r - 2) * 2,
+    );
+    ctx.restore();
+  }
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  rrect(ctx, x + r - 16, y + r - 14, 30, 18, 9);
+  ctx.fill();
+  ctx.fillStyle = '#0b1416';
+  ctx.font = 'bold 12px monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(tag, x + r - 1, y + r - 5);
+  ctx.restore();
+}
+
+function small(ctx, text, x, y, color, size = 12) {
+  ctx.save();
+  ctx.font = `bold ${size}px monospace`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+function arrow(ctx, x, y, up, lit) {
+  ctx.save();
+  ctx.fillStyle = lit ? GOLD : '#3a4a4f';
+  ctx.beginPath();
+  const d = up ? -1 : 1;
+  ctx.moveTo(x - 12, y - 6 * d);
+  ctx.lineTo(x, y + 8 * d);
+  ctx.lineTo(x + 12, y - 6 * d);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+// Left panel: Strength on the winch. The drum turns and the cleaner on the rope goes up/down.
+function drawRopePanel(ctx, task, player, time) {
+  const x = 26,
+    y = 70,
+    w = 180,
+    h = 372;
+  panel(ctx, x, y, w, h, GOLD);
+  badge(ctx, player, x + 46, y + 44, 28, GOLD, 'P2');
+  small(ctx, 'TOUW', x + 130, y + 34, GOLD, 15);
+  small(ctx, player?.character?.name ?? '', x + 130, y + 54, '#c9b48a');
+  // Winch drum with a crank that turns with the rope.
+  const drumX = x + 70,
+    drumY = y + 104;
+  const turn = (task.rope / 22) % (Math.PI * 2);
+  ctx.save();
+  ctx.fillStyle = '#6a4a2a';
+  ctx.fillRect(drumX - 30, drumY - 14, 60, 28);
+  ctx.strokeStyle = '#c9a36a';
+  ctx.lineWidth = 2;
+  for (let k = -24; k <= 24; k += 6) {
+    ctx.beginPath();
+    ctx.moveTo(drumX + k + Math.sin(turn) * 2, drumY - 14);
+    ctx.lineTo(drumX + k - Math.sin(turn) * 2, drumY + 14);
+    ctx.stroke();
+  }
+  ctx.translate(drumX + 38, drumY);
+  ctx.rotate(turn);
+  ctx.fillStyle = '#8f6a2a';
+  ctx.fillRect(-3, -3, 22, 6);
+  ctx.fillStyle = '#b8862f';
+  ctx.beginPath();
+  ctx.arc(19, 0, 5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+  // Pipe section with the rope and Agility hanging in it.
+  const top = drumY + 26,
+    bottom = y + h - 26,
+    span = bottom - top;
+  const px = drumX - 2;
+  ctx.fillStyle = '#1b2a2e';
+  ctx.fillRect(px - 20, top, 40, span);
+  ctx.strokeStyle = '#425a62';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(px - 20, top, 40, span);
+  for (const plug of task.plugs) {
+    const py = top + (plug.depth / UNCLOG.depth) * (span - 20) + 10;
+    ctx.fillStyle = plug.cleared ? '#5fd17a55' : '#8a5a2a';
+    ctx.beginPath();
+    ctx.ellipse(px, py + 14, 17, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  const ry = top + (task.rope / UNCLOG.depth) * (span - 20) + 10;
+  const sway = Math.sin(time * 3) * (task.ropeDirection ? 2 : 0.5);
+  ctx.strokeStyle = '#c9a36a';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(drumX - 20, drumY + 14);
+  ctx.lineTo(px + sway, ry - 6);
+  ctx.stroke();
+  ctx.fillStyle = BLUE;
+  ctx.fillRect(px - 4 + sway, ry - 6, 8, 12);
+  ctx.beginPath();
+  ctx.arc(px + sway, ry - 9, 4, 0, Math.PI * 2);
+  ctx.fill();
+  // Up / down keys, lit while Strength moves the rope; a still light when it hangs still.
+  const ax = x + 142;
+  arrow(ctx, ax, top + 30, true, task.ropeDirection < 0);
+  small(ctx, 'omhoog', ax, top + 52, '#c9b48a', 11);
+  arrow(ctx, ax, top + 112, false, task.ropeDirection > 0);
+  small(ctx, 'omlaag', ax, top + 90, '#c9b48a', 11);
+  const still = task.still >= UNCLOG.steady;
+  ctx.fillStyle = still ? '#5fd17a' : '#ff9a5a';
+  ctx.beginPath();
+  ctx.arc(ax, top + 160, 8, 0, Math.PI * 2);
+  ctx.fill();
+  small(ctx, still ? 'STIL' : 'BEWEEGT', ax, top + 182, still ? '#8dffa8' : '#ffb38a', 11);
+}
+
+function slotIcon(ctx, tool, x, y) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(0.42, 0.42);
+  drawTool(ctx, tool, false, false, 0);
+  ctx.restore();
+}
+
+// Right panel: Agility's tools. Click a slot (mouse), Q / B to switch.
+function drawToolPanel(ctx, task, player, bindings) {
+  const x = 754,
+    y = 70,
+    w = 180,
+    h = 372;
+  panel(ctx, x, y, w, h, BLUE);
+  badge(ctx, player, x + 46, y + 44, 28, BLUE, 'P1');
+  small(ctx, 'GEREEDSCHAP', x + 124, y + 34, BLUE, 12);
+  small(ctx, player?.character?.name ?? '', x + 120, y + 54, '#9fc8d4');
+  TOOLS.forEach((tool, i) => {
+    const slot = TOOL_SLOTS[i];
+    const on = i === task.tool;
+    ctx.save();
+    ctx.fillStyle = on ? '#1d3a44' : '#111c20';
+    ctx.strokeStyle = on ? BLUE : '#33484f';
+    ctx.lineWidth = on ? 3 : 1.5;
+    ctx.beginPath();
+    rrect(ctx, slot.x, slot.y, slot.w, slot.h, 10);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+    slotIcon(ctx, tool, slot.x + 40, slot.y + slot.h - 10);
+    small(ctx, tool.toUpperCase(), slot.x + 108, slot.y + 32, on ? '#e9fbff' : '#7f969c', 13);
+    small(
+      ctx,
+      tool === 'spray' ? 'slijm, inweken' : 'bladeren, schrobben',
+      slot.x + 102,
+      slot.y + 56,
+      '#8fa9ae',
+      9,
+    );
+  });
+  const button = bindings[AGILITY]?.label ?? 'E';
+  small(ctx, 'klik of Q / B: wissel', x + w / 2, y + 296, '#9fc8d4', 11);
+  small(ctx, `${button} of muis vasthouden`, x + w / 2, y + 316, '#9fc8d4', 11);
+  small(ctx, 'richten: muis / stick', x + w / 2, y + 336, '#9fc8d4', 11);
 }
 
 function hintText(task) {
@@ -408,7 +593,7 @@ function hintText(task) {
   return null;
 }
 
-export function drawUnclog(ctx, task, world, bindings = [], reduced = false) {
+export function drawUnclog(ctx, task, world, bindings = [], reduced = false, players = []) {
   if (!task.visible) return;
   const frame = benchFrame(world);
   const time = reduced ? 0 : task.age;
@@ -417,9 +602,11 @@ export function drawUnclog(ctx, task, world, bindings = [], reduced = false) {
   ctx.fillRect(0, 0, world.width, world.height);
   ctx.translate(frame.x, frame.y);
   ctx.scale(frame.scale, frame.scale);
+  ctx.fillStyle = '#0d1517';
+  ctx.fillRect(0, 0, 960, 480);
   ctx.save();
   ctx.beginPath();
-  ctx.rect(0, 0, 960, 480);
+  rrect(ctx, VIEW.x, VIEW.y, VIEW.w, VIEW.h, 14);
   ctx.clip();
   drawTunnel(ctx, task);
   drawPlug(ctx, task, time);
@@ -427,15 +614,12 @@ export function drawUnclog(ctx, task, world, bindings = [], reduced = false) {
   drawLamp(ctx, task);
   drawEffects(ctx, task);
   if (!task.allCleared) drawReticle(ctx, task);
-  drawHands(ctx, task, time);
+  drawHeld(ctx, task, time);
   ctx.restore();
-  drawMeter(ctx, task);
-  const button = bindings[AGILITY]?.label ?? 'interactie';
-  label(ctx, 'P2  omhoog / omlaag: touw', 70, 80, GOLD, 'left');
-  label(ctx, 'P1  richten  ·  Q / B: wissel', 890, 80, BLUE, 'right');
-  label(ctx, `P1  ${button} vasthouden: ${TOOLS[task.tool]}`, 890, 108, BLUE, 'right');
+  drawRopePanel(ctx, task, players[STRENGTH], time);
+  drawToolPanel(ctx, task, players[AGILITY], bindings);
   const hint = hintText(task);
-  if (hint) label(ctx, hint[0], 480, 420, hint[1]);
+  if (hint) label(ctx, hint[0], VIEW.x + VIEW.w / 2, VIEW.y + VIEW.h - 24, hint[1]);
   drawDecorativeFrame(ctx);
   const title = CRAFT_UI.title;
   ctx.font = `${title.fontWeight} ${title.fontSize}px ${title.fontFamily}`;

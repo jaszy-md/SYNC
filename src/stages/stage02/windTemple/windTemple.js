@@ -192,7 +192,7 @@ export class WindTemple {
     if (!agile || this.unclogged || this.unclog.done || stage.respawns?.[AGILITY]) return;
     if (['shrinking', 'growing'].includes(this.size.phase)) return;
     const { mouth } = WIND_TEMPLE;
-    const above = Math.abs(centerX(agile) - centerX(mouth)) <= mouth.w / 2 + 4;
+    const above = Math.abs(centerX(agile) - centerX(mouth)) <= mouth.w / 2 + 10;
     const crouching = agile.grounded && inputs[AGILITY]?.crouch && above;
     const dropping =
       above &&

@@ -7,8 +7,19 @@ import { AGILITY, STRENGTH } from '../powers/ancientEnergy.js';
 // scrubs soaked crust. Clearing every blob of a plug lets the air through to the next one.
 export const TOOLS = ['spray', 'borstel'];
 export const VIEW_CENTER = { x: 480, y: 262 };
+// The tunnel view sits between Strength's rope panel (left) and Agility's tool panel (right).
+export const VIEW = { x: 222, y: 70, w: 516, h: 372 };
+export const TOOL_SLOTS = [
+  { x: 772, y: 150, w: 156, h: 88 },
+  { x: 772, y: 246, w: 156, h: 88 },
+];
+const inside = (point, rect) =>
+  point.x >= rect.x &&
+  point.x <= rect.x + rect.w &&
+  point.y >= rect.y &&
+  point.y <= rect.y + rect.h;
 export const UNCLOG = {
-  depth: 700,
+  depth: 460,
   zone: 22,
   ropeSpeed: 160,
   steady: 0.12,
@@ -39,19 +50,10 @@ export const UNCLOG = {
         [95, 70, 'leaves'],
       ],
     },
-    {
-      depth: 620,
-      blobs: [
-        [-70, -60, 'crust'],
-        [70, -55, 'slime'],
-        [-85, 60, 'crust'],
-        [85, 65, 'slime'],
-        [0, 5, 'crust'],
-        [0, -100, 'leaves'],
-      ],
-    },
   ],
 };
+const clampX = (x) => Math.max(VIEW.x + 20, Math.min(VIEW.x + VIEW.w - 20, x));
+const clampY = (y) => Math.max(VIEW.y + 20, Math.min(VIEW.y + VIEW.h - 30, y));
 const RADIUS = { leaves: 30, crust: 34, slime: 32 };
 
 export class UnclogTask {
@@ -64,6 +66,8 @@ export class UnclogTask {
     this.tool = 0;
     this.aim = { ...VIEW_CENTER };
     this.using = false;
+    this.pointerHeld = false;
+    this.kind = 'unclog';
     this.hint = null;
     this.effects = [];
     this.plugs = UNCLOG.plugs.map((plug) => ({
@@ -108,6 +112,32 @@ export class UnclogTask {
           Math.hypot(blob.x - this.aim.x, blob.y - this.aim.y) <= blob.r + UNCLOG.reach,
       ) ?? null
     );
+  }
+
+  // Mouse for Agility: click a tool slot to pick it, hold in the tunnel to aim and work.
+  pointerDown(point) {
+    const slot = TOOL_SLOTS.findIndex((rect) => inside(point, rect));
+    if (slot >= 0) {
+      this.tool = slot;
+      return;
+    }
+    if (!inside(point, VIEW)) return;
+    this.pointerMove(point);
+    this.pointerHeld = true;
+  }
+
+  pointerMove(point) {
+    if (!inside(point, VIEW)) return;
+    this.aim.x = clampX(point.x);
+    this.aim.y = clampY(point.y);
+  }
+
+  pointerUp() {
+    this.pointerHeld = false;
+  }
+
+  cancelPointer() {
+    this.pointerHeld = false;
   }
 
   open() {
@@ -155,14 +185,15 @@ export class UnclogTask {
     const floor = blocker ? blocker.depth + UNCLOG.zone : UNCLOG.depth;
     const before = this.rope;
     this.rope = Math.max(0, Math.min(floor, this.rope + direction * UNCLOG.ropeSpeed * dt));
+    this.ropeDirection = this.rope === before ? 0 : direction;
     this.still = this.rope === before ? this.still + dt : 0;
     // Agility: aim, switch tool, work.
     const ax = craft?.x ?? agile.move ?? 0;
     const ay = craft?.y ?? (agile.crouch ? 1 : 0) - (agile.up ? 1 : 0);
-    this.aim.x = Math.max(180, Math.min(780, this.aim.x + ax * UNCLOG.aimSpeed * dt));
-    this.aim.y = Math.max(80, Math.min(430, this.aim.y + ay * UNCLOG.aimSpeed * dt));
+    this.aim.x = clampX(this.aim.x + ax * UNCLOG.aimSpeed * dt);
+    this.aim.y = clampY(this.aim.y + ay * UNCLOG.aimSpeed * dt);
     if (craft?.cancel || agile.switchTool) this.tool = (this.tool + 1) % TOOLS.length;
-    this.using = !!agile.interactHeld;
+    this.using = !!agile.interactHeld || this.pointerHeld;
     this.hint = null;
     if (this.using && blocker) {
       const blob = this.target();
@@ -185,6 +216,7 @@ export class UnclogTask {
     this.effects = this.effects.filter((effect) => this.age - effect.at < 0.8);
     if (this.allCleared && this.rope <= 4) {
       this.visible = false;
+      this.pointerHeld = false;
       this.done = true;
       return 'done';
     }

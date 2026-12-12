@@ -5,7 +5,7 @@ import { LAND, WIND_TEMPLE } from '../src/stages/stage02/stage02Layout.js';
 import { AGILITY, STRENGTH } from '../src/stages/stage02/powers/ancientEnergy.js';
 import { CHARACTERS } from '../src/entities/player/characters.js';
 import { idle } from '../test-support/stage.js';
-import { TOOLS, UNCLOG } from '../src/stages/stage02/windTemple/unclogTask.js';
+import { TOOL_SLOTS, TOOLS, UNCLOG } from '../src/stages/stage02/windTemple/unclogTask.js';
 
 const STEP = 1 / 120;
 const step = (stage, inputFor = () => ({})) =>
@@ -250,4 +250,24 @@ test('lier skip starts with a clean pipe and Agility on the temple ledge', () =>
   assert.equal(stage.temple.unclogged, true);
   assert.equal(stage.temple.unclog.visible, false);
   assert.ok(on(stage.players[AGILITY], WIND_TEMPLE.ledge));
+});
+
+test('Agility can use the mouse: click a tool slot, hold in the tunnel to aim and work', () => {
+  const stage = atBank();
+  enterPipe(stage);
+  const task = stage.temple.unclog;
+  assert.equal(task.plugs.length, 2);
+  run(stage, task.blocker.depth / UNCLOG.ropeSpeed + 0.3, (id) =>
+    id === STRENGTH ? { crouch: true } : {},
+  );
+  const leaves = task.blocker.blobs.find((b) => b.kind === 'leaves');
+  const slot = TOOL_SLOTS[TOOLS.indexOf('borstel')];
+  task.pointerDown({ x: slot.x + 10, y: slot.y + 10 });
+  assert.equal(TOOLS[task.tool], 'borstel');
+  assert.equal(task.pointerHeld, false);
+  task.pointerDown({ x: leaves.x, y: leaves.y });
+  run(stage, 1.5, (id) => (id === AGILITY ? { crafting: { x: 0, y: 0 } } : {}));
+  assert.equal(leaves.dirt, 0);
+  task.pointerUp();
+  assert.equal(task.pointerHeld, false);
 });

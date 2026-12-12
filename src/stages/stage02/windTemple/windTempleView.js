@@ -77,10 +77,34 @@ function drawPipes(ctx, temple, time, reduced) {
   ctx.fillStyle = METAL_LIGHT;
   for (const dy of [-13, 11]) ctx.fillRect(wx - 3, wy + dy, 3, 3);
   moss(ctx, wx - 8, wy - 18, 14, 53, 8);
+  // Air from below tries to get up the pipe and stalls under the deepest clog.
+  const stuck = temple.unclog.plugs.findLastIndex((plug) => !plug.cleared);
+  const push = !temple.unclogged && stuck >= 0 && !reduced ? Math.max(0, Math.sin(time * 5)) : 0;
+  if (!temple.unclogged && stuck >= 0) {
+    const [cx, cy] = clogSpots[stuck];
+    const floor = pipe[0][1];
+    ctx.save();
+    for (let i = 0; i < 9; i++) {
+      const t = ((reduced ? 0.5 : time * 0.7) + i / 9) % 1;
+      const y = floor - t * (floor - cy - 12);
+      ctx.globalAlpha = 0.25 + 0.6 * t;
+      ctx.fillStyle = GLOW;
+      ctx.fillRect(cx - 5 + Math.sin(i * 2.1 + time * 4) * 3, y, 2, 6);
+    }
+    // Squashed air under the clog: a pulsing light that never gets through.
+    ctx.globalAlpha = 0.3 + 0.4 * push;
+    ctx.fillStyle = GLOW;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy + 14, 6 + push * 2, 3, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
   // Clogs seen through the pipe wall until the matching plug is cleaned out.
   temple.unclog.plugs.forEach((plug, i) => {
     if (plug.cleared) return;
-    const [x, y] = clogSpots[i];
+    const [x0, y0] = clogSpots[i];
+    const x = x0 + (i === stuck ? Math.sin(time * 40) * push * 1.2 : 0);
+    const y = y0 - (i === stuck ? push * 2 : 0);
     ctx.fillStyle = '#5a4128';
     ctx.beginPath();
     ctx.ellipse(x, y, 9, 9, 0, 0, Math.PI * 2);

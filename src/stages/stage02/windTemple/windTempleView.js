@@ -29,79 +29,54 @@ function moss(ctx, x, y, w, seed, drip = 0) {
   }
 }
 
-// Carved symbols shared by the valve and each vent mask, so the pairing reads at a glance.
-function symbol(ctx, kind, cx, cy, size, lit) {
-  ctx.save();
-  ctx.strokeStyle = lit ? GLOW : '#8c7f5f';
-  ctx.lineWidth = 2;
-  ctx.lineCap = 'round';
-  if (lit) {
-    ctx.shadowColor = '#58d8ff';
-    ctx.shadowBlur = 10;
-  }
-  ctx.beginPath();
-  if (kind === 'feather') {
-    ctx.moveTo(cx - size, cy + size);
-    ctx.quadraticCurveTo(cx - size * 0.2, cy - size * 0.2, cx + size, cy - size);
-    for (let i = 0; i < 3; i++) {
-      const t = 0.25 + i * 0.25;
-      const px = cx - size + 2 * size * t;
-      const py = cy + size - 2 * size * t;
-      ctx.moveTo(px, py);
-      ctx.lineTo(px - size * 0.15, py - size * 0.55);
-    }
-  } else if (kind === 'wave') {
-    for (let row = -1; row <= 1; row += 2) {
-      const y = cy + row * size * 0.4;
-      ctx.moveTo(cx - size, y);
-      ctx.quadraticCurveTo(cx - size / 3, y - size * 0.6, cx, y);
-      ctx.quadraticCurveTo(cx + size / 3, y + size * 0.6, cx + size, y);
-    }
-  } else {
-    ctx.arc(cx, cy, size * 0.45, 0, Math.PI * 2);
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * Math.PI * 2;
-      ctx.moveTo(cx + Math.cos(a) * size * 0.65, cy + Math.sin(a) * size * 0.65);
-      ctx.lineTo(cx + Math.cos(a) * size, cy + Math.sin(a) * size);
-    }
-  }
-  ctx.stroke();
-  ctx.restore();
-}
-
 function polyline(ctx, points) {
   ctx.beginPath();
   points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
   ctx.stroke();
 }
 
-// The air source: an exhaust hood in the facility wall on the right, and its wide pipe.
-// The pipe is partly see-through, so the clogs that hold the air back are visible.
-function drawHoodPipe(ctx, temple, time, reduced) {
-  const { hood, pipe, valveStub, valve, mouth, clogSpots, vents, ducts } = WIND_TEMPLE;
+function pipeBody(ctx, points, seeThrough) {
+  ctx.strokeStyle = METAL_DARK;
+  ctx.lineWidth = 24;
+  polyline(ctx, points);
+  ctx.strokeStyle = seeThrough ? '#9fd3cf40' : METAL;
+  ctx.lineWidth = 16;
+  polyline(ctx, points);
+  ctx.strokeStyle = seeThrough ? '#d9fff230' : METAL_LIGHT;
+  ctx.lineWidth = 3;
+  polyline(ctx, points);
+}
+
+// Open pipe end pointing up, just a riveted collar: no stone block around it.
+function pipeEnd(ctx, x, y, lit, seed) {
+  ctx.fillStyle = METAL;
+  ctx.fillRect(x - 15, y, 30, 8);
+  ctx.fillStyle = METAL_LIGHT;
+  ctx.fillRect(x - 15, y, 30, 1);
+  ctx.fillStyle = '#0b1416';
+  ctx.fillRect(x - 10, y + 1, 20, 3);
+  ctx.fillStyle = lit ? GLOW : DIM;
+  ctx.fillRect(x - 13, y + 5, 2, 2);
+  ctx.fillRect(x + 11, y + 5, 2, 2);
+  moss(ctx, x - 15, y, 30, seed, 3);
+}
+
+// Two independent pipes. Left: out of the ground beside the rune, partly see-through so the
+// clogs that hold the air back are visible. Right: straight out of the facility wall.
+function drawPipes(ctx, temple, time, reduced) {
+  const { pipe, wallPipe, mouth, clogSpots } = WIND_TEMPLE;
   ctx.save();
   ctx.lineJoin = 'round';
   ctx.lineCap = 'butt';
-  for (const points of [valveStub, ducts[2], pipe]) {
-    ctx.strokeStyle = METAL_DARK;
-    ctx.lineWidth = 24;
-    polyline(ctx, points);
-    ctx.strokeStyle = '#9fd3cf40';
-    ctx.lineWidth = 16;
-    polyline(ctx, points);
-    ctx.strokeStyle = '#d9fff230';
-    ctx.lineWidth = 3;
-    polyline(ctx, points);
-  }
-  // Riveted bands with moss along the pipe.
-  pipe.slice(1, -1).forEach(([x, y], i) => {
-    ctx.fillStyle = METAL;
-    ctx.fillRect(x - 14, y - 14, 28, 28);
-    ctx.fillStyle = METAL_LIGHT;
-    ctx.fillRect(x - 14, y - 14, 28, 2);
-    ctx.fillStyle = MOSS[i % 3];
-    ctx.fillRect(x - 14, y - 16, 16, 4);
-  });
+  pipeBody(ctx, pipe, true);
+  pipeBody(ctx, wallPipe, false);
+  // Wall flange where the right pipe leaves the facility.
+  const [wx, wy] = wallPipe[0];
+  ctx.fillStyle = METAL_DARK;
+  ctx.fillRect(wx - 6, wy - 18, 10, 36);
+  ctx.fillStyle = METAL_LIGHT;
+  for (const dy of [-13, 11]) ctx.fillRect(wx - 3, wy + dy, 3, 3);
+  moss(ctx, wx - 8, wy - 18, 14, 53, 8);
   // Clogs seen through the pipe wall until the matching plug is cleaned out.
   temple.unclog.plugs.forEach((plug, i) => {
     if (plug.cleared) return;
@@ -120,55 +95,9 @@ function drawHoodPipe(ctx, temple, time, reduced) {
     ctx.lineTo(x + 8, y - 6);
     ctx.stroke();
   });
-  // Mouth just above the ground, pointing up.
-  ctx.fillStyle = METAL;
-  ctx.fillRect(mouth.x - 4, mouth.y, mouth.w + 8, 7);
-  ctx.fillStyle = METAL_LIGHT;
-  ctx.fillRect(mouth.x - 4, mouth.y, mouth.w + 8, 1);
-  ctx.fillStyle = '#0b1416';
-  ctx.fillRect(mouth.x, mouth.y + 1, mouth.w, 3);
-  moss(ctx, mouth.x - 4, mouth.y, mouth.w + 8, 47, 3);
-  // Exhaust hood in the facility wall.
-  ctx.fillStyle = METAL_DARK;
-  ctx.fillRect(hood.x - 4, hood.y - 4, hood.w + 8, hood.h + 8);
-  ctx.fillStyle = METAL;
-  ctx.beginPath();
-  ctx.moveTo(hood.x, hood.y + hood.h);
-  ctx.lineTo(hood.x + 10, hood.y);
-  ctx.lineTo(hood.x + hood.w, hood.y);
-  ctx.lineTo(hood.x + hood.w, hood.y + hood.h);
-  ctx.closePath();
-  ctx.fill();
-  ctx.fillStyle = '#0b1416';
-  for (let k = 0; k < 4; k++) ctx.fillRect(hood.x + 16 + k * 9, hood.y + 8, 4, hood.h - 16);
-  const lit = temple.unclogged;
-  ctx.fillStyle = lit ? GLOW : DIM;
-  ctx.fillRect(hood.x + hood.w - 10, hood.y + 4, 4, 4);
-  moss(ctx, hood.x - 4, hood.y - 4, hood.w + 8, 53, 10);
-  // Distributor valve wheel: Strength turns it, the pointer shows the active symbol.
-  const v = temple.valve;
-  const eased = v.t * v.t * (3 - 2 * v.t);
-  const step = (Math.PI * 2) / 3;
-  const angle = (v.from + ((v.index - v.from + 3) % 3) * eased) * step - Math.PI / 2;
-  ctx.save();
-  ctx.translate(valve.x, valve.y);
-  ctx.rotate(angle);
-  ctx.strokeStyle = '#b8862f';
-  ctx.lineWidth = 4;
-  ctx.beginPath();
-  ctx.arc(0, 0, valve.r, 0, Math.PI * 2);
-  ctx.stroke();
-  for (let i = 0; i < 3; i++) {
-    ctx.rotate(step);
-    ctx.fillStyle = '#8f6a2a';
-    ctx.fillRect(0, -1.5, valve.r, 3);
-  }
-  ctx.restore();
-  if (temple.unclogged) {
-    const px = valve.x + Math.cos(angle) * (valve.r + 9);
-    const py = valve.y + Math.sin(angle) * (valve.r + 9);
-    symbol(ctx, vents[v.index].symbol, px, py, 4, temple.activeVent !== null);
-  }
+  pipeEnd(ctx, mouth.x + mouth.w / 2, mouth.y, temple.blows(0), 47);
+  const [ex, ey] = wallPipe[wallPipe.length - 1];
+  pipeEnd(ctx, ex, ey - 4, true, 61);
   // Breakthrough: dust and leaves burst out of the mouth.
   if (temple.burstAt !== null && !reduced) {
     const t = (time - temple.burstAt) / BURST_TIME;
@@ -249,31 +178,6 @@ function drawFlow(ctx, points, time, reduced) {
 }
 
 // Weathered stone wind mask: rune eyes glow and the mouth breathes when its duct is open.
-function drawMask(ctx, vent, lit, time) {
-  const { outlet, symbol: kind } = vent;
-  const cx = outlet.x + outlet.w / 2;
-  const cy = outlet.y + outlet.h / 2;
-  const r = Math.max(outlet.w, outlet.h) / 2 + 4;
-  ctx.save();
-  stone(ctx, { x: cx - r, y: cy - r, w: r * 2, h: r * 2 }, 70 + outlet.x, { tone: -4 });
-  ctx.fillStyle = lit ? GLOW : DIM;
-  if (lit) {
-    ctx.shadowColor = '#58d8ff';
-    ctx.shadowBlur = 8 + Math.sin(time * 6) * 3;
-  }
-  ctx.fillRect(cx - r * 0.5, cy - r * 0.35, 4, 3);
-  ctx.fillRect(cx + r * 0.5 - 4, cy - r * 0.35, 4, 3);
-  ctx.shadowBlur = 0;
-  ctx.fillStyle = '#0d1a18';
-  ctx.beginPath();
-  ctx.ellipse(cx, cy + r * 0.35, r * 0.35, lit ? r * 0.28 : r * 0.12, 0, 0, Math.PI * 2);
-  ctx.fill();
-  moss(ctx, cx - r, cy - r, r * 2, outlet.x, 5);
-  ctx.restore();
-  symbol(ctx, kind, cx, cy - r - 9, 5, lit);
-}
-
-// Visible air: drifting streaks and leaves inside an active current.
 function drawCurrent(ctx, { current, push }, time, reduced) {
   const { x, y, w, h } = current;
   ctx.save();
@@ -402,21 +306,14 @@ function drawExit(ctx, temple, time, reduced) {
 }
 
 export function drawWindTemple(ctx, temple, players, time, reduced) {
-  const { ledgeA, ledgeB, ledge, pillar, beam, vents, rune, ducts } = WIND_TEMPLE;
-  const active = temple.activeVent;
+  const { ledgeB, ledge, beam, vents, rune, ducts } = WIND_TEMPLE;
   ctx.save();
-  drawHoodPipe(ctx, temple, time, reduced);
-  ducts.forEach((points, i) => {
-    if (active === i) drawFlow(ctx, points, time, reduced);
-  });
-  stone(ctx, pillar, 15, { tone: -6 });
-  moss(ctx, pillar.x, pillar.y + 40, pillar.w, 17, 8);
-  const burst = temple.burstAt !== null && time - temple.burstAt < BURST_TIME;
+  drawPipes(ctx, temple, time, reduced);
   vents.forEach((vent, i) => {
-    drawMask(ctx, vent, active === i || burst, time);
-    if (active === i) drawCurrent(ctx, vent, time, reduced);
+    if (!temple.blows(i)) return;
+    drawFlow(ctx, ducts[i], time, reduced);
+    drawCurrent(ctx, vent, time, reduced);
   });
-  drawLedge(ctx, ledgeA, 11);
   drawLedge(ctx, ledgeB, 12);
   drawLedge(ctx, ledge, 13);
   drawLedge(ctx, beam, 14);

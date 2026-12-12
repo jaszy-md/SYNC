@@ -303,10 +303,8 @@ test('the Ancient Crossing keeps its existing coordinates and collision surfaces
     [
       { x: 688, y: 483, w: 164, h: 177 },
       { x: 1066, y: 475, w: 134, h: 185 },
-      { x: 700, y: 360, w: 66, h: 14 },
-      { x: 916, y: 262, w: 74, h: 14 },
+      { x: 812, y: 262, w: 172, h: 14 },
       { x: 1060, y: 170, w: 140, h: 16 },
-      { x: 1060, y: 186, w: 18, h: 289 },
       { x: 812, y: 120, w: 248, h: 12 },
     ],
   );

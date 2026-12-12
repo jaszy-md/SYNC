@@ -25,7 +25,6 @@ const on = (player, surface) =>
   Math.abs(feet(player) - surface.y) <= 1 &&
   center(player) >= surface.x &&
   center(player) <= surface.x + surface.w;
-const valveX = WIND_TEMPLE.valve.x;
 const mouthX = WIND_TEMPLE.mouth.x + WIND_TEMPLE.mouth.w / 2;
 
 function walkTo(stage, id, x, extra = {}) {
@@ -105,14 +104,11 @@ test('only a shrunk Spirit of Agility rides the wind; Strength and full size sta
   }
 });
 
-test('the pipe only opens for a small Agility; the valve does nothing until the pipe is clean', () => {
+test('the ground pipe only opens for a small Agility and blows once clean; the wall pipe always blows', () => {
   const stage = atBank();
   const { temple } = stage;
-  assert.equal(temple.activeVent, null);
-  walkTo(stage, STRENGTH, valveX);
-  press(stage, STRENGTH);
-  run(stage, 1);
-  assert.equal(temple.valve.index, 0);
+  assert.equal(temple.blows(0), false);
+  assert.equal(temple.blows(1), true);
   // Full size: jumping onto the mouth does not open anything.
   walkTo(stage, AGILITY, mouthX);
   step(stage, (id) => (id === AGILITY ? { jump: true } : {}));
@@ -122,10 +118,7 @@ test('the pipe only opens for a small Agility; the valve does nothing until the 
   enterPipe(stage);
   playWindow(stage);
   run(stage, 3);
-  assert.equal(temple.activeVent, 0);
-  press(stage, STRENGTH);
-  run(stage, 1);
-  assert.equal(temple.activeVent, 1);
+  assert.equal(temple.blows(0), true);
 });
 
 test('wrong tool or a moving rope does nothing; spray soaks crust so the brush can scrub it', () => {
@@ -165,33 +158,23 @@ test('wrong tool or a moving rope does nothing; spray soaks crust so the brush c
   assert.equal(task.tool, (before + 1) % TOOLS.length);
 });
 
-test('full Windtempel route: wind A -> B -> temple, lier hauls Strength, portal completes Task 02', () => {
+test('full Windtempel route: ground pipe -> stepping stone -> wall pipe -> temple, lier hauls Strength, portal completes Task 02', () => {
   const stage = atBank();
   const { temple } = stage;
   const agile = () => stage.players[AGILITY];
   const strong = () => stage.players[STRENGTH];
-  // Step 1: shrink, jump into the pipe, clean it; the breakthrough blows Agility up to ledge A.
+  // Step 1: shrink, jump into the pipe, clean it; the breakthrough blows Agility up.
   enterPipe(stage);
   playWindow(stage);
   run(stage, 2.5);
-  assert.ok(feet(agile()) <= WIND_TEMPLE.ledgeA.y);
-  walkTo(stage, AGILITY, 740);
-  assert.ok(on(agile(), WIND_TEMPLE.ledgeA));
-  // Step 2: Strength turns the valve to the wave mask.
-  walkTo(stage, STRENGTH, valveX);
-  press(stage, STRENGTH);
-  run(stage, 1);
-  assert.equal(temple.activeVent, 1);
-  walkTo(stage, AGILITY, 760);
-  run(stage, 0.5, (id) => (id === AGILITY ? { move: 1, jump: true } : {}));
-  run(stage, 1.6);
-  walkTo(stage, AGILITY, 950);
-  assert.ok(on(agile(), WIND_TEMPLE.ledgeB), 'Agility reaches ledge B');
-  // Step 3: one more turn to the sun mask carries Agility onto the temple ledge.
-  press(stage, STRENGTH);
-  run(stage, 1);
-  assert.equal(temple.activeVent, 2);
-  run(stage, 1.5, (id) => (id === AGILITY ? { move: 1 } : {}));
+  assert.ok(feet(agile()) <= WIND_TEMPLE.ledgeB.y);
+  // Step 2: drift right onto the stepping stone.
+  walkTo(stage, AGILITY, 880);
+  assert.ok(on(agile(), WIND_TEMPLE.ledgeB), 'Agility reaches the stepping stone');
+  // Step 3: off the end into the wall pipe's current, up and over to the temple ledge.
+  run(stage, 0.6, (id) => (id === AGILITY ? { move: 1 } : {}));
+  run(stage, 2);
+  run(stage, 0.8, (id) => (id === AGILITY ? { move: 1 } : {}));
   run(stage, 1.2);
   assert.ok(on(agile(), WIND_TEMPLE.ledge), 'Agility reaches the temple ledge');
   assert.equal(temple.size.phase, 'normal');
@@ -231,25 +214,24 @@ test('Strength cannot climb the temple without the rope', () => {
   step(stage, (id) => (id === STRENGTH ? { jump: true } : {}));
   run(stage, 1);
   assert.ok(feet(stage.players[STRENGTH]) >= LAND.nearBank.y - 1);
-  assert.ok(!on(stage.players[STRENGTH], WIND_TEMPLE.ledgeA));
+  assert.ok(!on(stage.players[STRENGTH], WIND_TEMPLE.ledgeB));
 });
 
 test('a fall into the chasm always leads to the secret task, also with the partner up in the temple; progress stays', () => {
   const stage = atBank();
-  Object.assign(stage.temple, { unclogged: true, valve: { index: 1, from: 1, t: 1 } });
+  stage.temple.unclogged = true;
+  stage.temple.unclog.done = true;
   const agile = stage.players[AGILITY];
   stage.temple.size.phase = 'small';
-  Object.assign(agile, { x: 720, y: WIND_TEMPLE.ledgeA.y - 22, w: 11, h: 22, sizeScale: 0.4 });
+  Object.assign(agile, { x: 860, y: WIND_TEMPLE.ledgeB.y - 22, w: 11, h: 22, sizeScale: 0.4 });
   run(stage, 0.3);
-  assert.ok(on(agile, WIND_TEMPLE.ledgeA));
-  // Strength walks off the bank into the chasm while Agility waits on ledge A.
-  stage.temple.valve = { index: 2, from: 2, t: 1 };
+  assert.ok(on(agile, WIND_TEMPLE.ledgeB));
+  // Strength walks off the bank into the chasm while Agility waits on the stepping stone.
   run(stage, 1.5, (id) => (id === STRENGTH ? { move: 1 } : {}));
   run(stage, 4);
   assert.equal(stage.section, 'gate');
   stage.returnToBridge('left');
   assert.equal(stage.section, 'crossing');
-  assert.equal(stage.temple.valve.index, 2);
   assert.equal(stage.temple.unclogged, true);
   assert.equal(stage.temple.size.phase, 'normal');
 });

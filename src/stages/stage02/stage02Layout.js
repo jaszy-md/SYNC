@@ -54,82 +54,58 @@ export const WIND_TEMPLE = {
   // Small Agility stays small inside this zone and grows back on the temple ledge.
   zone: { x: LAND.nearBank.x, y: 40, w: 372, h: WORLD.height - 40 },
   rune: { x: 812, y: LAND.nearBank.y - 40, w: 24, h: 40 },
-  ledgeA: { x: 700, y: 360, w: 66, h: 14 },
-  ledgeB: { x: 916, y: 262, w: 74, h: 14 },
+  // Stepping stone at the top of the left current.
+  ledgeB: { x: 812, y: 262, w: 172, h: 14 },
   ledge: { x: 1060, y: 170, w: 140, h: 16 },
-  // Carries the temple ledge and walls off the far bank, so nobody slips underneath.
-  pillar: { x: 1060, y: 186, w: 18, h: LAND.farBank.y - 186 },
   beam: { x: 812, y: 120, w: 248, h: 12 },
-  // Air source: an exhaust hood in the facility wall on the right. Its see-through pipe
-  // crosses the chasm, runs through the near bank and ends just above the ground beside the
-  // shrink rune, pointing up. A shrunk Agility can jump into that mouth.
-  hood: { x: 1110, y: 380, w: 56, h: 36 },
+  // Left pipe: rises out of the ground beside the shrink rune and ends just above it,
+  // pointing up. It is clogged; a shrunk Agility can jump into the mouth to clean it.
   pipe: [
-    [1110, 398],
-    [860, 398],
-    [860, 600],
-    [788, 600],
+    [788, 660],
     [788, 466],
   ],
   mouth: { x: 777, y: 462, w: 22, h: 8 },
-  // Where Agility hangs on the rope inside the riser during the entry animation.
-  hang: { x: 788, y: 560 },
+  // Where Agility hangs on the rope inside the pipe during the entry animation.
+  hang: { x: 788, y: 540 },
   // Clogs visible through the pipe, in the order Agility meets them from the mouth.
   clogSpots: [
-    [788, 540],
-    [824, 600],
-    [860, 470],
+    [788, 520],
+    [788, 576],
+    [788, 630],
   ],
-  // Strength's heavy distributor valve on a stub of the same pipe.
-  valveStub: [
-    [788, 600],
-    [730, 600],
-    [730, 466],
+  // Right pipe: comes straight out of the facility wall and points up. Always blows.
+  wallPipe: [
+    [1132, 420],
+    [1018, 420],
+    [1018, 400],
   ],
-  valve: { x: 730, y: 452, r: 12 },
   // Currents lift a small player until their feet reach the top of the region.
   vents: [
     {
-      symbol: 'feather',
-      outlet: { x: 770, y: LAND.nearBank.y - 5, w: 36, h: 5 },
-      current: { x: 770, y: 350, w: 36, h: LAND.nearBank.y - 350 },
-      push: 0,
+      outlet: { x: 770, y: 462, w: 36, h: 8 },
+      current: { x: 770, y: 240, w: 36, h: LAND.nearBank.y - 240 },
+      clogged: true,
     },
     {
-      symbol: 'wave',
-      outlet: { x: CROSSING.left, y: 552, w: 24, h: 14 },
-      current: { x: 872, y: 252, w: 40, h: 320 },
-      push: 0,
-    },
-    {
-      symbol: 'sun',
-      outlet: { x: 1042, y: 272, w: 18, h: 22 },
-      current: { x: 994, y: 160, w: 66, h: 116 },
-      push: 150,
+      outlet: { x: 1000, y: 396, w: 36, h: 8 },
+      current: { x: 990, y: 148, w: 56, h: 400 - 148 },
+      clogged: false,
     },
   ],
   lier: { x: 812, y: 72, w: 26, h: 48 },
   rope: { x: 798, top: 64, down: 471, up: 78 },
   // Stage 1 portal arch (64x90 native) at 0.78 scale; visible but dormant from the start.
   portal: { x: 1140, y: 100, w: 50, h: 70 },
-  // Each vent's air route from the hood, for the flowing particles.
+  // Each vent's air route, for the flowing particles.
   ducts: [
     [
-      [1110, 398],
-      [860, 398],
-      [860, 600],
-      [788, 600],
+      [788, 660],
       [788, 466],
     ],
     [
-      [1110, 398],
-      [860, 398],
-      [860, 552],
-    ],
-    [
-      [1150, 380],
-      [1150, 283],
-      [1060, 283],
+      [1132, 420],
+      [1018, 420],
+      [1018, 400],
     ],
   ],
 };

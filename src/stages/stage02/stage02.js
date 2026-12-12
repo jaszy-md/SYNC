@@ -329,9 +329,9 @@ export class Stage2 {
     this.solids = crossingSolids(this.plank);
     if (at === 'windtempel' || at === 'lier') {
       this.returnToBridge('left');
-      // Lier skip: the stones already route the wind and Agility waits on the temple ledge.
+      // Lier skip: the pipe is already clean and Agility waits on the temple ledge.
       if (at === 'lier') {
-        Object.assign(this.temple, { unclogged: true, valve: { index: 2, from: 2, t: 1 } });
+        this.temple.unclogged = true;
         this.temple.unclog.done = true;
         const agile = this.players[AGILITY];
         Object.assign(agile, { x: WIND_TEMPLE.ledge.x + 20, y: WIND_TEMPLE.ledge.y - agile.h });
@@ -817,11 +817,9 @@ export class Stage2 {
     if (feetOn(WIND_TEMPLE.ledge) || feetOn(WIND_TEMPLE.beam))
       return 'Spirit of Agility kan de lier bedienen. Alleen Spirit of Strength houdt het lang genoeg vol aan dat touw.';
     if (feetOn(WIND_TEMPLE.ledgeB))
-      return 'Welk symbool hoort bij het masker aan de pilaar onder het portaal?';
-    if (feetOn(WIND_TEMPLE.ledgeA))
-      return 'Spirit of Strength draait de zware klep: die bepaalt welk masker blaast.';
+      return 'De buis uit de muur blaast altijd. Laat je erin vallen en zweef naar de tempelrichel.';
     if (temple.size.phase === 'small')
-      return 'Spirit of Strength draait de klep op de schacht. Volg de buis naar het masker met hetzelfde symbool.';
+      return 'De schone buis bij de blauwe steen blaast een kleine Spirit of Agility omhoog.';
     return 'Het portaal rechtsboven is jullie uitgang. Het blauwe symbool maakt Spirit of Agility licht genoeg voor de wind.';
   }
 

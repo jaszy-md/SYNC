@@ -620,6 +620,7 @@ test('gameplay draws a jungle fallback, then uses the loaded image behind the pl
     lineTo() {},
     quadraticCurveTo() {},
     ellipse() {},
+    bezierCurveTo() {},
     stroke() {},
     fill() {},
     translate() {},

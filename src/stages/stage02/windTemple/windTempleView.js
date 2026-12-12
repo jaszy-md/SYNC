@@ -1,6 +1,5 @@
 import { drawTaskBanner, taskLabel } from '../../../ui/components/taskBanner.js';
 import { drawEnergyPortal } from '../../../ui/portalEffect.js';
-import { drawPortalGate } from '../../stage01/powerNetworkView.js';
 import { WIND_TEMPLE } from '../stage02Layout.js';
 import { drawAsset } from '../gate/gateAssets.js';
 import { runeStone, stone } from '../gate/gateView.js';
@@ -328,17 +327,23 @@ function drawExit(ctx, temple, time, reduced) {
   const { portal } = WIND_TEMPLE;
   const scale = portal.w / PORTAL_NATIVE.w;
   ctx.save();
-  if (temple.portalOpenAt !== null) {
-    const activity = Math.min(1, (time - temple.portalOpenAt) * 1.5 + 0.05);
-    drawEnergyPortal(ctx, { door: { x: portal.x, y: portal.y, scale }, time, activity, reduced });
-  } else {
-    ctx.translate(portal.x, portal.y);
-    ctx.scale(scale, scale);
-    drawPortalGate(ctx, {
-      door: { x: 0, y: 0, ...PORTAL_NATIVE, state: 'LOCKED' },
-      phase: 'IDLE',
-      time,
-    });
+  // Glows softly from the start; opening ramps it to full power with a burst ring.
+  const IDLE_GLOW = 0.35;
+  const opened = temple.portalOpenAt !== null ? time - temple.portalOpenAt : null;
+  const activity = opened === null ? IDLE_GLOW : Math.min(1, IDLE_GLOW + Math.max(0, opened) * 1.3);
+  drawEnergyPortal(ctx, { door: { x: portal.x, y: portal.y, scale }, time, activity, reduced });
+  if (opened !== null && opened >= 0 && opened < 1) {
+    const cx = portal.x + portal.w / 2;
+    const cy = portal.y + portal.h / 2;
+    ctx.save();
+    ctx.strokeStyle = `rgba(158, 247, 236, ${1 - opened})`;
+    ctx.shadowColor = '#58d8ff';
+    ctx.shadowBlur = 14;
+    ctx.lineWidth = 4 * (1 - opened) + 1;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, 20 + opened * 70, 28 + opened * 90, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
   }
   ctx.restore();
   // Creepers over the arch.

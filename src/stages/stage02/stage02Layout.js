@@ -62,9 +62,9 @@ export const WIND_TEMPLE = {
   // pointing up. It is clogged; a shrunk Agility can jump into the mouth to clean it.
   pipe: [
     [788, 660],
-    [788, 466],
+    [788, 479],
   ],
-  mouth: { x: 777, y: 462, w: 22, h: 8 },
+  mouth: { x: 777, y: 475, w: 22, h: 8 },
   // Where Agility hangs on the rope inside the pipe during the entry animation.
   hang: { x: 788, y: 540 },
   // Clogs visible through the pipe, in the order Agility meets them from the mouth.
@@ -82,7 +82,7 @@ export const WIND_TEMPLE = {
   // Currents lift a small player until their feet reach the top of the region.
   vents: [
     {
-      outlet: { x: 770, y: 462, w: 36, h: 8 },
+      outlet: { x: 770, y: 475, w: 36, h: 8 },
       current: { x: 770, y: 240, w: 36, h: LAND.nearBank.y - 240 },
       clogged: true,
     },
@@ -100,7 +100,7 @@ export const WIND_TEMPLE = {
   ducts: [
     [
       [788, 660],
-      [788, 466],
+      [788, 479],
     ],
     [
       [1132, 420],

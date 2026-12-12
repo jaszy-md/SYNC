@@ -144,7 +144,12 @@ test('wrong tool or a moving rope does nothing; spray soaks crust so the brush c
   assert.equal(task.hint, 'Te hard. Eerst inweken met de spray.');
   hold(leaves, 'spray', 0.5);
   assert.equal(leaves.dirt, 1);
-  hold(leaves, 'borstel', 0.5, () => ({ up: Math.floor(stage.time * 10) % 2 === 0 }));
+  // Strength keeps moving the rope: up first, then back down, never still.
+  let frame = 0;
+  hold(leaves, 'borstel', 0.5, () => {
+    const odd = Math.floor(frame++ / 6) % 2 === 1;
+    return { up: !odd, crouch: odd };
+  });
   assert.equal(leaves.dirt, 1);
   run(stage, 0.3, (id) => (id === STRENGTH ? { crouch: true } : {}));
   hold(crust, 'spray', 1);

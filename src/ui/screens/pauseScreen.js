@@ -14,12 +14,6 @@ export function pauseView(stageId = 1, autoplay = false) {
         ? '■ Autoplay stoppen<small>Zelf verder spelen</small>'
         : `▶ Autoplay<small>Vanaf ${stageId === 3 ? 'de ingang' : 'het begin'} automatisch alle taken uitspelen</small>`,
     ) +
-    (stageId === 3
-      ? ''
-      : button(
-          'hint',
-          `◈ Helperverbinding<small>${jungle ? 'Praat met Mica' : 'Praat met de facility-helper'}</small>`,
-        )) +
     button('controls', 'Controls<small>Keyboard & gamepad</small>') +
     button('controllers', 'Controllerstatus<small>Verbinding en spelerkoppeling</small>') +
     button(

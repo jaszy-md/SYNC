@@ -286,22 +286,20 @@ test('real UI handlers pause/reset the owned music and hide the button outside e
   assert.equal(env.instances.length, 1);
 });
 
-test('menu hint closes the overlay before requesting the module exactly once', (t) => {
-  let app;
-  app = setup(t, () => app.stage.requestHint());
+test('menu autoplay closes the overlay, starts the stage route and can be stopped again', (t) => {
+  const app = setup(t);
   startGame(app);
-  const original = app.stage.requestHint.bind(app.stage);
-  let requests = 0;
-  app.stage.requestHint = () => {
-    requests++;
-    assert.equal(app.state.current, State.PLAYING);
-    assert.ok(app.screen.hidden);
-    original();
-  };
   app.state.set(State.PAUSED);
-  app.click('hint');
-  assert.equal(requests, 1);
-  assert.equal(app.stage.hintDevice.appearedAt, 0);
+  assert.doesNotMatch(app.screen.innerHTML, /id="hint"/);
+  app.click('autoplay');
+  assert.equal(app.state.current, State.PLAYING);
+  assert.ok(app.screen.hidden);
+  assert.ok(app.stage.autoplay?.active);
+  app.state.set(State.PAUSED);
+  assert.match(app.screen.innerHTML, /Autoplay stoppen/);
+  app.click('autoplay');
+  assert.equal(app.state.current, State.PLAYING);
+  assert.ok(!app.stage.autoplay?.active);
 });
 
 test('home advances through character selection and stage briefing before loading Stage 01', (t) => {

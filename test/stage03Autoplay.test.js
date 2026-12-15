@@ -47,12 +47,9 @@ test('stopping autoplay gives movement back without resetting the current run', 
   assert.ok(s.time > time);
 });
 
-test('pause menu exposes autoplay for every stage and keeps the existing helper in Stage 01 and 02', () => {
-  assert.match(pauseView(3), /id="autoplay"/);
-  assert.doesNotMatch(pauseView(3), /Helperverbinding/);
-  assert.match(pauseView(3, true), /Autoplay stoppen/);
-  for (const id of [1, 2]) {
-    assert.match(pauseView(id), /Helperverbinding/);
+test('pause menu exposes autoplay instead of the helper button for every stage', () => {
+  for (const id of [1, 2, 3]) {
+    assert.doesNotMatch(pauseView(id), /Helperverbinding/);
     assert.match(pauseView(id), /id="autoplay"/);
     assert.match(pauseView(id, true), /Autoplay stoppen/);
   }

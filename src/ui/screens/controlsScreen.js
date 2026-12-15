@@ -28,7 +28,7 @@ export function controlsView(rows, controlsTab, jungle = false, egypt = false) {
             ('<h3>Player ' +
               (i + 1) +
               (egypt
-                ? ' · ' + (i === 0 ? 'Lichtdrager' : 'Ankerwachter')
+                ? ' · ' + (i === 0 ? 'Ancient Knowledge' : 'Mechanical Strength')
                 : jungle
                   ? ''
                   : ' · ' + (i === 0 ? 'Explorer' : 'Tech')) +
@@ -58,7 +58,7 @@ export function controlsView(rows, controlsTab, jungle = false, egypt = false) {
       '</div>') +
     ('<div class="connected-controller flow-info"><strong>Bediening & pauze</strong><span>' +
       (egypt
-        ? 'Zonnestaf: F bij WASD, rechter Ctrl bij pijltjestoetsen, of westknop/rechter trigger. Na het oppakken gebruikt de staffdrager LB/L1/L voor interactie. Spiegels: tik op interactie om te richten, houd vast om te verankeren. Esc/Start opent het menu.'
+        ? 'Zonnestaf: F bij WASD, rechter Ctrl bij pijltjestoetsen, of westknop/rechter trigger. Na het oppakken gebruikt de staffdrager LB/L1/L voor interactie. Stafschoten binden zaagbeweging zeven seconden; het blad blijft scherp. Samenwerken: lees de tekens, draag zware onderdelen en houd mechanismen vast. In puzzels: A leest met links/rechts + interactie; B verplaatst met stick/pijlen, bevestigt met A/E/Enter en draait met B/Q/Backspace. Esc/Start opent het menu.'
         : jungle
           ? 'Open het menu via de Menu-knop, Esc of Start op je controller. In menu’s: D-pad/stick = navigeren, A = bevestigen, B = terug.'
           : controlsTab === 'keyboard'

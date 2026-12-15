@@ -88,37 +88,36 @@ export const STAGE_BRIEFINGS = {
     teamwork: 'Wissel de bediening over: niemand bereikt de top alleen.',
     players: [
       {
-        role: 'Lichtdrager',
+        role: 'Ancient Knowledge',
         skill: {
           icon: 'shoot',
           title: 'ZONNESTAF',
           description: [
-            'Vindt en gebruikt de Egyptische staff.',
-            'Schiet lichtenergie naar ontvankelijke kristallen.',
+            'Ontcijfert verborgen symbolen en puzzelaanwijzingen.',
+            'Activeert de staf, magische targets en tijdelijke zaagbindingen.',
           ],
         },
         weakness: {
           icon: 'warning',
-          title: 'ONSTABIELE ENERGIE',
+          title: 'GEEN ZWARE ARMKRACHT',
           description:
-            'Zonder de verankerde spiegel van je partner opent de staff geen energiesluis.',
+            'Heeft de andere speler nodig om zware onderdelen en sarcofagen te verplaatsen.',
         },
       },
       {
-        role: 'Ankerwachter',
+        role: 'Mechanical Strength',
         skill: {
           icon: 'link',
-          title: 'VERANKEREN & RICHTEN',
+          title: 'OUDE MACHINES BEDIENEN',
           description: [
-            'Borgt kettingpoorten en neemt liftbediening over.',
-            'Richt spiegels en houdt vallen veilig.',
+            'Draagt onderdelen, schuift sarcofagen en neemt liftbediening over.',
+            'Verankert altaar, terugweg en het mechanisme tussen werelden.',
           ],
         },
         weakness: {
           icon: 'warning',
-          title: 'GEBONDEN AAN DE MACHINE',
-          description:
-            'Tijdens het verankeren moet je bij het mechanisme blijven. Je partner moet je doorgang vrijmaken.',
+          title: 'GEEN MAGISCHE KENNIS',
+          description: 'Kan de verborgen tekens niet ontcijferen en de zonnestaf niet activeren.',
         },
       },
     ],

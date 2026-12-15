@@ -1,4 +1,4 @@
-import {levelCompleteView,secretEndingView} from './egyptEndingScreen.js';
+import { levelCompleteView, secretEndingView } from './egyptEndingScreen.js';
 import { completeView, animateJungleIntro } from './completeScreen.js';
 import { drawExterior } from '../../stages/stage03/stage03View.js';
 
@@ -17,4 +17,8 @@ export function animateEgyptIntro(scene, crew, characters, app) {
     background: (ctx, _w, _h, time) => drawExterior(ctx, time),
   });
 }
-export function destinationView(destination) {return destination.route==='alternate'?secretEndingView(destination):levelCompleteView({},destination.gems);}
+export function destinationView(destination) {
+  return destination.route === 'alternate'
+    ? secretEndingView(destination)
+    : levelCompleteView({}, destination.gems);
+}

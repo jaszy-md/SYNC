@@ -68,6 +68,22 @@ export function glyph(ctx, x, y, symbol, color = '#d1b573', size = 22) {
     ctx.moveTo(0, 6);
     ctx.lineTo(-5, 14);
     ctx.stroke();
+  } else if (symbol === 'scarab') {
+    ctx.beginPath();
+    ctx.ellipse(0, 0, size * 0.22, size * 0.35, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    for (let i = -1; i <= 1; i++) {
+      ctx.beginPath();
+      ctx.moveTo(-size * 0.2, i * 7);
+      ctx.lineTo(-size * 0.5, i * 10);
+      ctx.moveTo(size * 0.2, i * 7);
+      ctx.lineTo(size * 0.5, i * 10);
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.moveTo(0, -size * 0.3);
+    ctx.lineTo(0, size * 0.3);
+    ctx.stroke();
   } else {
     ctx.beginPath();
     ctx.arc(0, -7, 5, 0, Math.PI * 2);

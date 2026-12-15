@@ -4,7 +4,7 @@ import { installUiDom } from '../test-support/uiDom.js';
 import { createUI } from '../src/ui/ui.js';
 import { GameState, State } from '../src/core/gameState.js';
 
-function setup(t) {
+function setup(t, stage = { id: 3 }) {
   const dom = installUiDom(t);
   let ui;
   const state = new GameState(() => ui.render());
@@ -13,7 +13,8 @@ function setup(t) {
     input: { assignments: [null, null], clear() {} },
     selected: [0, 1],
     createBackground: () => ({ setView() {} }),
-    getStage: () => ({ id: 3 }),
+    getStage: () => stage,
+    resume: () => state.set(State.PLAYING),
     homepageMusic: {
       setActive() {},
       subscribe() {
@@ -24,6 +25,33 @@ function setup(t) {
   return { ...dom, ui, state };
 }
 const flush = () => new Promise((resolve) => setImmediate(resolve));
+
+test('pause autoplay button starts and stops the stage driver and resumes play', (t) => {
+  let starts = 0,
+    stops = 0;
+  const stage = {
+    id: 3,
+    autoplay: null,
+    startAutoplay() {
+      starts++;
+      this.autoplay = { active: true };
+    },
+    stopAutoplay() {
+      stops++;
+      this.autoplay = null;
+    },
+  };
+  const app = setup(t, stage);
+  app.state.set(State.PAUSED);
+  app.click('autoplay');
+  assert.equal(starts, 1);
+  assert.equal(app.state.current, State.PLAYING);
+  app.state.set(State.PAUSED);
+  assert.match(app.screen.innerHTML, /Autoplay stoppen/);
+  app.click('autoplay');
+  assert.equal(stops, 1);
+  assert.equal(app.state.current, State.PLAYING);
+});
 
 test('destination screen preserves the route and can retry a failed external callback', async (t) => {
   const app = setup(t);

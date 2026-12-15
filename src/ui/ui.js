@@ -339,8 +339,14 @@ export function createUI({
   }
   function renderPause() {
     const stageId = getStage().id;
-    screen.innerHTML = pauseView(stageId);
+    screen.innerHTML = pauseView(stageId, !!getStage().autoplay?.active);
     bind('resume', resume);
+    bind('autoplay', () => {
+      const current = getStage();
+      if (current.autoplay?.active) current.stopAutoplay();
+      else current.startAutoplay();
+      resume();
+    });
     bind('hint', () => {
       resume();
       if (onHint) onHint();

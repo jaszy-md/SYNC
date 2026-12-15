@@ -1,17 +1,24 @@
 import { button } from '../components/button.js';
 import { heading } from '../components/heading.js';
 
-export function pauseView(stageId = 1) {
+export function pauseView(stageId = 1, autoplay = false) {
   const jungle = stageId === 2;
   return (
     '<div class="sheet narrow">' +
     heading('TAKE A BREATHER', 'Even uit de sync.', 'De wereld wacht op jullie.') +
     '<div class="pause-grid">' +
     button('resume', '▶ Verder spelen<small>Terug naar jullie verbinding</small>', 'primary') +
-    button(
-      'hint',
-      `◈ Helperverbinding<small>${jungle ? 'Praat met Mica' : 'Praat met de facility-helper'}</small>`,
-    ) +
+    (stageId === 3
+      ? button(
+          'autoplay',
+          autoplay
+            ? '■ Autoplay stoppen<small>Zelf verder spelen</small>'
+            : '▶ Autoplay<small>Vanaf de ingang automatisch alle taken uitspelen</small>',
+        )
+      : button(
+          'hint',
+          `◈ Helperverbinding<small>${jungle ? 'Praat met Mica' : 'Praat met de facility-helper'}</small>`,
+        )) +
     button('controls', 'Controls<small>Keyboard & gamepad</small>') +
     button('controllers', 'Controllerstatus<small>Verbinding en spelerkoppeling</small>') +
     button(

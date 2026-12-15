@@ -25,6 +25,7 @@ import { DiamondChamber, CHAMBER } from './diamondChamber.js';
 import { STAGE3_ROUTES } from './stage03Transitions.js';
 import { gateSounds } from '../stage02/gate/gateAudio.js';
 import { egyptAssets } from './egyptAssets.js';
+import { Stage3Autoplay } from './stage03Autoplay.js';
 
 export class Stage3 {
   id = 3;
@@ -48,6 +49,7 @@ export class Stage3 {
     this.time = 0;
     this.room = 'exterior';
     this.complete = false;
+    this.autoplay = null;
     this.entryHold = 0;
     this.entranceOpen = false;
     this.counterweight = new CounterweightPuzzle();
@@ -92,6 +94,7 @@ export class Stage3 {
       if (this.transition.t >= 1) this.transition = null;
       return;
     }
+    if (this.autoplay?.active) inputs = this.autoplay.sample(this);
     if (this.room === 'counterweight') {
       this.counterweight.update(dt, this, inputs);
       this.solids = roomSolids(this.room, this.counterweight.liftY);
@@ -171,6 +174,13 @@ export class Stage3 {
   goTo(room) {
     this.transition ??= { room, t: 0, switched: false };
   }
+  startAutoplay() {
+    this.reset();
+    this.autoplay = new Stage3Autoplay();
+  }
+  stopAutoplay() {
+    this.autoplay = null;
+  }
   // Only called by the existing development launcher, never by gameplay.
   devSkip(room) {
     if (['solar', 'secret', 'chamber'].includes(room)) this.counterweight.done = true;
@@ -244,6 +254,16 @@ export class Stage3 {
       this.respawns[id]?.draw(ctx, [p]);
     });
     drawHealth(ctx, this);
+    if (this.autoplay?.active) {
+      ctx.save();
+      ctx.fillStyle = '#0b1725e6';
+      ctx.fillRect(325, 615, 550, 30);
+      ctx.fillStyle = '#f9dc9e';
+      ctx.textAlign = 'center';
+      ctx.font = '13px monospace';
+      ctx.fillText(`AUTOPLAY · ${this.autoplay.label}`, 600, 635);
+      ctx.restore();
+    }
     for (const [n, at] of Object.entries(this.taskTimes))
       drawTaskBanner(ctx, { title: taskLabel(n), subtitle: 'COMPLETE!' }, this.time - at, 1200);
     drawControlHints(

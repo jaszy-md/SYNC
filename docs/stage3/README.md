@@ -2,6 +2,8 @@
 
 Start met `npm run stage3`; `npm run stage3:diamond` neemt de blauwe en groene diamant mee als testvoortgang. De reguliere route is Stage 01 → Stage 02 → Egyptisch tussenscherm → briefing → Stage 03. Characterkeuzes, toegewezen controllers en dezelfde sessie blijven behouden.
 
+**Autoplay:** open het pauzemenu en kies **Autoplay**. De demonstratie begint opnieuw bij de ingang, stuurt beide spelers via de normale bewegings- en interactielogica en voltooit beide taken én het geheime graf. Verzamelde diamanten en characterkeuzes blijven behouden. Met drie diamanten gebruikt de demo het gouden portaal; anders het blauwe. Kies in hetzelfde menu **Autoplay stoppen** om zelf vanaf de huidige positie verder te spelen. Het pauzemenu van Stage 01 en 02 behoudt de bestaande helperknop.
+
 ## Speelroute
 
 | Ruimte                 | Samenwerking                                                                                                                                                                                                                                                                                                                                                   |
@@ -20,6 +22,7 @@ Health: vier punten per speler, één punt per treffer, lokale portalrespawn met
 - `src/stages/stage03/stage03.js`: orkestratie, gedeelde Player-input, rooms, checkpoints, health en feedback.
 - `stage03Layout.js`: wereld, hitboxes en bereikbare platformhoogten, afgestemd op de bestaande sprong van 500 px/s.
 - `pyramidPuzzles.js`: afzonderlijke state machines voor tegenwicht, lichtcode en geheim graf.
+- `stage03Autoplay.js`: demonstratieroute die beide spelers via normale inputs bestuurt; geen rechtstreekse task-completion of diamanttoekenning. `test/stage03Autoplay.test.js` valideert beide eindroutes en het teruggeven van de besturing.
 - `pyramidTraps.js`: waarschuwingen en gevaargeometrie, gedeeld door logica en rendering.
 - `diamondChamber.js`: diamantcontrole, activering en gezamenlijke portaalkeuze.
 - `stage03View.js` / `egyptAssets.js`: Canvasomgeving en vervangbare assetfuncties. Een vierde constructorargument `{ assets: { sandstone, glyph, pyramid, torch, statue } }` kan individuele renderers vervangen; ontbrekende functies gebruiken de fallback. Gameplayhitboxes veranderen daarbij niet.
@@ -50,7 +53,7 @@ De UI toont dan een knop om de ingestelde callback aan te roepen. Een fout blijf
 
 ## Validatie
 
-Uitgevoerd op 15 december 2026: **272/272 tests geslaagd**, waaronder 15 nieuwe gameplay-/UI-tests voor Stage 03. ESLint, productiebuild en de formattercontrole met `--end-of-line auto` slagen. De Chromecontrole is geslaagd. De standaard `npm run check` stopt lokaal bij de reeds bestaande CRLF-formatteermeldingen; tests en build zijn vervolgens afzonderlijk uitgevoerd.
+Uitgevoerd op 15 december 2026: **277/277 tests geslaagd**, waaronder 20 nieuwe gameplay-/UI-tests voor Stage 03. ESLint, productiebuild en de formattercontrole met `--end-of-line auto` slagen. De Chromecontrole van de oorspronkelijke speelroute is geslaagd; autoplay is via de volledige simulatie en de echte menuhandlers getest. De standaard `npm run check` stopt lokaal bij de reeds bestaande CRLF-formatteermeldingen; tests en build zijn vervolgens afzonderlijk uitgevoerd.
 
 Geautomatiseerde Node-tests gebruiken de bestaande teststructuur: `node --test test/stage03.test.js` en `npm test`. Ze controleren de stageketen en sessie, beide spelers bij de ingang, echt bewegen/springen en meerijden op de lift, blokkade bij normale afmetingen, beide rollen bij de grendel, bereikbare lichtlezer, code en foute antwoorden, trapwaarschuwingen, health/respawn/reset, geheime ontdekking en fysiek bereikbare grafroute, diamantbehoud, beide portaalkeuzes en configureerbare overdracht. Bestaande controller- en Stage 01/02-tests blijven meelopen.
 

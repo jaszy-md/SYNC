@@ -4,7 +4,7 @@ import { mkdir, writeFile, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 const [name, room = 'exterior', mode] = process.argv.slice(2);
-const shotsDir=process.env.STAGE3_SCREENSHOT_DIR ?? 'docs/stage3/screenshots';
+const shotsDir = process.env.STAGE3_SCREENSHOT_DIR ?? 'docs/stage3/screenshots';
 if (!name || !/^[\w-]+$/.test(name))
   throw new Error('Provide a screenshot filename (without extension)');
 const profile = await mkdtemp(join(tmpdir(), 'sync-stage3-'));
@@ -102,32 +102,41 @@ try {
     throw new Error('Game preview failed to load');
   }
   await new Promise((r) => setTimeout(r, 600));
-  if (mode === '--demo') {
-    await evaluate(`(()=>{
-      const s=window.previewStage;s.startAutoplay();
-      for(let i=0;i<120*100;i++) {
-        if(s.opening?.active)s.opening.update(1/120);else s.update(1/120,[]);
-        if(s.room==='solar' && s.solar.matched===1 && s.solar.orientation===0 && s.players[0].grounded && s.players[0].y+s.players[0].h===220) {window.previewPaused=true;return;}
-      }
-      throw new Error('Autoplay did not reach the second energy gate');
-    })()`);
-    await new Promise((r) => setTimeout(r, 100));
+  if (mode === '--final' || mode === '--ending') {
+    await evaluate(
+      `(()=>{const s=window.previewStage;s.startAutoplay();for(let i=0;i<120*220;i++){if(s.opening?.active)s.opening.update(1/120);else s.update(1/120,[]);if('${mode}'==='--final'&&s.solar.bridgeOpen&&!s.solar.knowledge&&s.players[0].y<1400){window.previewPaused=true;return;}if(s.complete){window.previewPaused=true;return;}}throw new Error('Demo checkpoint not reached: '+s.autoplay.label);})()`,
+    );
+    if (mode === '--ending') {
+      await evaluate(
+        `(async()=>{const {levelCompleteView,animateEgyptEnding}=await import('/src/ui/screens/egyptEndingScreen.js');for(const href of ['/src/style.css','/src/ui/menuTheme.css','/src/ui/stagePresentation.css','/src/ui/egyptTheme.css']){const link=document.createElement('link');link.rel='stylesheet';link.href=href;document.head.append(link);}window.previewEnding=true;document.body.innerHTML=levelCompleteView({},window.previewStage.session.gems);animateEgyptEnding(document.body,window.previewStage.players.map(p=>p.character),window.previewStage.destination);})()`,
+      );
+      await new Promise((r) => setTimeout(r, 2400));
+    }
+    await new Promise((r) => setTimeout(r, 150));
   }
-  if(mode==='--entrance-panel') {
-    await evaluate(`(()=>{const s=window.previewStage;s.startAutoplay();for(let i=0;i<120*90;i++){if(s.opening?.active)s.opening.update(1/120);else s.update(1/120,[]);if(s.panel?.visible){window.previewPaused=true;return;}}throw new Error('Entrance panel not reached');})()`);
-    await new Promise(r=>setTimeout(r,150));
+  if (mode === '--entrance-panel') {
+    await evaluate(
+      `(()=>{const s=window.previewStage;s.startAutoplay();for(let i=0;i<120*90;i++){if(s.opening?.active)s.opening.update(1/120);else s.update(1/120,[]);if(s.panel?.visible){window.previewPaused=true;return;}}throw new Error('Entrance panel not reached');})()`,
+    );
+    await new Promise((r) => setTimeout(r, 150));
   }
-  if(mode==='--staff-check'){
-    await evaluate(`(()=>{const s=window.previewStage;s.devSkip('solar');s.players[0].x=175;s.update(1/120,[{interact:true},{}]);s.solar.heavy=1;s.update(1/120,[{},{}]);s.players[0].x=650;s.players[0].y=1384;s.players[0].grounded=true;s.players[0].facing=1;for(let i=0;i<180;i++){s.update(1/120,[{shoot:i===0},{}]);if(s.floors.saws[0].frozenUntil>s.time){window.previewPaused=true;return;}}throw new Error('Saw not hit');})()`);
-    await new Promise(r=>setTimeout(r,150));
+  if (mode === '--staff-check') {
+    await evaluate(
+      `(()=>{const s=window.previewStage;s.devSkip('solar');s.players[0].x=175;s.update(1/120,[{interact:true},{}]);s.solar.heavy=1;s.update(1/120,[{},{}]);s.players[0].x=650;s.players[0].y=1384;s.players[0].grounded=true;s.players[0].facing=1;for(let i=0;i<180;i++){s.update(1/120,[{shoot:i===0},{}]);if(s.floors.saws[0].frozenUntil>s.time){window.previewPaused=true;return;}}throw new Error('Saw not hit');})()`,
+    );
+    await new Promise((r) => setTimeout(r, 150));
   }
-  if(mode==='--mummy'||mode==='--altar-panel'){
-    await evaluate(`(()=>{const s=window.previewStage;s.devSkip('solar');s.players[0].x=430;s.players[1].x=650;if('${mode}'==='--altar-panel'){s.solar.relics=[true,true,true];s.update(1/120,[{interact:true},{interact:true}]);}else for(let i=0;i<350;i++)s.update(1/120,[{},{}]);window.previewPaused=true;})()`);
-    await new Promise(r=>setTimeout(r,150));
+  if (mode === '--mummy' || mode === '--altar-panel') {
+    await evaluate(
+      `(()=>{const s=window.previewStage;s.devSkip('solar');s.players[0].x=430;s.players[1].x=650;if('${mode}'==='--altar-panel'){s.solar.relics=[true,true,true];s.solar.knowledge=true;s.update(1/120,[{interact:true},{interact:true}]);}else for(let i=0;i<350;i++)s.update(1/120,[{},{}]);window.previewPaused=true;})()`,
+    );
+    await new Promise((r) => setTimeout(r, 150));
   }
-  if(mode==='--diamond-panel'||mode==='--transformation'){
-    await evaluate(`(()=>{const s=window.previewStage;s.devSkip('chamber');s.session.gems={blue:true,green:true,gold:true};s.players[0].x=410;s.players[1].x=550;s.update(1/120,[{interact:true},{interact:true}]);if('${mode}'==='--transformation'){s.panel.close();s.destination={route:'alternate',level:5,gems:{...s.session.gems}};s.exitAnimation={t:0,duration:11,line:-1};for(let i=0;i<120*6.4;i++)s.update(1/120,[{},{}]);}window.previewPaused=true;})()`);
-    await new Promise(r=>setTimeout(r,150));
+  if (mode === '--diamond-panel' || mode === '--transformation') {
+    await evaluate(
+      `(()=>{const s=window.previewStage;s.devSkip('chamber');s.session.gems={blue:true,green:true,gold:true};s.players[0].x=410;s.players[1].x=550;s.update(1/120,[{interact:true},{interact:true}]);if('${mode}'==='--transformation'){s.panel.close();s.destination={route:'alternate',level:5,gems:{...s.session.gems}};s.exitAnimation={t:0,duration:11,line:-1};for(let i=0;i<120*6.4;i++)s.update(1/120,[{},{}]);}window.previewPaused=true;})()`,
+    );
+    await new Promise((r) => setTimeout(r, 150));
   }
   if (mode === '--verify') {
     for (const next of ['exterior', 'counterweight', 'solar', 'secret', 'chamber']) {
@@ -146,7 +155,7 @@ try {
     await waitFor('!!document.querySelector(\'[data-stage="3"]\')');
     if (
       !(await evaluate(
-        "document.getElementById('screen').textContent.includes('ZONNESTAF') && document.getElementById('screen').textContent.includes('Ankerwachter')",
+        "document.getElementById('screen').textContent.includes('ZONNESTAF') && document.getElementById('screen').textContent.includes('Mechanical Strength')",
       ))
     )
       throw new Error('New Egypt skills missing');

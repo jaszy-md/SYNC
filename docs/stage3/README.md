@@ -1,86 +1,47 @@
-# Stage 03 · Ancient Egypt — verbeterde versie
+# Stage 03 · Ancient Egypt
 
-Start met `npm run stage3`. `npm run stage3:diamond` neemt de blauwe en groene diamant mee als testvoortgang. Characters, toegewezen controllers, healthweergave en sessiediamanten blijven gekoppeld aan de bestaande systemen.
+Start met `npm run stage3`. `npm run stage3:diamond` neemt de blauwe en groene diamant mee als testvoortgang. Characters, controllers en diamanten gebruiken de bestaande sessie. Deze Stage 03-revisie wijzigt de implementaties van Stage 01/02 niet.
 
-## Nieuwe speelroute
+## Speelroute en samenwerking
 
-| Deel                         | Samenwerking en progressie                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Task 1 · Kettingpoort        | Beide spelers beklimmen de buitentreden. De Lichtdrager blijft bij de bovengrendels; de Ankerwachter daalt af naar het kettingwiel. Houd het wiel vast tot de ketting bij het oog stopt. Trek de ooggrendel los, ga naar de zonnegrendel en herhaal. De poort wordt zichtbaar omhooggetrokken en borgt op beide tussenstanden. Daarna volgt de bestaande task-popup.                                                                            |
-| Grote stijgschacht · 12 m    | De Ankerwachter tilt de Lichtdrager op. Die ontwijkt de railzaag en neemt boven de bediening over. Laat de lift zakken, laat de partner opstappen en haal die omhoog. De gezamenlijke uitgang ligt daadwerkelijk op de bovenverdieping.                                                                                                                                                                                                         |
-| Task 2 · Zonnegalerij · 28 m | De Lichtdrager pakt de zonnestaf. De Ankerwachter houdt per verdieping een spiegel vast; tik op interactie om de oriëntatie te veranderen. De benodigde tekens staan bij de kristallen: oog, zon, water. De Lichtdrager vuurt een echt projectiel af. Alleen een correct verankerde spiegel laat het kristal een energiesluis openen. Drie sluizen vormen drie oplopende coöprondes.                                                            |
-| Geheime route · 40 m         | Niet als reguliere taak aangekondigd. Na Task 2 kan de Ankerwachter een subtiel reliëf op de bovenste galerij onthullen. Een stafftreffer op het verborgen oog opent het observatorium. Beneden houdt de Ankerwachter het grafdeksel open en kiest eerst water, daarna oog. Boven activeert de Lichtdrager twee sterrenogen met projectielen en verzamelt vervolgens de gouden diamant. Op de terugweg blijft de partner het deksel vasthouden. |
-| Kroonkamer · 56 m            | Een faraoreliëf, drie gekleurde diamantplaatsen en lichtbanen begeleiden de gezamenlijke activering. Het blauwe portaal blijft beschikbaar. Met alle diamanten kunnen beide spelers het gouden mechanisme activeren voor de alternatieve route.                                                                                                                                                                                                 |
+Eén doorlopende wereld van 1200 × 3160 wereldpixels verbindt de entree, stijgschacht, grafkamer, verborgen tombe en kroonkamer. De camera volgt beide spelers en zoomt uit wanneer zij verschillende hoogtes bereiken. Normale gebiedswisselingen verplaatsen spelers niet: trappen, liften, luiken en de terugweg bestaan fysiek.
 
-De hoogteaanduidingen, oplopende platforms, bovenuitgangen en verticale schermbeweging verbinden de kamers ruimtelijk. Lokale Canvascoördinaten blijven 1200 × 660; er is geen splitscreen en de bestaande characterschaal blijft behouden.
+| Onderdeel                         | Samenwerking                                                                                                                                                                                                                                                                                                                                                                                        |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Task 1 · The Forgotten Mechanism  | Ancient Knowledge ontcijfert de oogsteen. Mechanical Strength draagt drie onderdelen naar de werkbank. In een afzonderlijk puzzelpaneel leest A per onderdeel de plaats en oriëntatie; B verplaatst en draait. Daarna activeert A de werkbank terwijl B de hendel vasthoudt. Kettingen/tandwielen tillen de poort op. Loop daadwerkelijk door de opening.                                           |
+| Stijgschacht                      | B heft A omhoog. A neemt boven de bediening over, laat de lift terugkomen en haalt B op.                                                                                                                                                                                                                                                                                                            |
+| Task 2 · The Curse of the Pharaoh | B verzamelt scarabee, Ankh en Oog, verschuift een sarcofaag en houdt de bewegende muur tegen. A vindt de staf en bindt de railzaag tijdelijk. B opent de oversteek zodat A de hoge aanwijzing kan lezen. De scarabee houdt de langzaam naderende mummie op afstand. Samen herstellen zij de altaarringen; een stafschot met gelijktijdige verankering breekt de vloek en opent de trap naar de top. |
+| Secret · The Hidden Tomb          | Een subtiel reliëf, zware vloersteen en stafschot openen een luik wanneer beiden aanwezig zijn. Beide spelers vallen fysiek naar beneden. A bindt de horizontale zaag; B houdt het brugmechanisme vast. Alleen een geactiveerde kooi én de gelijktijdige handelingen geven de derde diamant. Een gezamenlijke lift brengt beiden omhoog; hersteltrappen voorkomen opsluiting.                       |
+| The Gate Between Worlds           | De gewone portal blijft na beide verplichte tasks beschikbaar. Met drie diamanten ontcijferen/vullen spelers afzonderlijk de plaatsen en richten de ringen. A laadt de kern met de staf terwijl B verankert. Diamanten blijven bewaard.                                                                                                                                                             |
 
-## Nieuwe rollen en bediening
+## Rollen en bediening
 
-- **Lichtdrager:** draagt de zonnestaf en stuurt energie naar kristallen. Zonder de gerichte spiegel van de partner activeert een schot de sluis niet. Verkleinen uit Stage 02 is geen Stage 03-mechaniek meer.
-- **Ankerwachter:** verankert kettingpoort, lift, spiegels en grafdeksel. De speler moet bij het mechanisme blijven; de partner verzorgt de andere route en neemt bediening over.
-- Bewegen, springen en bukken blijven gelijk. Interactie pakt de staff op, bedient machines en draait spiegels. Houd interactie vast om te verankeren.
-- De staff gebruikt het bestaande wapensysteem voor input: F op WASD, Ctrl bij de pijltjestoetsen, of de bestaande westknop/rechter trigger op controllers. De gewapende speler gebruikt de bestaande LB/L1/L-interactie. Geen extra toets of nieuwe afhankelijkheid.
-- De staff richt automatisch op het eerstvolgende zichtbare, voorwaartse puzzelkristal binnen bereik. Projectielen hebben vliegtijd, cooldown en botsingen met muren; ze slaan geen puzzelvoorwaarden over.
+- **Ancient Knowledge:** leest tekens en gebruikt de magische staf; draagt geen zware onderdelen.
+- **Mechanical Strength:** draagt onderdelen/relikwieën, verschuift stenen en ondersteunt fysieke constructies; gebruikt geen magie.
+- De bestaande beweging, sprong, bukactie en controllerindeling blijven behouden. Staffschoten: F bij WASD, rechter Ctrl bij pijltjes, westknop/rechter trigger op controllers. De gewapende speler gebruikt LB/L1/L voor interactie.
+- Puzzelpanelen: A kiest links/rechts en ontcijfert met interactie. B gebruikt stick/pijlen of muis; A/E/Enter of muisklik pakt/plaatst; B/Q/Backspace draait. Escape/Start sluit veilig. Een gedragen onderdeel keert terug bij sluiten of een fout. De wereld pauzeert tijdens het paneel.
+- **Autoplay** in het pauzemenu begint opnieuw met behoud van characters/diamanten en voert beide rollen via normale bewegings-, puzzel- en schietinputs uit. Stoppen geeft de besturing terug op de huidige plek. Fouten kunnen health kosten.
 
-**Autoplay** in het pauzemenu blijft beschikbaar. De demo speelt beide spelers via normale inputs, inclusief alle grendels, liftwisseling, spiegeloriëntaties, staffschoten en het geheime graf. Hij begint opnieuw bij de ingang en behoudt diamanten/characters. **Autoplay stoppen** geeft de huidige besturing terug. De complete routes zijn in simulatie zonder healthverlies uitgespeeld.
+## Gevaren en herstel
 
-## Vallen en herstel
+Zagen blijven draaien en schadelijk wanneer een echt projectiel hun verplaatsing zeven seconden bindt. Een aflopende lichtcirkel toont de resterende tijd. Er zijn uitschuivende spikes, aangekondigde vallende stenen, een tegen te houden muur, een instortende trede en het verborgen vloerluik. Een stafschot op de vloerrune geeft tijdelijk bescherming tegen spikes. De langzaam bewegende mummie verdwijnt terug in de sarcofaag nadat de vloek is opgeheven.
 
-Grote draaiende zagen bewegen op verticale rails. De zonnegalerij bevat spikes, een aangekondigde vallende steen en een bewegend stenen blok. De collidergeometrie en visuele geometrie komen uit dezelfde functies; zagen gebruiken cirkel-tegen-rechthoekcontact. Spiegelverankering parkeert/onderdrukt de gevaren. Een correct kristalschot geeft negen seconden bescherming om samen de volgende verdieping te bereiken. Een verkeerd schot geeft eerst een waarschuwing en ontregelt daarna kort de spikes; bevestigde sluizen blijven open.
+Een treffer kost één van vier healthpunten en gebruikt de bestaande portalrespawn met tijdelijke immuniteit. Een gedragen entreeonderdeel wordt vrijgegeven voor een nieuwe poging. Bij nul health worden puzzels, panelen, projectielen en dialoog gewist; de gedeelde diamantstatus blijft behouden. Fysieke vallen en checkpointrespawns zijn verschillende gebeurtenissen.
 
-Vier healthpunten per speler en bestaande portalrespawns met tijdelijke bescherming. Een treffer in de zonnegalerij brengt de speler terug naar een lager, reeds bereikt checkpoint. Bij nul health begint Stage 03 opnieuw met dezelfde characters en verzamelde sessiediamanten. Als de bovenste liftbediener valt, kan de benedenbediening opnieuw worden gebruikt.
+## Modules en integratie
 
-## Code en aansluitingen
+Gameplay staat in `src/stages/stage03/`: `stage03Layout` bevat wereldgeometrie; `pyramidCamera` de gezamenlijke camera; `entrancePuzzle`, `pyramidPuzzles` en `diamondChamber` de puzzelstatus; `egyptPuzzlePanel` de interactieve werkbank; `sunStaff` projectielen; `pyramidTraps` gevaren; `stage03View`, `ancientAtmosphere` en `egyptAssets` tekenen de wereld. `stage03Autoplay` gebruikt `pyramidNavigator` voor demonstratiebesturing via de bestaande physics. De renderer-assets kunnen via de `assets`-optie van Stage3 worden vervangen zonder puzzellogica te wijzigen.
 
-Alle gameplaymodules staan onder `src/stages/stage03/`:
+Gekoppelde UI: Stage 03-briefing/controlsteksten, `egyptIntroScreen`, `egyptEndingScreen`, `egyptTheme.css`, `transitionVideo` en de Stage 03-eindschermkoppeling in `ui.js`. De intro hergebruikt de crew-overgang met een eigen zonsondergang, duinen en piramides. Task-popups gebruiken het bestaande component. Geen nieuwe dependencies.
 
-| Bestand                                                      | Verantwoordelijkheid                                                                     |
-| ------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
-| `stage03.js`                                                 | Orkestratie, rooms, checkpoints, health en gedeelde feedback.                            |
-| `stage03Layout.js`                                           | Entree, verdiepingen, sluizen, staffdoelen, bovenuitgangen en hoogteaanduidingen.        |
-| `entrancePuzzle.js`                                          | Kettingpoort met twee geborgde tussenstanden en gescheiden rollen.                       |
-| `pyramidPuzzles.js`                                          | Liftwisseling, spiegel/staff-sluizen en het geheime observatorium.                       |
-| `sunStaff.js`                                                | Ophalen, projectielen, doelkeuze, cooldown en botsingen.                                 |
-| `pyramidTraps.js`                                            | Gedeelde waarschuwingen en geometrie van zagen, spikes en stenen.                        |
-| `stage03View.js`, `egyptAssets.js`, `templeMechanismView.js` | Getekende zandsteen, turquoise friezen, mechanieken, railzagen, staff, reliëfs en licht. |
-| `stage03Autoplay.js`                                         | Inputgestuurde demonstratie van de complete verbeterde route.                            |
-| `diamondChamber.js`, `stage03Transitions.js`                 | Bestaande diamantvoorwaarden en configureerbare externe overdracht.                      |
+`stage03Transitions.js` configureert `regular` (Level 2) en `alternate` (Level 5). De host kan `enter({level, route, gems})` en `alternate.videoSrc` leveren. Zonder hostkoppeling blijft de eindweergave bruikbaar. `videoSrc: null`, een ontbrekend bestand of afspeelfout toont een fallback; geblokkeerde autoplay geeft videobediening. Er is geen externe URL of vervangende video verzonnen.
 
-De bestaande `session.gems.gold` blijft de derde diamant. Geen tweede voortgangssysteem. De constructor accepteert nog steeds `{ assets, routes }` als vierde argument voor vervangbare renderers en hostintegratie.
+De geheime route bevat een elf seconden durende transformatie met de gevraagde drie dialoogregels, vervorming, kleurwisseling, vervaging en deeltjes. De reguliere route toont **LEVEL 1 COMPLETED** met drie geanimeerde stagevinkjes, verzamelde diamanten en de werkelijk gekozen characters. `levelCompleteView(config, gems)` is herbruikbaar. Reduced-motion schakelt schermtrillingen en decoratieve eindschermanimaties uit.
 
-Direct benodigde aansluitingen: `src/main.js` leest de stage-specifieke weaponOwner met de bestaande blaster-owner als fallback. `stageBriefings.js` bevat uitsluitend nieuwe data voor Stage 03. `egyptIntroScreen.js` gebruikt nu dezelfde template, maatvoering en aankomst-/vertrekanimatie als de eerdere overgang. `completeScreen.js` kreeg daarvoor alleen optionele achtergrond- en knopparameters; de standaardaanroep voor Stage 02 blijft gelijk. Egyptische kleurafwijkingen zijn beperkt tot `egyptTheme.css`. Het controlsvenster (`ui.js` en `controlsScreen.js`) kreeg een optionele Egyptische variant die de staff bij de Lichtdrager toont; de bestaande varianten blijven gelijk.
+## Validatie en portfolio
 
-Stage 01 en Stage 02 zijn niet aangepast. De gedeelde controller-input, taakpopup, healthrenderer en diamant-HUD zijn niet opnieuw geïmplementeerd.
+Gerichte tests controleren rolbeperkingen, individuele plaatsingen/draaien, fout/herstel, gelijktijdige bediening, projectielen, blijvend zaaggevaar, camera, fysiek vallen, geheime lift, health/reset, beide portals, video en sessiebehoud. Volledige autoplaytests spelen beide eindroutes via normale inputs uit. Alle bestaande testbestanden worden meegenomen in de regressierun. Browsercontroles controleren crew-intro, skills, keyboard, diamanten, pauze/hervatten en autoplay starten/stoppen. Concrete resultaten en echte opnames: [revisie 3](revision3/README.md).
 
-## Externe levels
+Fysieke controllerhardware en twee echte spelers zijn nog nodig voor gebruikerstesten van timing, begrijpelijkheid, ontdekbaarheid en moeilijkheid. Automatische simulatie en browsercontroles zijn geen gebruikerstesten. De definitieve Level 5-video en beide externe levelkoppelingen blijven open integratiepunten.
 
-Level 2 is de volgende externe wereld, niet Jungle Stage 02. Level 2 en het Level 5-project van Maikel en Lucas zijn niet aanwezig in deze repository. Beide routes eindigen daarom nu in een voltooiingsscherm. Stel in `STAGE3_ROUTES.regular.enter` en `STAGE3_ROUTES.alternate.enter` de daadwerkelijke hostcallback in. Die ontvangt `{ level, route, gems }`; gemstatus is een kopie en wordt niet verbruikt. Er zijn geen externe URL's verzonnen.
-
-## Validatie
-
-`npm test`: **278/278 geslaagd**, inclusief Stage 01/02, controller- en UI-regressietests. Gerichte tests controleren de twee borgpennen, liftwisseling, staffopname per rol, werkelijke projectielvlucht, verplichte spiegelbediening, trapwaarschuwingen, cirkelcontact, lagere checkpoints, geheime staffcode, diamantbehoud en beide eindroutes. Autoplay speelt de volledige fysieke route via dezelfde spelupdate af, zonder teleportaties of rechtstreekse task-completion.
-
-De browsercontrole controleert alle kamers, de gedeelde crew-overgang, nieuwe skills, speelstart, eerdere diamanten, pauze/hervatten en autoplay starten/stoppen. Fysieke controllerhardware en gebruikerstesten met twee echte spelers blijven nodig voor timing, ontdekbaarheid en moeilijkheid. Simulatie- en browsertests vervangen deze niet.
-
-De standaard formattercontrole op Windows kan de reeds bestaande CRLF-bestanden afkeuren. Bestaande stages zijn daarvoor niet geformatteerd. Op Windows kan `--end-of-line auto` worden gebruikt; CI gebruikt een Linux-checkout. Geen nieuwe afhankelijkheden.
-
-## Echte processcreenshots
-
-De oorspronkelijke 01–09-opnames blijven staan. Deze verbetering gebruikt afzonderlijke `v2-`-namen. Elke fase is tijdens de ontwikkeling vastgelegd, vóór de volgende inhoudelijke stap. De preview importeert dezelfde Stage3-klasse en renderer.
-
-| Fase                             | Opname                                                                                     |
-| -------------------------------- | ------------------------------------------------------------------------------------------ |
-| 01 · Ongewijzigde basis          | [v2-01-current-basis.png](screenshots/v2-01-current-basis.png)                             |
-| 02 · Kettingpoort                | [v2-02-entrance-mechanism.png](screenshots/v2-02-entrance-mechanism.png)                   |
-| 03 · Stijgschacht                | [v2-03-ascending-gallery.png](screenshots/v2-03-ascending-gallery.png)                     |
-| 04 · Railzaag en vallen          | [v2-04-traps-and-height.png](screenshots/v2-04-traps-and-height.png)                       |
-| 05 · Zonnestaf                   | [v2-05-sun-staff.png](screenshots/v2-05-sun-staff.png)                                     |
-| 06 · Drie energiesluizen         | [v2-06-solar-ascent.png](screenshots/v2-06-solar-ascent.png)                               |
-| 07 · Observatorium, eerste opzet | [v2-07-hidden-observatory.png](screenshots/v2-07-hidden-observatory.png)                   |
-| 07b · Aangesloten sterrenpuzzel  | [v2-07b-working-hidden-observatory.png](screenshots/v2-07b-working-hidden-observatory.png) |
-| 08 · Kroonkamer                  | [v2-08-crown-chamber.png](screenshots/v2-08-crown-chamber.png)                             |
-| 09 · Spelende eindversie         | [v2-09-final-implementation.png](screenshots/v2-09-final-implementation.png)               |
-
-Fase 07 legt ook de werkelijke onvolledige tussenstap vast; 07b volgde nadat de aansluiting werkte. De eindopname is bereikt door normale autoplay-inputs en vervolgens gepauzeerd voor de screenshot. Eerdere fasen zijn niet achteraf gereconstrueerd. De aangeleverde referenties inspireerden de staffkooi, gouden steen, turquoise friezen, railzaag en spikes; er is geen asset uit die afbeeldingen geëxtraheerd.
-
-Nieuwe opnames: `node scripts/capture-stage3.mjs nieuwe-naam solar`. Gebruik `--demo` als derde argument om de actuele coöppuzzel met echte autoplay-inputs te bereiken. `--verify` controleert de game-UI. Configureer indien nodig `STAGE3_CHROME`, `STAGE3_PREVIEW_URL` en `STAGE3_APP_URL`. De tool overschrijft bestaande screenshots niet. Nieuwe tests/ondersteuning staan in `test/stage03.test.js`, `test/stage03Autoplay.test.js`, `test/stage03Ui.test.js`, `test-support/stage3-preview.html` en `scripts/capture-stage3.mjs`.
+Nieuwe echte ontwikkelopnames: [revision3/screenshots](revision3/screenshots). Eerdere opnames blijven behouden. De revisiedocumentatie onderscheidt gespeelde checkpoints van ontwikkelfixtures. `scripts/capture-stage3.mjs` overschrijft geen bestaande beelden; configureer `STAGE3_CHROME`, `STAGE3_PREVIEW_URL`, `STAGE3_APP_URL` en `STAGE3_SCREENSHOT_DIR` waar nodig.

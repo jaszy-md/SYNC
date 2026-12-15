@@ -48,7 +48,7 @@
           });
         }
         input.endFrame();
-        stage.draw(ctx, false, [{ label: 'E' }, { label: 'Enter' }]);
+        if (!window.previewEnding) stage.draw(ctx, false, [{ label: 'E' }, { label: 'Enter' }]);
         requestAnimationFrame(frame);
       }
       requestAnimationFrame(frame);

@@ -9,7 +9,8 @@ import {
   ENTRANCE as E,
 } from './stage03Layout.js';
 import { egyptAssets, polygon } from './egyptAssets.js';
-import { trapState } from './pyramidTraps.js';
+import { trapState, gallerySaw } from './pyramidTraps.js';
+import { drawSaw, templeBand } from './templeMechanismView.js';
 import { CHAMBER } from './diamondChamber.js';
 
 export function drawExterior(ctx, time = 0, assets = egyptAssets) {
@@ -114,6 +115,8 @@ export function drawEgypt(ctx, stage) {
       assets.torch(ctx, x + 65, 300, time + i);
     }
     stage.solids.forEach((s) => assets.sandstone(ctx, s.x, s.y, s.w, s.h, true));
+    stage.solids.filter(s=>s.h<80).forEach(s=>templeBand(ctx,s.x,s.y+s.h-12,s.w));
+    for(const x of [70,315,560,805,1050]) {templeBand(ctx,x-10,174,60);templeBand(ctx,x-10,540,60);}
     if (assets.statue) {
       assets.statue(ctx, 205, 580, 0.9);
       if (stage.room === 'chamber') assets.statue(ctx, 775, 580, 1.35);
@@ -164,6 +167,7 @@ export function drawEgypt(ctx, stage) {
   ctx.fillText(TITLES[stage.room], 600, 86);
   ctx.font='12px monospace';ctx.fillStyle='#9dcac8';ctx.fillText(`${ELEVATION[stage.room]} M · ${stage.room==='exterior'?'VOET VAN DE PIRAMIDE':'DE WEG NAAR DE TOP'}`,600,106);
   if (stage.room === 'counterweight') {
+    drawSaw(ctx,gallerySaw(stage.time,stage.counterweight.done || stage.counterweight.remote && stage.counterweight.held),time);
     const p = stage.counterweight;
     ctx.strokeStyle = '#a78b59';
     ctx.lineWidth = 4;
@@ -214,6 +218,8 @@ export function drawEgypt(ctx, stage) {
   if (stage.room === 'solar') {
     const p = stage.solar,
       traps = trapState(stage.time, p);
+    drawSaw(ctx,traps.saw,time);
+    if(traps.block) {const b=traps.block;assets.sandstone(ctx,b.x,b.y,b.w,b.h,true);assets.glyph(ctx,b.x+19,b.y+19,'sun','#8d5725');}
     assets.sandstone(ctx, 110, 430, 72, 100, true);
     assets.glyph(ctx, 146, 475, 'sun', p.shutterOpen ? '#ffe6a1' : '#8e7755', 36);
     assets.glyph(ctx, 440, 366, 'eye', p.focused ? '#8aeeee' : '#b49d75', 36);

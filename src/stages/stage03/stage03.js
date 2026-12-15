@@ -123,6 +123,7 @@ export class Stage3 {
     if (this.room === 'chamber') this.chamber.update(dt, this, inputs);
     this.players.forEach((p, id) => {
       if (!this.respawns[id]?.active) p.update(inputs[id], dt, this.solids, WORLD.width);
+      if(p.y>WORLD.height+20) this.hurt(id);
     });
     checkTraps(this);
     if (

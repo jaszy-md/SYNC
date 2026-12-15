@@ -12,7 +12,7 @@ export function polygon(ctx, points, fill, stroke) {
   }
 }
 export function sandstone(ctx, x, y, w, h, light = false) {
-  ctx.fillStyle = light ? '#b89760' : '#80613d';
+  ctx.fillStyle = light ? '#e5c76f' : '#9d833c';
   ctx.fillRect(x, y, w, h);
   ctx.save();
   ctx.beginPath();

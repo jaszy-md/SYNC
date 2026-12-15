@@ -239,33 +239,15 @@ export function drawEgypt(ctx, stage) {
     if(traps.stone){const b=traps.stone;assets.sandstone(ctx,b.x,b.y,b.w,b.h,true);}
     ctx.fillStyle='#f9d781';ctx.font='12px monospace';ctx.fillText('VERANKER → RICHT → SCHIET → KLIM',850,605);
   }
+  if(stage.room==='solar' && stage.solar.done){assets.glyph(ctx,1012,127,'eye',stage.secret.reveal>0?'#abf7df':'#8c7c53',14);ctx.strokeStyle='#ab8d48';ctx.strokeRect(930,92,104,68);}
   if (stage.room === 'chamber') drawChamber(ctx, stage, assets);
-  if (stage.room === 'secret') {
-    ctx.fillStyle = '#061826';
-    ctx.fillRect(580, 554, 90, 26);
-    assets.glyph(ctx, 522, 550, 'eye', '#8ce9ee');
-    assets.glyph(ctx, 372, 544, 'ankh', '#e1b572', 38);
-    assets.sandstone(ctx, 840, 570, 95, 10, true);
-    if (!stage.secret.done && !stage.session.gems.gold) {
-      const y = 542 + Math.sin(time * 3) * 4;
-      polygon(
-        ctx,
-        [
-          [885, y - 15],
-          [899, y],
-          [885, y + 18],
-          [871, y],
-        ],
-        '#f7ce64',
-        '#fff0bc',
-      );
-    }
-    assets.sandstone(ctx, G.exit.x - 8, G.exit.y - 8, G.exit.w + 16, G.exit.h + 8, true);
-    ctx.fillStyle = '#14222a';
-    ctx.fillRect(G.exit.x, G.exit.y, G.exit.w, G.exit.h);
-    ctx.fillStyle = '#ddc598';
-    ctx.font = '22px monospace';
-    ctx.fillText('←', 52, 520);
+  if(stage.room==='secret') {
+    assets.glyph(ctx,372,500,['sun','wave','eye'][stage.secret.orientation],stage.secret.held?'#fff4aa':'#bfa55b',32);
+    ctx.strokeStyle='#e2ba59';ctx.lineWidth=7;ctx.beginPath();ctx.arc(372,550,25,0,Math.PI*2);ctx.stroke();
+    G.targets.forEach((t,i)=>{assets.glyph(ctx,t.x+15,t.y-30,['wave','eye'][i],i<stage.secret.matched?'#8ef3d0':'#eadc9c',28);polygon(ctx,[[t.x+15,t.y],[t.x+30,t.y+15],[t.x+15,t.y+30],[t.x,t.y+15]],i<stage.secret.matched?'#68d4bf':'#7e9ca4','#f2d16d');});
+    assets.sandstone(ctx,1010,394,80,6,true);templeBand(ctx,1010,395,80);
+    if(!stage.secret.done && !stage.session.gems.gold && stage.secret.matched===2){const y=365+Math.sin(time*3)*4;polygon(ctx,[[1045,y-15],[1059,y],[1045,y+18],[1031,y]],'#f7ce64','#fff0bc');}
+    assets.sandstone(ctx,G.exit.x-8,G.exit.y-8,G.exit.w+16,G.exit.h+8,true);ctx.fillStyle='#14222a';ctx.fillRect(G.exit.x,G.exit.y,G.exit.w,G.exit.h);ctx.fillStyle='#ddc598';ctx.font='22px monospace';ctx.fillText('←',52,520);
   }
   if (stage.room !== 'exterior') {
     ctx.save();

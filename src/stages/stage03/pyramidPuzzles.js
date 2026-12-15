@@ -70,43 +70,30 @@ export class SolarPuzzle {
 }
 
 export class SecretPuzzle {
-  discovered = false;
-  reveal = 0;
-  lid = 0;
-  charge = 0;
-  done = false;
-  update(dt, stage, inputs) {
-    if (stage.room === 'counterweight') {
-      // The unmarked cracked relief and the tiny eye are optional discoveries.
-      const exposing = stage.counterweight.done && using(stage, 1, G.crack, inputs);
-      this.reveal = exposing ? Math.min(1, this.reveal + dt / 1.5) : Math.max(0, this.reveal - dt);
-      if (
-        this.reveal >= 1 &&
-        (this.discovered || stage.players[0].sizeScale === 0.4) &&
-        using(stage, 0, G.seal, inputs)
-      ) {
-        this.discovered = true;
-        stage.goTo('secret');
-      }
+  discovered=false;reveal=0;lid=0;charge=0;matched=0;orientation=0;held=false;done=false;
+  update(dt,stage,inputs) {
+    if(stage.room==='solar' && stage.solar.done) {
+      const exposing=using(stage,1,G.crack,inputs);
+      this.reveal=exposing?Math.min(1,this.reveal+dt):Math.max(0,this.reveal-dt);
       return;
     }
-    if (stage.room !== 'secret') return;
-    const lifting = using(stage, 1, G.wheel, inputs);
-    this.lid = Math.max(0, Math.min(1, this.lid + (lifting ? 1 : -1) * dt));
-    const collecting =
-      !this.done &&
-      stage.players[0].sizeScale === 0.4 &&
-      this.lid > 0.95 &&
-      using(stage, 0, G.gem, inputs) &&
-      lifting;
-    this.charge = collecting ? this.charge + dt : 0;
-    if (this.charge >= 1) {
-      this.done = true;
-      const p = stage.players[0];
-      stage.gemFlight = { color: 'gold', x: p.x + p.w / 2, y: p.y, t: 0 };
-      stage.secretAt = stage.time;
-      gateSounds.treasure();
-      stage.say(0, 'De derde ster! Nu samen terug!');
+    if(stage.room!=='secret') return;
+    this.held=using(stage,1,G.wheel,inputs);
+    if(this.held && inputs[1].interact) this.orientation=(this.orientation+1)%3;
+    this.lid=Math.max(0,Math.min(1,this.lid+(this.held?1:-1)*dt));
+    const collecting=!this.done && this.matched===2 && this.lid>.95 && using(stage,0,G.gem,inputs) && this.held;
+    this.charge=collecting?this.charge+dt:0;
+    if(this.charge>=1) {
+      this.done=true;const p=stage.players[0];stage.gemFlight={color:'gold',x:p.x+p.w/2,y:p.y,t:0};stage.secretAt=stage.time;gateSounds.treasure();stage.say(0,'De verborgen ster! Houd het deksel nog even vast.');
     }
+  }
+  receiveShot(stage,target) {
+    if(target.kind==='secret-door') {
+      if(this.reveal>=.9 && stage.solar.done) {this.discovered=true;stage.goTo('secret');}
+      return;
+    }
+    if(this.done || target.index!==this.matched) return;
+    if(this.held && this.lid>.95 && this.orientation===[1,2][this.matched]) {this.matched++;gateSounds.magic();}
+    else stage.say(0,'De ster wacht op het juiste teken én een open deksel.');
   }
 }

@@ -5,7 +5,6 @@ import {
   WORLD,
   ROOMS,
   roomSolids,
-  door,
   COUNTERWEIGHT as C,
   SOLAR as S,
   SECRET as G,
@@ -13,7 +12,7 @@ import {
   roomDoor,
 } from './stage03Layout.js';
 import { PortalOpening } from '../stage01/portalOpening.js';
-import { inReach, setPlayerScale, sizedRect } from '../stage02/gate/forgottenGate.js';
+import { inReach, setPlayerScale } from '../stage02/gate/forgottenGate.js';
 import { overlaps } from '../../core/physics/collision.js';
 import { CounterweightPuzzle, SolarPuzzle, SecretPuzzle } from './pyramidPuzzles.js';
 import { checkTraps } from './pyramidTraps.js';
@@ -106,20 +105,11 @@ export class Stage3 {
       this.counterweight.update(dt, this, inputs);
       this.solids = roomSolids(this.room, this.counterweight.liftY);
     }
-    if (this.room === 'secret') {
-      const p = this.players[0],
-        rune = this.room === 'secret' ? G.rune : C.rune;
-      if (inputs[0].interact && !this.respawns[0]?.active && inReach(p, rune)) {
-        const scale = p.sizeScale === 0.4 ? 1 : 0.4;
-        if (!this.solids.some((s) => overlaps(sizedRect(p, scale), s))) {
-          setPlayerScale(p, scale);
-          gateSounds.magic();
-        }
-      }
-      this.secret.update(dt, this, inputs);
-      if (this.room === 'secret') {
-        this.solids = roomSolids('secret', 565, this.secret.lid,this.solar.matched);
-        if (overlaps(this.players[0], this.solids[2]) && this.hurt(0)) return;
+    if(this.room==='secret' || this.room==='solar') {
+      this.secret.update(dt,this,inputs);
+      if(this.room==='secret') {
+        this.solids=roomSolids('secret',565,this.secret.lid);
+        if(overlaps(this.players[0],this.solids.at(-1)) && this.hurt(0)) return;
       }
     }
     if (this.room === 'solar') this.solar.update(dt, this, inputs);
@@ -150,11 +140,13 @@ export class Stage3 {
       this.players.every((p) => inReach(p, G.exit)) &&
       inputs.every((i) => i.interactHeld)
     )
-      this.goTo('counterweight');
+      this.goTo('solar');
   }
   enterRoom(room) {
     if (!ROOMS.includes(room)) throw new Error(`Unknown pyramid room: ${room}`);
+    const previous=this.room;
     this.room = room;
+    this.staff.shots=[];
     this.players.forEach((p) => {
       if (p.sizeScale) setPlayerScale(p, 1);
     });
@@ -162,6 +154,7 @@ export class Stage3 {
     this.players.forEach((p, id) =>
       Object.assign(p, { x: 80 + id * 65, y: 580 - p.h, vx: 0, vy: 0, grounded: true }),
     );
+    if(room==='solar' && previous==='secret') this.players.forEach((p,id)=>Object.assign(p,{x:940+id*40,y:160-p.h}));
     if (room === 'counterweight' && !this.counterweight.done)
       this.say(1, 'Dat wiel is zwaar. Stap jij op de lift?');
     if (room === 'solar' && !this.solar.done)
@@ -170,8 +163,15 @@ export class Stage3 {
   goTo(room) {
     this.transition ??= { room, t: 0, switched: false };
   }
-  staffTargets() {return this.room==='solar' && !this.solar.done?[S.targets[this.solar.matched]]:[];}
-  onStaffHit(target) {if(target.kind==='solar') this.solar.receiveShot(this,target);}
+  staffTargets() {
+    if(this.room==='solar') return this.solar.done?(this.secret.reveal>0?[G.seal]:[]):[S.targets[this.solar.matched]];
+    if(this.room==='secret' && !this.secret.done && this.secret.matched<2) return [G.targets[this.secret.matched]];
+    return [];
+  }
+  onStaffHit(target) {
+    if(target.kind==='solar') this.solar.receiveShot(this,target);
+    else this.secret.receiveShot(this,target);
+  }
   get weaponOwner() {return this.staff.owner;}
   startAutoplay() {
     this.reset();
@@ -322,9 +322,9 @@ export class Stage3 {
             C.latch,
           ];
     if (this.room === 'solar')
-      return this.solar.done ? [] : id===1?[S.stations[this.solar.matched]]:this.staff.owner===null?[STAFF_STAND]:[];
+      return this.solar.done?(id===1?[G.crack]:[]):id===1?[S.stations[this.solar.matched]]:this.staff.owner===null?[STAFF_STAND]:[];
     if (this.room === 'secret')
-      return id === 1 ? [G.wheel, G.exit] : [G.rune, ...(!this.secret.done ? [G.gem] : []), G.exit];
+      return id === 1 ? [G.wheel,G.exit] : [...(!this.secret.done && this.secret.matched===2?[G.gem]:[]),G.exit];
     if (this.room === 'chamber')
       return [
         ...(this.chamber.unlockedAt === null ? [CHAMBER.contacts[id]] : []),

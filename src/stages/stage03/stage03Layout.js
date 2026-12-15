@@ -47,13 +47,15 @@ export const SOLAR = {
   targets:[{x:580,y:290,w:36,h:36},{x:825,y:170,w:36,h:36},{x:1000,y:110,w:30,h:36}].map((t,index)=>({...t,index,kind:'solar'})),
 };
 export const SECRET = {
-  crack: { x: 960, y: 520, w: 38, h: 60 },
-  seal: { x: 1015, y: 545, w: 30, h: 35 },
+  crack: { x: 940, y: 110, w: 38, h: 50 },
+  seal: { x: 1000, y: 115, w: 24, h: 24,kind:'secret-door' },
   wheel: { x: 350, y: 535, w: 45, h: 45 },
   rune: { x: 505, y: 535, w: 35, h: 45 },
-  arch: { x: 580, y: 130, w: 90, h: 424 },
-  lid: { x: 710, y: 510, w: 90, h: 70 },
-  gem: { x: 870, y: 536, w: 30, h: 44 },
+  arch: { x: 630, y: 400, w: 480, h: 24 },
+  steps:[{x:450,y:520,w:90,h:60},{x:540,y:460,w:90,h:18}],
+  targets:[{x:745,y:335,w:30,h:30},{x:945,y:335,w:30,h:30}].map((t,index)=>({...t,index,kind:'secret'})),
+  lid: { x: 820, y: 300, w: 65, h: 100 },
+  gem: { x: 1030, y: 356, w: 30, h: 44 },
   exit: { x: 20, y: 460, w: 65, h: 120 },
 };
 export function roomSolids(room, liftY = 565, lid = 0, matched=0) {
@@ -62,6 +64,6 @@ export function roomSolids(room, liftY = 565, lid = 0, matched=0) {
     return [floor, { ...COUNTERWEIGHT.lift, y: liftY }, COUNTERWEIGHT.ledge];
   if (room === 'solar') return [floor, ...SOLAR.steps,...SOLAR.gates.slice(matched)];
   if (room === 'secret')
-    return [floor, SECRET.arch, { ...SECRET.lid, y: SECRET.lid.y - lid * 100 }];
+    return [floor, ...SECRET.steps,SECRET.arch, { ...SECRET.lid, y: SECRET.lid.y - lid * 110 }];
   return [floor];
 }

@@ -53,6 +53,7 @@ import {
   drawIntroRunes,
   drawScaledPlayer,
 } from './gate/gateView.js';
+import { Stage2Autoplay } from './stage02Autoplay.js';
 
 const { width: WIDTH, height: HEIGHT, trailY: GROUND } = WORLD;
 const STANDARD_ABILITIES = { jumpSpeed: 500 };
@@ -211,6 +212,7 @@ export class Stage2 {
     this.said = new Set();
     this.demo = null;
     this.demoEffects = [];
+    this.autoplay = null;
   }
 
   // Intro demonstration: Player 1 briefly shrinks and grows back, Player 2 flexes.
@@ -592,8 +594,19 @@ export class Stage2 {
     this.opening = new PortalOpening();
   }
 
+  // Pause menu demo: restarts the stage and plays both players through normal inputs.
+  startAutoplay() {
+    this.reset();
+    this.autoplay = new Stage2Autoplay(this);
+  }
+
+  stopAutoplay() {
+    this.autoplay = null;
+  }
+
   update(dt, inputs) {
     if (this.opening?.active) return;
+    if (this.autoplay?.active) inputs = this.autoplay.sample();
     this.time += dt;
     this.updateGemFlight(dt);
     if (this.section === 'gate') {
@@ -946,6 +959,11 @@ export class Stage2 {
   }
 
   draw(ctx, debug = false, bindings = []) {
+    this.drawSection(ctx, debug, bindings);
+    this.autoplay?.draw(ctx);
+  }
+
+  drawSection(ctx, debug, bindings) {
     if (this.section === 'gate') {
       this.drawGate(ctx, debug, bindings);
       return;

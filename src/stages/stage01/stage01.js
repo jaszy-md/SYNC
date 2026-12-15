@@ -12,6 +12,8 @@ import { SecurityDrone } from './objects/securityDrone.js';
 import { EnergyBlaster } from './objects/energyBlaster.js';
 import { createSessionState } from '../../core/gameState.js';
 import { MINI_GUARD, MINI_GUARD_SPAWN_DELAY } from './stage01CombatConfig.js';
+import { PortalOpening } from './portalOpening.js';
+import { Stage1Autoplay } from './stage01Autoplay.js';
 
 export const STAGE1_TASKS = ['SYMBOLS', 'ENTRY', 'TRANSFER', 'CHARGE', 'KEY', 'EXIT'];
 
@@ -74,6 +76,7 @@ export class Stage1 {
     this.helpMarker = null;
     this.message = '';
     this.ping = null;
+    this.autoplay = null;
   }
 
   get guardsEnabled() {
@@ -138,6 +141,7 @@ export class Stage1 {
       if (this.exitAnimation.elapsed >= stage01Config.exitAnimation.duration) this.complete = true;
       return;
     }
+    if (this.autoplay?.active) inputs = this.autoplay.sample();
     const effectiveInputs = inputs.map((input, index) => {
       const player = this.players[index];
       player.facilityStun = Math.max(0, (player.facilityStun || 0) - dt);
@@ -383,6 +387,17 @@ export class Stage1 {
     this.blaster.stage = this;
   }
 
+  // Pause menu demo: restarts the stage and plays both players through normal inputs.
+  startAutoplay() {
+    this.reset();
+    this.opening = new PortalOpening();
+    this.autoplay = new Stage1Autoplay(this);
+  }
+
+  stopAutoplay() {
+    this.autoplay = null;
+  }
+
   requestHint() {
     if (this.exitAnimation || this.complete) return;
     this.hintRequested = true;
@@ -393,5 +408,6 @@ export class Stage1 {
 
   draw(ctx, debug = false, bindings = []) {
     drawStage1(ctx, this, debug, bindings);
+    this.autoplay?.draw(ctx);
   }
 }

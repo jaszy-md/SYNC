@@ -4,6 +4,7 @@ import { mkdir, writeFile, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 const [name, room = 'exterior', mode] = process.argv.slice(2);
+const shotsDir=process.env.STAGE3_SCREENSHOT_DIR ?? 'docs/stage3/screenshots';
 if (!name || !/^[\w-]+$/.test(name))
   throw new Error('Provide a screenshot filename (without extension)');
 const profile = await mkdtemp(join(tmpdir(), 'sync-stage3-'));
@@ -112,6 +113,10 @@ try {
     })()`);
     await new Promise((r) => setTimeout(r, 100));
   }
+  if(mode==='--entrance-panel') {
+    await evaluate(`(()=>{const s=window.previewStage;s.startAutoplay();for(let i=0;i<120*90;i++){if(s.opening?.active)s.opening.update(1/120);else s.update(1/120,[]);if(s.panel?.visible){window.previewPaused=true;return;}}throw new Error('Entrance panel not reached');})()`);
+    await new Promise(r=>setTimeout(r,150));
+  }
   if (mode === '--verify') {
     for (const next of ['exterior', 'counterweight', 'solar', 'secret', 'chamber']) {
       await evaluate(`window.previewStage.enterRoom('${next}')`);
@@ -173,8 +178,8 @@ try {
   }
   if (errors.length) throw new Error(JSON.stringify(errors));
   const shot = await cdp('Page.captureScreenshot', { format: 'png' });
-  await mkdir('docs/stage3/screenshots', { recursive: true });
-  await writeFile(`docs/stage3/screenshots/${name}.png`, Buffer.from(shot.data, 'base64'), {
+  await mkdir(shotsDir, { recursive: true });
+  await writeFile(`${shotsDir}/${name}.png`, Buffer.from(shot.data, 'base64'), {
     flag: 'wx',
   });
   console.log(`Captured ${name}.png (${room})`);

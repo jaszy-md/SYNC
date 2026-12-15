@@ -1,59 +1,17 @@
-import { SOLAR } from './stage03Layout.js';
-import { overlaps } from '../../core/physics/collision.js';
-
-// Every dangerous phase has a visible warning phase. Pure geometry is also
-// consumed by the renderer so the displayed stone and damage hitbox agree.
-export function trapState(time, solar) {
-  if (solar.done) return { spikes: false, warning: false, stone: null, stoneWarning: false };
-  const flare = solar.flareUntil - time;
-  const cycle = time % 4.8;
-  const safe = (solar.focused || solar.wardUntil > time) && flare <= 0;
-  const spikePhase = time % 4;
-  const stoneWarning = !safe && solar.shutterOpen && cycle >= 2.8 && cycle < 3.6;
-  let stone = null;
-  if (!safe && solar.shutterOpen && cycle >= 3.6 && cycle < 4.6) {
-    const drop = Math.min(1, (cycle - 3.6) / 0.28);
-    stone = { x: 508, y: 160 + drop * 355, w: 54, h: 65 };
-  }
-  return {
-    spikes: !safe && (flare > 0 ? flare < 0.7 : spikePhase >= 3.1),
-    warning: !safe && (flare >= 0.7 || (spikePhase >= 2.4 && spikePhase < 3.1)),
-    stone,
-    stoneWarning,
-    saw: { x: 750, y: safe ? 110 : 180 + Math.sin(time * 1.6) * 70, r: 28 },
-    block: safe ? null : { x: 897, y: 140 + Math.sin(time * 1.3) * 45, w: 38, h: 38 },
-  };
+import {SOLAR as S} from './stage03Layout.js';
+import {overlaps} from '../../core/physics/collision.js';
+export class PyramidTraps {
+ constructor(){this.saws=[{id:0,x:790,y:1340,axis:'y',base:1340,range:90,r:33,frozenUntil:0},{id:1,x:285,y:2020,axis:'x',base:285,range:70,r:30,frozenUntil:0}];this.crumble=new Map();}
+ update(dt,s){for(const saw of this.saws)if(s.time>=saw.frozenUntil)saw[saw.axis]=saw.base+Math.sin(s.time*1.1+saw.id)*saw.range;
+ const tile=s.solids.find(t=>t.x===300&&t.y===1560);if(tile){const touch=s.players.some(p=>p.grounded&&p.x>=tile.x-20&&p.x<tile.x+tile.w&&Math.abs(p.y+p.h-tile.y)<2);let state=this.crumble.get('300:1560');if(!state){state={hold:0,openUntil:0};this.crumble.set('300:1560',state);}state.hold=touch?state.hold+dt:0;if(state.hold>1.3){state.openUntil=s.time+3;state.hold=0;}}
+ this.time=s.time;
+ }
+ isOpen(r){const t=this.crumble.get(r.x+':'+r.y);return !!t&&t.openUntil>this.time;}
+ freeze(id,s){const saw=this.saws[id];saw.frozenUntil=s.time+5;s.say(0,'Five seconds! The blade is still dangerous.');}
+ targets(){return this.saws.map(b=>({x:b.x-b.r,y:b.y-b.r,w:b.r*2,h:b.r*2,kind:'saw',index:b.id}));}
 }
-export const gallerySaw = (time, park = false) => ({
-  x: 730,
-  y: park ? 200 : 250 + Math.sin(time * 1.4) * 70,
-  r: 29,
-});
-const touchesSaw = (p, s) =>
-  Math.hypot(
-    s.x - Math.max(p.x, Math.min(s.x, p.x + p.w)),
-    s.y - Math.max(p.y, Math.min(s.y, p.y + p.h)),
-  ) <
-  s.r - 3;
-export function checkTraps(stage) {
-  if (stage.room === 'counterweight') {
-    const saw = gallerySaw(
-      stage.time,
-      stage.counterweight.done || (stage.counterweight.remote && stage.counterweight.held),
-    );
-    for (const p of stage.players) if (touchesSaw(p, saw) && stage.hurt(p.id)) return true;
-    return;
-  }
-  if (stage.room !== 'solar') return;
-  const traps = trapState(stage.time, stage.solar);
-  for (const p of stage.players) {
-    if (
-      (traps.spikes && overlaps(p, SOLAR.spikes)) ||
-      (traps.stone && overlaps(p, traps.stone)) ||
-      (traps.saw && touchesSaw(p, traps.saw)) ||
-      (traps.block && overlaps(p, traps.block))
-    ) {
-      if (stage.hurt(p.id)) return true;
-    }
-  }
-}
+export function checkTraps(s){for(const p of s.players){for(const b of s.floors.saws){const dx=b.x-Math.max(p.x,Math.min(b.x,p.x+p.w)),dy=b.y-Math.max(p.y,Math.min(b.y,p.y+p.h));if(Math.hypot(dx,dy)<b.r-3&&s.hurt(p.id))return true;}
+ if(s.time%4>3.1&&overlaps(p,S.spikes)&&s.hurt(p.id))return true;
+ const phase=s.time%5;if(phase>3.5&&phase<4.4){const stone={x:520,y:1300+Math.min(1,(phase-3.5)/.4)*340,w:42,h:40};if(overlaps(p,stone)&&s.hurt(p.id))return true;}
+ const wall={x:875+Math.sin(s.time)*30,y:1220,w:30,h:48};if(overlaps(p,wall)&&s.hurt(p.id))return true;
+ }return false;}

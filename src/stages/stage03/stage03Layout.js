@@ -1,86 +1,31 @@
-export const WORLD = { width: 1200, height: 660, ground: 580 };
-export const floor = { x: 0, y: WORLD.ground, w: WORLD.width, h: 80 };
-export const ROOMS = ['exterior', 'counterweight', 'solar', 'chamber', 'secret'];
-export const TITLES = {
-  exterior: 'DE STILLE PIRAMIDE',
-  counterweight: 'DE GROTE STIJGSCHACHT',
-  solar: 'DE ZONNEGALERIJ',
-  chamber: 'KAMER VAN DE DRIE STERREN',
-  secret: 'HET VERGETEN GRAF',
-};
-export const door = { x: 1080, y: 460, w: 70, h: 120 };
-export const ENTRANCE = {
-  steps: [
-    { x: 430, y: 520, w: 90, h: 60 },
-    { x: 520, y: 460, w: 90, h: 18 },
-    { x: 610, y: 400, w: 230, h: 22 },
-  ],
-  winch: { x: 865, y: 535, w: 42, h: 45 },
-  locks: [
-    { x: 650, y: 355, w: 36, h: 45 },
-    { x: 765, y: 355, w: 36, h: 45 },
-  ],
-};
-export const COUNTERWEIGHT = {
-  winch: { x: 290, y: 535, w: 44, h: 45 },
-  lift: { x: 430, y: 565, w: 100, h: 15 },
-  ledge: { x: 530, y: 350, w: 620, h: 24 },
-  latch: { x: 875, y: 310, w: 40, h: 40 },
-};
-export const ELEVATION = { exterior: 0, counterweight: 12, solar: 28, secret: 40, chamber: 56 };
-export const roomDoor = (room) =>
-  room === 'counterweight' ? { ...door, y: 230 } : room === 'solar' ? { ...door, y: 40 } : door;
-export const SOLAR = {
-  steps: [
-    { x: 200, y: 520, w: 90, h: 60 },
-    { x: 290, y: 460, w: 90, h: 18 },
-    { x: 380, y: 400, w: 105, h: 18 },
-    { x: 520, y: 340, w: 105, h: 18 },
-    { x: 660, y: 280, w: 105, h: 18 },
-    { x: 800, y: 220, w: 105, h: 18 },
-    { x: 940, y: 160, w: 210, h: 24 },
-  ],
-  spikes: { x: 555, y: 554, w: 480, h: 26 },
-  code: ['eye', 'sun', 'wave'],
-  stations: [
-    { x: 420, y: 350, w: 40, h: 50 },
-    { x: 680, y: 230, w: 40, h: 50 },
-    { x: 960, y: 110, w: 40, h: 50 },
-  ],
-  gates: [
-    { x: 632, y: 130, w: 20, h: 450 },
-    { x: 876, y: 130, w: 20, h: 450 },
-    { x: 1040, y: 130, w: 20, h: 450 },
-  ],
-  targets: [
-    { x: 580, y: 290, w: 36, h: 36 },
-    { x: 825, y: 170, w: 36, h: 36 },
-    { x: 1000, y: 110, w: 30, h: 36 },
-  ].map((t, index) => ({ ...t, index, kind: 'solar' })),
-};
-export const SECRET = {
-  crack: { x: 940, y: 110, w: 38, h: 50 },
-  seal: { x: 1000, y: 115, w: 24, h: 24, kind: 'secret-door' },
-  wheel: { x: 350, y: 535, w: 45, h: 45 },
-  arch: { x: 630, y: 400, w: 480, h: 24 },
-  steps: [
-    { x: 450, y: 520, w: 90, h: 60 },
-    { x: 540, y: 460, w: 90, h: 18 },
-  ],
-  targets: [
-    { x: 745, y: 335, w: 30, h: 30 },
-    { x: 945, y: 335, w: 30, h: 30 },
-  ].map((t, index) => ({ ...t, index, kind: 'secret' })),
-  lid: { x: 820, y: 300, w: 65, h: 100 },
-  gem: { x: 1030, y: 356, w: 30, h: 44 },
-  exit: { x: 20, y: 460, w: 65, h: 120 },
-};
-export function roomSolids(room, liftY = 565, lid = 0, matched = 0) {
-  if (room === 'exterior') return [floor, ...ENTRANCE.steps];
-  if (room === 'counterweight')
-    return [floor, { ...COUNTERWEIGHT.lift, y: liftY }, COUNTERWEIGHT.ledge];
-  if (room === 'solar') return [floor, ...SOLAR.steps, ...SOLAR.gates.slice(matched)];
-  if (room === 'secret')
-    return [floor, ...SECRET.steps, SECRET.arch, { ...SECRET.lid, y: SECRET.lid.y - lid * 110 }];
-  return [floor];
+export const WORLD={width:1200,height:3160,ground:3000};
+export const ROOMS=['exterior','counterweight','solar','secret','chamber'];
+export const TITLES={exterior:'THE FORGOTTEN ENTRANCE',counterweight:'DE GROTE STIJGSCHACHT',solar:'THE CURSE OF THE PHARAOH',secret:'THE HIDDEN TOMB',chamber:'THE GATE BETWEEN WORLDS'};
+export const ELEVATION={exterior:0,counterweight:12,solar:28,secret:20,chamber:56};
+export const rect=(x,y,w,h=18)=>({x,y,w,h});
+export const floor=rect(0,3000,1200,160);
+export const ENTRANCE={winch:rect(845,2940,45,60),clue:rect(510,2940,40,60),bench:rect(780,2940,50,60),gate:rect(1050,2300,150,700),parts:[rect(200,2960,35,40),rect(370,2960,35,40),rect(650,2960,35,40)]};
+export const COUNTERWEIGHT={winch:rect(290,2435,44,45),lift:rect(430,2465,100,15),ledge:rect(530,2250,620,24),latch:rect(875,2210,40,40)};
+function stairs(prefix,from,to,x=980){const result=[];for(let y=from-60,i=0;y>to;y-=60,i++)result.push({...rect(x+(i%2)*110,y,100),id:prefix+i});result.push({...rect(x-100,to,100),id:prefix+'end'});return result;}
+export const ENTRY_STAIRS=stairs('entry',3000,2480);
+export const ASCENT_STAIRS=stairs('ascent',2250,1680);
+export const CROWN_STAIRS=stairs('crown',1320,760,880);
+export const SOLAR={staff:rect(175,1620,40,60),coffin:rect(540,1535,85,145),altar:rect(650,1620,65,60),clue:rect(430,1620,40,60),bridgeSwitch:rect(930,1270,45,50),steps:[rect(200,1620,100),rect(300,1560,100),rect(400,1500,110),rect(540,1440,100),rect(660,1440,100),rect(820,1380,100),rect(930,1320,130)],relics:[rect(435,1460,30,40),rect(690,1400,30,40),rect(980,1280,30,40)],heavy:rect(685,1340,70,100),curseGate:rect(1060,730,40,650),spikes:rect(580,1655,440,25),code:['eye','sun','wave']};
+export const SECRET={crack:rect(245,1630,35,50),seal:{...rect(185,1620,25,25),kind:'secret-door'},exit:rect(330,2060,180,60),wheel:rect(450,1950,40,50),gem:rect(485,1900,30,40),steps:[rect(330,2060,100),rect(430,2000,110),rect(450,1940,110)]};
+export const CHAMBER_LAYOUT={contacts:[rect(450,710,45,50),rect(650,710,45,50)],regular:rect(940,630,65,130),alternate:rect(810,630,65,130),mechanism:rect(550,700,60,60),clue:rect(410,700,40,60)};
+export const LANDINGS=[floor,rect(0,2480,880,45),COUNTERWEIGHT.ledge,rect(120,1680,760,45),...SOLAR.steps,rect(120,2120,150,30),...SECRET.steps,rect(320,760,690,45),...ENTRY_STAIRS,...ASCENT_STAIRS,...CROWN_STAIRS];
+export const zoneFor=p=>p.y>2700?'exterior':p.x<570&&p.y>1760&&p.y<2200?'secret':p.y>2140?'counterweight':p.y>900?'solar':'chamber';
+export const roomDoor=room=>room==='exterior'?rect(1080,2880,70,120):room==='counterweight'?rect(1080,2130,70,120):rect(940,630,65,130);
+export function worldSolids(stage){
+ let blocks=LANDINGS.filter(s=>s!==COUNTERWEIGHT.ledge);
+ if(stage.secret.discovered) blocks=blocks.filter(s=>s.y!==1680).concat(rect(120,1680,30,45),rect(520,1680,360,45));
+ blocks.push(COUNTERWEIGHT.ledge,{...COUNTERWEIGHT.lift,y:stage.counterweight.liftY});
+ if(!stage.entrance.done)blocks.push(ENTRANCE.gate);
+ if(!stage.counterweight.done)blocks.push(rect(970,1700,230,500));
+ if(!stage.solar.done)blocks.push(SOLAR.curseGate);
+ if(stage.solar.heavy<1)blocks.push({...SOLAR.heavy,x:SOLAR.heavy.x+stage.solar.heavy*95});
+ if(stage.secret.bridge)blocks.push(rect(240,2060,180));
+ if(stage.secret.done)blocks.push(rect(330,stage.secret.liftY,180,15));
+ return blocks.filter(s=>!stage.floors?.isOpen(s));
 }
+export const roomSolids=()=>LANDINGS;

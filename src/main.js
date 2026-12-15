@@ -90,7 +90,7 @@ function resume() {
 function returnToWorld() {
   canvas.focus({ preventScroll: true });
   input.clear();
-  input.sample(stage?.blaster?.owner);
+  input.sample(stage?.weaponOwner ?? stage?.blaster?.owner);
   input.endFrame();
   accumulator = 0;
 }
@@ -129,7 +129,7 @@ document.addEventListener('visibilitychange', () => {
 function updateSimulation() {
   // Fixed substeps keep AABB collision stable; button edges are consumed once.
   if (accumulator >= FIXED_STEP) {
-    const actions = input.sample(stage.blaster?.owner);
+    const actions = input.sample(stage.weaponOwner ?? stage.blaster?.owner);
     stage.players.forEach((player) => {
       player.inputMethod = input.methodFor(player.id);
     });
@@ -177,7 +177,7 @@ function renderGame(elapsed) {
   stage.draw(
     ctx,
     debug,
-    interactionBindings(input.assignments, stage.blaster?.owner, input.padSessions),
+    interactionBindings(input.assignments, stage.weaponOwner ?? stage.blaster?.owner, input.padSessions),
   );
   hud.update(elapsed);
   if (debug) drawDebugOverlay(elapsed);
@@ -244,13 +244,13 @@ function frame(time) {
     if (stage.opening?.active) {
       stage.opening.update(elapsed);
       accumulator = 0;
-      input.sample(stage.blaster?.owner);
+      input.sample(stage.weaponOwner ?? stage.blaster?.owner);
       input.endFrame();
       if (!stage.opening.active) input.clear();
     } else if (controlsFocused) {
       hud.navigate(navigation);
       accumulator = 0;
-      input.sample(stage.blaster?.owner);
+      input.sample(stage.weaponOwner ?? stage.blaster?.owner);
       input.endFrame();
     } else {
       accumulator += elapsed;

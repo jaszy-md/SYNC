@@ -37,13 +37,14 @@
       function frame(now) {
         accumulator += Math.min(0.05, (now - last) / 1000);
         last = now;
-        const actions = input.sample();
+        const actions = input.sample(stage.weaponOwner);
         while (accumulator >= 1 / 120) {
           stage.update(1 / 120, actions);
           accumulator -= 1 / 120;
           actions.forEach((a) => {
             a.jump = false;
             a.interact = false;
+            a.shoot = false;
           });
         }
         input.endFrame();

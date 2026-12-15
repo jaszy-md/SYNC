@@ -28,6 +28,8 @@ import { gateSounds } from '../stage02/gate/gateAudio.js';
 import { egyptAssets } from './egyptAssets.js';
 import { Stage3Autoplay } from './stage03Autoplay.js';
 import { EntrancePuzzle } from './entrancePuzzle.js';
+import { SunStaff, STAFF_STAND } from './sunStaff.js';
+import { drawStaff } from './templeMechanismView.js';
 
 export class Stage3 {
   id = 3;
@@ -48,6 +50,7 @@ export class Stage3 {
     this.gemFlight = null;
     this.secretAt = undefined;
     this.chamber = new DiamondChamber();
+    this.staff=new SunStaff();
     this.time = 0;
     this.room = 'exterior';
     this.complete = false;
@@ -121,6 +124,7 @@ export class Stage3 {
     }
     if (this.room === 'solar') this.solar.update(dt, this, inputs);
     if (this.room === 'chamber') this.chamber.update(dt, this, inputs);
+    this.staff.update(dt,this,inputs);
     this.players.forEach((p, id) => {
       if (!this.respawns[id]?.active) p.update(inputs[id], dt, this.solids, WORLD.width);
       if(p.y>WORLD.height+20) this.hurt(id);
@@ -165,6 +169,7 @@ export class Stage3 {
   goTo(room) {
     this.transition ??= { room, t: 0, switched: false };
   }
+  get weaponOwner() {return this.staff.owner;}
   startAutoplay() {
     this.reset();
     this.autoplay = new Stage3Autoplay();
@@ -241,10 +246,13 @@ export class Stage3 {
       if (this.health[id].invulnerable > 0 && Math.floor(this.time * 12) % 2)
         ctx.globalAlpha *= 0.4;
       drawScaledPlayer(ctx, p);
+      if(this.staff.owner===id) drawStaff(ctx,p.x+(p.facing>0?p.w+4:-4),p.y+20,this.time,.65);
       ctx.restore();
       this.respawns[id]?.draw(ctx, [p]);
     });
     drawHealth(ctx, this);
+    if(this.room==='solar' && this.staff.owner===null) drawStaff(ctx,140,536,this.time);
+    for(const shot of this.staff.shots){ctx.save();ctx.fillStyle='#fff6b8';ctx.shadowColor='#ffbf4c';ctx.shadowBlur=16;ctx.beginPath();ctx.arc(shot.x,shot.y,6,0,Math.PI*2);ctx.fill();ctx.restore();}
     if (this.autoplay?.active) {
       ctx.save();
       ctx.fillStyle = '#0b1725e6';

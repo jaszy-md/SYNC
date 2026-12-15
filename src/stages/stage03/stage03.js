@@ -21,6 +21,13 @@ export class Stage3 {
     this.session = session;
     this.routes=routes;
     this.assets=assets;
+    this.motion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+    this.transition=null;
+    this.destination=null;
+    this.exitAnimation=null;
+    this.opening=null;
+    this.gemFlight=null;
+    this.secretAt=undefined;
     this.chamber=new DiamondChamber();
     this.time = 0;
     this.room = 'exterior';
@@ -30,6 +37,7 @@ export class Stage3 {
     this.counterweight = new CounterweightPuzzle();
     this.solar = new SolarPuzzle();
     this.secret = new SecretPuzzle();
+    this.secret.done=!!session.gems.gold;
     this.respawns = [null,null];
     this.taskTimes = {};
     this.talk = null;
@@ -92,6 +100,8 @@ export class Stage3 {
     this.players.forEach(p=>{if(p.sizeScale) setPlayerScale(p,1);});
     this.solids=roomSolids(room,this.counterweight.liftY,this.secret.lid);
     this.players.forEach((p,id)=>Object.assign(p,{x:80+id*65,y:580-p.h,vx:0,vy:0,grounded:true}));
+    if(room==='counterweight' && !this.counterweight.done) this.say(1,'Dat wiel is zwaar. Stap jij op de lift?');
+    if(room==='solar' && !this.solar.done) this.say(0,'Bovenaan staat een oog. Kun jij de zonneschuif openen?');
   }
   goTo(room) { this.transition ??= {room,t:0,switched:false}; }
   taskCompleted(n) { this.taskTimes[n]=this.time; }

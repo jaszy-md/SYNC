@@ -16,23 +16,38 @@ export function drawExterior(ctx, time = 0, assets = egyptAssets) {
 
 export function drawEgypt(ctx, stage) {
   const assets = stage.assets ?? egyptAssets;
-  if(stage.room==='exterior') drawExterior(ctx,stage.time,assets);
+  const time=stage.motion?.matches?0:stage.time;
+  if(stage.room==='exterior') drawExterior(ctx,time,assets);
   else {
     const bg=ctx.createLinearGradient(0,0,0,660);bg.addColorStop(0,'#1b252b');bg.addColorStop(1,'#4e392b');ctx.fillStyle=bg;ctx.fillRect(0,0,WORLD.width,WORLD.height);
     assets.sandstone(ctx,0,130,1200,450);
     ctx.fillStyle='#101e27a8';ctx.fillRect(0,130,1200,450);
+    for(let i=0;i<4;i++) {
+      const x=180+i*245;
+      ctx.fillStyle='#111f27';ctx.beginPath();ctx.roundRect(x-48,210,96,370,[48,48,0,0]);ctx.fill();
+      ctx.strokeStyle='#c19a5e55';ctx.lineWidth=5;ctx.stroke();
+      polygon(ctx,[[x-48,580],[x,510],[x+48,580]],'#2a2a27');
+    }
+    assets.sandstone(ctx,0,115,1200,30);
+    for(let x=15;x<1200;x+=36) {ctx.fillStyle=x%72===15?'#b69458':'#325b62';ctx.fillRect(x,121,22,17);}
     for(let i=0;i<5;i++) {
       const x=70+i*245;
       assets.sandstone(ctx,x,160,40,420);
       assets.sandstone(ctx,x-10,153,60,22,true);
       assets.sandstone(ctx,x-10,552,60,28,true);
       for(let j=0;j<4;j++) assets.glyph(ctx,x+20,215+j*62,['eye','ankh','wave','sun'][j],'#a38857');
-      assets.torch(ctx,x+65,300,stage.time+i);
+      assets.torch(ctx,x+65,300,time+i);
     }
     stage.solids.forEach(s=>assets.sandstone(ctx,s.x,s.y,s.w,s.h,true));
+    if(assets.statue) {assets.statue(ctx,205,580,.9);if(stage.room==='chamber') assets.statue(ctx,775,580,1.35);}
+    // Chipped blocks and recesses keep the room's age readable at character scale.
+    ctx.strokeStyle='#0c191f70';ctx.lineWidth=2;
+    for(let i=0;i<13;i++) {const x=(i*167+38)%1200,y=190+(i*61)%350;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-9,y+13);ctx.lineTo(x+2,y+25);ctx.stroke();}
   }
   assets.sandstone(ctx,door.x-16,door.y-18,door.w+32,door.h+18,true);
-  ctx.fillStyle=stage.entranceOpen?'#191d23':'#534634';ctx.fillRect(door.x,door.y,door.w,door.h);
+  const doorOpen=stage.room==='exterior'?stage.entranceOpen:stage.room==='counterweight'?stage.counterweight.done:stage.solar.done;
+  ctx.fillStyle='#131c20';ctx.fillRect(door.x,door.y,door.w,door.h);
+  if(!doorOpen && stage.room!=='chamber') assets.sandstone(ctx,door.x,door.y,door.w,door.h);
   if(stage.room==='exterior') for(const [id,x] of [900,1015].entries()) {
     ctx.fillStyle=stage.entryHold>0?'#99e4da':'#654f37';ctx.fillRect(x,570,48,10);
     assets.glyph(ctx,x+24,553,id?'ankh':'eye',id?'#ffbf74':'#82e5ee');
@@ -46,7 +61,9 @@ export function drawEgypt(ctx, stage) {
     ctx.strokeStyle='#a78b59';ctx.lineWidth=4;
     for(const x of [440,520]) {ctx.beginPath();ctx.moveTo(x,170);ctx.lineTo(x,p.liftY);ctx.stroke();}
     ctx.strokeStyle=p.held?'#ffd18c':'#af8555';ctx.lineWidth=7;ctx.beginPath();ctx.arc(C.winch.x+22,550,25,0,Math.PI*2);ctx.stroke();
-    for(let i=0;i<4;i++){const a=i*Math.PI/2+(p.held?stage.time:0);ctx.beginPath();ctx.moveTo(312,550);ctx.lineTo(312+Math.cos(a)*25,550+Math.sin(a)*25);ctx.stroke();}
+    for(let i=0;i<4;i++){const a=i*Math.PI/2+(p.held?time:0);ctx.beginPath();ctx.moveTo(312,550);ctx.lineTo(312+Math.cos(a)*25,550+Math.sin(a)*25);ctx.stroke();}
+    assets.glyph(ctx,312,495,'ankh','#f2be7e',25);
+    ctx.fillStyle='#95dbe2';ctx.font='20px monospace';ctx.fillText('↑',480,p.liftY-16);
     assets.glyph(ctx,586,337,'eye','#7ce9f4');
     ctx.fillStyle=p.done?'#88e9c2':'#c6a262';ctx.fillRect(C.latch.x,325,40,12);
     assets.glyph(ctx,895,305,'ankh',p.charge?'#baf4d0':'#d6b97e');
@@ -67,7 +84,7 @@ export function drawEgypt(ctx, stage) {
     ctx.fillStyle=traps.warning?'#e7a54c':p.focused||p.done?'#76d4b8':'#735740';ctx.fillRect(555,578,400,3);
     for(let x=563;x<950;x+=24) polygon(ctx,[[x,580],[x+8,traps.spikes?558:576],[x+16,580]],traps.spikes?'#d7c4a0':'#645a4a');
     assets.sandstone(ctx,508,140,54,30);
-    if(traps.stoneWarning) {ctx.fillStyle='#efbd78';for(let i=0;i<8;i++) ctx.fillRect(510+i*6,205+(stage.time*80+i*19)%370,2,4);}
+    if(traps.stoneWarning) {ctx.fillStyle='#efbd78';for(let i=0;i<8;i++) ctx.fillRect(510+i*6,205+(time*80+i*19)%370,2,4);}
     if(traps.stone) {const s=traps.stone;assets.sandstone(ctx,s.x,s.y,s.w,s.h,true);}
     for(let i=0;i<3;i++){ctx.fillStyle=i<p.matched?'#98efcc':'#39413a';ctx.fillRect(685+i*40,491,24,7);}
   }
@@ -77,10 +94,14 @@ export function drawEgypt(ctx, stage) {
     assets.glyph(ctx,522,550,'eye','#8ce9ee');
     assets.glyph(ctx,372,544,'ankh','#e1b572',38);
     assets.sandstone(ctx,840,570,95,10,true);
-    if(!stage.secret.done) {const y=542+Math.sin(stage.time*3)*4;polygon(ctx,[[885,y-15],[899,y],[885,y+18],[871,y]],'#f7ce64','#fff0bc');}
+    if(!stage.secret.done && !stage.session.gems.gold) {const y=542+Math.sin(time*3)*4;polygon(ctx,[[885,y-15],[899,y],[885,y+18],[871,y]],'#f7ce64','#fff0bc');}
     assets.sandstone(ctx,G.exit.x-8,G.exit.y-8,G.exit.w+16,G.exit.h+8,true);
     ctx.fillStyle='#14222a';ctx.fillRect(G.exit.x,G.exit.y,G.exit.w,G.exit.h);
     ctx.fillStyle='#ddc598';ctx.font='22px monospace';ctx.fillText('←',52,520);
+  }
+  if(stage.room!=='exterior') {
+    ctx.save();const shade=ctx.createRadialGradient(600,380,180,600,380,700);shade.addColorStop(0,'#00000000');shade.addColorStop(1,'#030e18b0');ctx.fillStyle=shade;ctx.fillRect(0,110,1200,550);ctx.restore();
+    ctx.fillStyle='#f9d99b55';for(let i=0;i<24;i++)ctx.fillRect((i*157+time*5)%1200,170+(i*79+time*8)%380,1,1);
   }
 }
 
@@ -105,7 +126,7 @@ function drawChamber(ctx,stage,assets) {
       ctx.save();ctx.strokeStyle=color;ctx.shadowColor=color;ctx.shadowBlur=25;ctx.lineWidth=4;
       ctx.beginPath();ctx.ellipse(s.x+s.w/2,s.y+s.h/2,32,59,0,0,Math.PI*2);ctx.stroke();
       ctx.globalAlpha=.2;ctx.fillStyle=color;ctx.fill();ctx.globalAlpha=1;
-      for(let i=0;i<14;i++){const a=i/14*Math.PI*2+stage.time;ctx.fillRect(s.x+s.w/2+Math.cos(a)*25,s.y+s.h/2+Math.sin(a)*52,2,3);}ctx.restore();
+      for(let i=0;i<14;i++){const a=i/14*Math.PI*2+(stage.motion?.matches?0:stage.time);ctx.fillRect(s.x+s.w/2+Math.cos(a)*25,s.y+s.h/2+Math.sin(a)*52,2,3);}ctx.restore();
     }
     ctx.fillStyle=open?'#f2dfb6':'#8c826d';ctx.font='700 14px monospace';ctx.fillText(route==='regular'?'LEVEL 2':'LEVEL 5',s.x+s.w/2,420);
   }

@@ -44,4 +44,14 @@ export function torch(ctx,x,y,time) {
   polygon(ctx,[[x-9,y],[x-4,y-15],[x+Math.sin(time*7)*4,y-27],[x+9,y]],'#fbc45e');
   polygon(ctx,[[x-4,y],[x,y-16],[x+4,y]],'#fff1ba');
 }
-export const egyptAssets = { sandstone, glyph, pyramid, torch };
+export function statue(ctx,x,y,scale=1) {
+  ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
+  // Jackal guardian: carved ears, muzzle, crossed arms and a stepped plinth.
+  sandstone(ctx,-42,-12,84,12);sandstone(ctx,-34,-23,68,11,true);
+  polygon(ctx,[[-25,-24],[-20,-96],[-10,-118],[12,-118],[28,-92],[30,-24]],'#403c32','#a08b60');
+  polygon(ctx,[[-12,-115],[-18,-151],[-8,-142],[-2,-163],[5,-142],[15,-145],[10,-127],[28,-122],[25,-115]],'#323a36','#a08b60');
+  ctx.strokeStyle='#baa16b';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-20,-88);ctx.lineTo(18,-63);ctx.moveTo(20,-89);ctx.lineTo(-15,-62);ctx.stroke();
+  ctx.fillStyle='#ddc38b';ctx.fillRect(6,-139,3,2);
+  ctx.strokeStyle='#a18957';ctx.lineWidth=2;ctx.strokeRect(-8,-46,16,24);ctx.restore();
+}
+export const egyptAssets = { sandstone, glyph, pyramid, torch, statue };

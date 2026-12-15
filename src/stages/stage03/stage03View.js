@@ -5,6 +5,7 @@ import {
   COUNTERWEIGHT as C,
   SOLAR as S,
   SECRET as G,
+  ENTRANCE as E,
 } from './stage03Layout.js';
 import { egyptAssets, polygon } from './egyptAssets.js';
 import { trapState } from './pyramidTraps.js';
@@ -138,6 +139,17 @@ export function drawEgypt(ctx, stage) {
   ctx.fillStyle = '#131c20';
   ctx.fillRect(door.x, door.y, door.w, door.h);
   if (!doorOpen && stage.room !== 'chamber') assets.sandstone(ctx, door.x, door.y, door.w, door.h);
+  if(stage.room==='exterior') {
+    stage.solids.slice(1).forEach(s=>assets.sandstone(ctx,s.x,s.y,s.w,s.h,true));
+    ctx.fillStyle='#182a30';ctx.fillRect(door.x,door.y,door.w,door.h);
+    const lift=stage.entrance.progress*145;
+    ctx.save();ctx.beginPath();ctx.rect(door.x,door.y-150,door.w,door.h+150);ctx.clip();assets.sandstone(ctx,door.x,door.y-lift,door.w,door.h,true);ctx.restore();
+    ctx.strokeStyle='#e9c765';ctx.lineWidth=5;
+    for(const x of [1090,1140]) {ctx.beginPath();ctx.moveTo(x,door.y-lift);ctx.lineTo(x,310);ctx.lineTo(885,310);ctx.lineTo(885,540);ctx.stroke();}
+    ctx.strokeStyle=stage.entrance.held?'#ffe9a8':'#a78948';ctx.lineWidth=7;ctx.beginPath();ctx.arc(885,550,27,0,Math.PI*2);ctx.stroke();
+    for(let i=0;i<6;i++) {const a=i*Math.PI/3+stage.entrance.progress*12;ctx.beginPath();ctx.moveTo(885,550);ctx.lineTo(885+Math.cos(a)*25,550+Math.sin(a)*25);ctx.stroke();}
+    E.locks.forEach((s,i)=>{assets.sandstone(ctx,s.x-8,s.y-8,52,53);ctx.strokeStyle=i<stage.entrance.released?'#a7f2ce':'#f6ce73';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(s.x+18,s.y+40);ctx.lineTo(s.x+(i<stage.entrance.released?35:3),s.y+5);ctx.stroke();assets.glyph(ctx,s.x+18,s.y-24,i?'sun':'eye',ctx.strokeStyle);});
+  }
   if (stage.room === 'exterior')
     for (const [id, x] of [900, 1015].entries()) {
       ctx.fillStyle = stage.entryHold > 0 ? '#99e4da' : '#654f37';

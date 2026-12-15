@@ -9,6 +9,11 @@ export const TITLES = {
   secret: 'HET VERGETEN GRAF',
 };
 export const door = { x: 1080, y: 460, w: 70, h: 120 };
+export const ENTRANCE = {
+  steps:[{x:430,y:520,w:90,h:60},{x:520,y:460,w:90,h:18},{x:610,y:400,w:230,h:22}],
+  winch:{x:865,y:535,w:42,h:45},
+  locks:[{x:650,y:355,w:36,h:45},{x:765,y:355,w:36,h:45}],
+};
 export const COUNTERWEIGHT = {
   winch: { x: 290, y: 535, w: 44, h: 45 },
   lift: { x: 430, y: 565, w: 100, h: 15 },
@@ -46,6 +51,7 @@ export const SECRET = {
   exit: { x: 20, y: 460, w: 65, h: 120 },
 };
 export function roomSolids(room, liftY = 565, lid = 0) {
+  if(room==='exterior') return [floor,...ENTRANCE.steps];
   if (room === 'counterweight')
     return [floor, { ...COUNTERWEIGHT.lift, y: liftY }, COUNTERWEIGHT.ledge, COUNTERWEIGHT.tunnel];
   if (room === 'solar') return [floor, ...SOLAR.steps];

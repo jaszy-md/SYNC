@@ -3,13 +3,13 @@ import { createSessionState } from '../../core/gameState.js';
 import { drawHealth } from '../../ui/components/healthPortrait.js';
 import {
   WORLD,
-  floor,
   ROOMS,
   roomSolids,
   door,
   COUNTERWEIGHT as C,
   SOLAR as S,
   SECRET as G,
+  ENTRANCE as E,
 } from './stage03Layout.js';
 import { PortalOpening } from '../stage01/portalOpening.js';
 import { inReach, setPlayerScale, sizedRect } from '../stage02/gate/forgottenGate.js';
@@ -26,6 +26,7 @@ import { STAGE3_ROUTES } from './stage03Transitions.js';
 import { gateSounds } from '../stage02/gate/gateAudio.js';
 import { egyptAssets } from './egyptAssets.js';
 import { Stage3Autoplay } from './stage03Autoplay.js';
+import { EntrancePuzzle } from './entrancePuzzle.js';
 
 export class Stage3 {
   id = 3;
@@ -51,6 +52,7 @@ export class Stage3 {
     this.complete = false;
     this.autoplay = null;
     this.entryHold = 0;
+    this.entrance=new EntrancePuzzle();
     this.entranceOpen = false;
     this.counterweight = new CounterweightPuzzle();
     this.solar = new SolarPuzzle();
@@ -59,7 +61,7 @@ export class Stage3 {
     this.respawns = [null, null];
     this.taskTimes = {};
     this.talk = null;
-    this.solids = [floor];
+    this.solids = roomSolids('exterior');
     this.players = characters.map(
       (character, id) =>
         new Player(id, character, { x: 120 + id * 75, y: WORLD.ground - 56 }, { jumpSpeed: 500 }),
@@ -95,6 +97,7 @@ export class Stage3 {
       return;
     }
     if (this.autoplay?.active) inputs = this.autoplay.sample(this);
+    if(this.room==='exterior') this.entrance.update(dt,this,inputs);
     if (this.room === 'counterweight') {
       this.counterweight.update(dt, this, inputs);
       this.solids = roomSolids(this.room, this.counterweight.liftY);
@@ -127,7 +130,7 @@ export class Stage3 {
           p.grounded &&
           p.x + p.w / 2 >= 900 + id * 115 &&
           p.x + p.w / 2 <= 948 + id * 115 &&
-          inputs[id].interactHeld,
+          false,
       );
       this.entryHold = together ? Math.min(1, this.entryHold + dt) : 0;
       if (this.entryHold >= 1) {

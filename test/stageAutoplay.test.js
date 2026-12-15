@@ -117,6 +117,8 @@ for (const reduced of [false, true])
     assert.deepEqual([...sections], ['crossing', 'gate', 'maze']);
     assert.equal(stage.progress.secretPart1 && stage.progress.secretPart2, true);
     assert.equal(stage.session.gems.green, true);
+    play(stage, 3, () => stage.complete);
+    assert.equal(stage.complete, true, 'the stage continues to the Stage 3 transition');
   });
 
 test('Stage 02 autoplay skips the secret task when its diamond was already found', () => {

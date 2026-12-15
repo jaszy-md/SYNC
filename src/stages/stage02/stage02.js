@@ -75,6 +75,8 @@ const MAZE_END_DELAY = 0.7;
 const GAME_OVER_TIME = 2.4;
 const GIVE_UP_TIME = 3;
 const GEM_FLIGHT_TIME = 1.2;
+// Both players are in the Stage 3 portal: a short moment for the banner, then the transition.
+const STAGE_END_DELAY = 1.8;
 const inChasm = (player) => {
   const center = player.x + player.w / 2;
   return center > CROSSING.left && center < CROSSING.right;
@@ -605,7 +607,7 @@ export class Stage2 {
   }
 
   update(dt, inputs) {
-    if (this.opening?.active) return;
+    if (this.opening?.active || this.complete) return;
     if (this.autoplay?.active) inputs = this.autoplay.sample();
     this.time += dt;
     this.updateGemFlight(dt);
@@ -632,6 +634,10 @@ export class Stage2 {
     if (this.plank.safeCheckpoint && this.task1At === undefined) this.task1At = this.time;
     this.solids = crossingSolids(this.plank);
     const used = this.powers.granted ? this.temple.update(dt, this, inputs) : new Set();
+    if (this.temple.doneAt !== null && this.time - this.temple.doneAt >= STAGE_END_DELAY) {
+      this.complete = true;
+      return;
+    }
     inputs = inputs.map((input, id) =>
       this.temple.frozen(id)
         ? lockedInput(input)

@@ -382,14 +382,14 @@ export function drawWindTemple(ctx, temple, players, time, reduced) {
 }
 
 export function drawWindTempleBanners(ctx, temple, time, width) {
-  if (temple.portalOpenAt !== null)
+  if (temple.portalOpenAt !== null && temple.doneAt === null)
     drawTaskBanner(
       ctx,
       { title: taskLabel(2), subtitle: 'COMPLETE!' },
       time - temple.portalOpenAt,
       width,
     );
-  // Stage 3 does not exist yet: entering the portal only shows where the journey goes next.
+  // Both players entered the portal: the transition to Stage 3 follows.
   if (temple.doneAt !== null)
-    drawTaskBanner(ctx, { title: 'STAGE 03', subtitle: 'BINNENKORT' }, time - temple.doneAt, width);
+    drawTaskBanner(ctx, { title: 'STAGE 02', subtitle: 'COMPLETE!' }, time - temple.doneAt, width);
 }

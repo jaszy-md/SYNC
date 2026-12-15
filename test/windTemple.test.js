@@ -211,7 +211,10 @@ test('full Windtempel route: ground pipe -> stepping stone -> wall pipe -> templ
     press(stage, id);
   }
   assert.ok(temple.doneAt !== null);
+  // The banner shows for a moment before the stage ends and the Stage 3 transition starts.
   assert.equal(stage.complete, false);
+  run(stage, 2);
+  assert.equal(stage.complete, true);
 });
 
 test('Strength cannot climb the temple without the rope', () => {

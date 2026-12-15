@@ -24,6 +24,7 @@ export class EgyptPuzzlePanel {
  if(this.pending||c.primary){this.pending=null;this.click();}
  if(this.held!==null){this.parts[this.held].x=this.cursor.x;this.parts[this.held].y=this.cursor.y;}}
  draw(ctx,s){ctx.save();ctx.fillStyle='#061016de';ctx.fillRect(0,0,1200,660);const f=benchFrame({width:1200,height:660});ctx.translate(f.x,f.y);ctx.scale(f.scale,f.scale);ctx.fillStyle=this.error>0?'#512d26':'#302a20';ctx.strokeStyle='#c2a15d';ctx.lineWidth=5;ctx.beginPath();ctx.roundRect(25,25,910,450,20);ctx.fill();ctx.stroke();
+ for(let i=0;i<3;i++){ctx.save();ctx.translate(650,255);ctx.rotate((this.parts[i].angle*Math.PI/2)+(this.held===i?Math.sin(this.age*2)*.02:0));ctx.strokeStyle=['#a88a50','#216772','#d4b568'][i];ctx.lineWidth=10;ctx.beginPath();ctx.arc(0,0,105+i*25,0,Math.PI*2);ctx.stroke();for(let j=0;j<8;j++)s.assets.glyph(ctx,Math.cos(j*Math.PI/4)*(105+i*25),Math.sin(j*Math.PI/4)*(105+i*25),glyphs[j%3],'#bda76c',15);ctx.restore();}
  ctx.fillStyle='#f0d99c';ctx.font='bold 22px monospace';ctx.textAlign='center';ctx.fillText({mechanism:'THE FORGOTTEN MECHANISM',altar:'THE CURSE OF THE PHARAOH',diamonds:'THE GATE BETWEEN WORLDS'}[this.mode],480,65);
  ctx.font='12px monospace';ctx.fillStyle='#b8d6cf';ctx.fillText('A: ←/→ kies aanwijzing · interactie ontcijfert | B: beweeg cursor · A/E/Enter oppakken/plaatsen · B/Q/Backspace draaien',480,452);
  ctx.fillStyle='#112930';ctx.fillRect(65,100,330,170);ctx.strokeStyle='#3b8c91';ctx.strokeRect(65,100,330,170);

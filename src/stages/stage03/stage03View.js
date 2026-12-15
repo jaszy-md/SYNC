@@ -14,6 +14,10 @@ export function drawEgypt(ctx,s){const a=s.assets,t=s.motion?.matches?0:s.time;
  ctx.strokeStyle='#c9ac67';ctx.lineWidth=6;for(const p of [E.winch,C.winch,C.latch,G.wheel]){ctx.beginPath();ctx.arc(p.x+p.w/2,p.y+25,22,0,Math.PI*2);ctx.stroke();}
  for(const x of [440,520]){ctx.beginPath();ctx.moveTo(x,2180);ctx.lineTo(x,s.counterweight.liftY);ctx.stroke();}
  a.sandstone(ctx,S.coffin.x,S.coffin.y,85,145);a.glyph(ctx,S.coffin.x+42,S.coffin.y+40,'ankh','#c6a960',32);
+ if(s.solar.awakeAt!==null){const age=s.time-s.solar.awakeAt,returning=s.solar.done?Math.min(1,(s.time-s.taskTimes[2])/3):0;
+ const opening=Math.min(1,age/3)*(1-returning);ctx.save();ctx.translate(S.coffin.x+opening*55+Math.sin(age*40)*Math.max(0,1-age/4)*3,S.coffin.y);ctx.rotate(opening*.12);a.sandstone(ctx,0,0,83,145);ctx.restore();
+ if(age>1.3){ctx.save();ctx.globalAlpha=(1-returning)*Math.min(1,(age-1.3)/2);const x=s.solar.mummy.x+(S.coffin.x-s.solar.mummy.x)*returning,y=1624+(1-Math.min(1,(age-1.3)/2))*45;ctx.fillStyle='#ccc3a0';ctx.beginPath();ctx.roundRect(x,y,28,56,9);ctx.fill();ctx.strokeStyle='#8c856a';ctx.lineWidth=2;for(let i=0;i<8;i++){ctx.beginPath();ctx.moveTo(x,y+8+i*6);ctx.lineTo(x+28,y+4+i*6);ctx.stroke();}ctx.fillStyle='#65edb1';ctx.fillRect(x+5,y+11,5,3);ctx.fillRect(x+18,y+11,5,3);ctx.restore();}}
+ a.sandstone(ctx,S.altar.x-12,S.altar.y+15,85,45);a.glyph(ctx,S.clue.x+20,S.clue.y+15,'eye','#78e6de');
  if(s.staff.owner===null)drawStaff(ctx,S.staff.x+20,S.staff.y+20,t);
  if(s.staff.owner!==null){const p=s.players[s.staff.owner];drawStaff(ctx,p.x+(p.facing>0?32:-4),p.y+20,t,.65);}
  for(const shot of s.staff.shots){ctx.save();ctx.shadowColor='#ffe098';ctx.shadowBlur=15;ctx.fillStyle='#fff0b0';ctx.beginPath();ctx.arc(shot.x,shot.y,6,0,Math.PI*2);ctx.fill();ctx.restore();}

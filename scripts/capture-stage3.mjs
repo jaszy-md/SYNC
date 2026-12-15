@@ -117,6 +117,14 @@ try {
     await evaluate(`(()=>{const s=window.previewStage;s.startAutoplay();for(let i=0;i<120*90;i++){if(s.opening?.active)s.opening.update(1/120);else s.update(1/120,[]);if(s.panel?.visible){window.previewPaused=true;return;}}throw new Error('Entrance panel not reached');})()`);
     await new Promise(r=>setTimeout(r,150));
   }
+  if(mode==='--staff-check'){
+    await evaluate(`(()=>{const s=window.previewStage;s.devSkip('solar');s.players[0].x=175;s.update(1/120,[{interact:true},{}]);s.solar.heavy=1;s.update(1/120,[{},{}]);s.players[0].x=650;s.players[0].y=1384;s.players[0].grounded=true;s.players[0].facing=1;for(let i=0;i<180;i++){s.update(1/120,[{shoot:i===0},{}]);if(s.floors.saws[0].frozenUntil>s.time){window.previewPaused=true;return;}}throw new Error('Saw not hit');})()`);
+    await new Promise(r=>setTimeout(r,150));
+  }
+  if(mode==='--mummy'||mode==='--altar-panel'){
+    await evaluate(`(()=>{const s=window.previewStage;s.devSkip('solar');s.players[0].x=430;s.players[1].x=650;if('${mode}'==='--altar-panel'){s.solar.relics=[true,true,true];s.update(1/120,[{interact:true},{interact:true}]);}else for(let i=0;i<350;i++)s.update(1/120,[{},{}]);window.previewPaused=true;})()`);
+    await new Promise(r=>setTimeout(r,150));
+  }
   if (mode === '--verify') {
     for (const next of ['exterior', 'counterweight', 'solar', 'secret', 'chamber']) {
       await evaluate(`window.previewStage.enterRoom('${next}')`);

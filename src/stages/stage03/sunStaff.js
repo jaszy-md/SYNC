@@ -1,7 +1,8 @@
 import { inReach } from '../stage02/gate/forgottenGate.js';
 import { overlaps } from '../../core/physics/collision.js';
 import { gateSounds } from '../stage02/gate/gateAudio.js';
-export const STAFF_STAND = { x: 120, y: 520, w: 40, h: 60 };
+import {SOLAR} from './stage03Layout.js';
+export const STAFF_STAND = SOLAR.staff;
 export class SunStaff {
   owner = null;
   shots = [];
@@ -15,6 +16,7 @@ export class SunStaff {
       inReach(stage.players[0], STAFF_STAND)
     ) {
       this.owner = 0;
+      this.activatedAt=stage.time;
       stage.say(0, 'Een zonnestaf! Richt jij de spiegels? Ik stuur het licht.');
       gateSounds.magic();
     }

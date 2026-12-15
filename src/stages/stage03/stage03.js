@@ -43,8 +43,8 @@ export class Stage3 {
  updateExit(dt){this.exitAnimation.t+=dt;if(this.exitAnimation.t>=this.exitAnimation.duration)this.complete=true;}
  say(id,text){this.talk={id,text};this.talkUntil=this.time+4;}
  taskCompleted(n){this.taskTimes[n]=this.time;gateSounds.treasure();}
- staffTargets(){return [];}
- onStaffHit(){}
+ staffTargets(){const targets=this.floors.targets();if(this.secret.reveal>0&&!this.secret.discovered)targets.push(G.seal);if(this.solar.panel?.solved&&!this.solar.done)targets.push({x:650,y:1580,w:40,h:40,kind:'altar'});if(this.chamber.panel?.solved&&this.chamber.unlockedAt===null)targets.push({x:580,y:660,w:40,h:40,kind:'crown'});return targets;}
+ onStaffHit(t){if(t.kind==='saw')this.floors.freeze(t.index,this);else if(t.kind==='secret-door')this.secret.receiveShot(this);else if(t.kind==='altar'&&this.solar.anchor)this.solar.receiveShot(this);else if(t.kind==='crown')this.chamber.receiveShot?.(this);}
  hurt(id){const h=this.health[id];if(h.invulnerable>0||this.respawns[id]?.active)return false;h.value--;gateSounds.stone(.2);if(h.value<=0){this.reset();return true;}const p=this.players[id],cp=this.checkpoints[id];Object.assign(p,{x:cp.x,y:cp.y-p.h,vx:0,vy:0,grounded:true});h.invulnerable=2;this.respawns[id]=new PortalOpening({local:true});return false;}
  reset(){const characters=this.players.map(p=>p.character);Object.assign(this,new Stage3(characters,undefined,this.session,{routes:this.routes,assets:this.assets}));this.opening=new PortalOpening();}
  enterRoom(room){if(!ROOMS.includes(room))throw new Error('Unknown pyramid area');const points={exterior:[120,3000],counterweight:[180,2480],solar:[160,1680],secret:[150,2120],chamber:[440,760]};const [x,y]=points[room];this.players.forEach((p,id)=>Object.assign(p,{x:x+id*65,y:y-p.h,vx:0,vy:0,grounded:true}));this.room=room;this.camera=new PyramidCamera(this.players);this.camera.update(10,this.players);}

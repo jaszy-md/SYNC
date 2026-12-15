@@ -1,6 +1,7 @@
 import {COUNTERWEIGHT as C,SOLAR as S,SECRET as G} from './stage03Layout.js';
 import {inReach} from '../stage02/gate/forgottenGate.js';
 import {gateSounds} from '../stage02/gate/gateAudio.js';
+import {EgyptPuzzlePanel} from './egyptPuzzlePanel.js';
 export const available=(s,id)=>!s.respawns[id]?.active;
 export const using=(s,id,r,a)=>available(s,id)&&s.players[id].grounded&&inReach(s.players[id],r,25)&&!!a[id]?.interactHeld;
 export class CounterweightPuzzle {
@@ -16,10 +17,13 @@ export class CounterweightPuzzle {
 export class SolarPuzzle {
  done=false;awakeAt=null;heavy=0;relics=[false,false,false];carrier=null;panel=null;coreUntil=0;mummy={x:570,y:1624};
  update(dt,s,a){if(!s.counterweight.done)return;if(this.awakeAt===null&&s.players.some(p=>Math.abs(p.y-1600)<160&&Math.abs(p.x-540)<220)){this.awakeAt=s.time;s.say(0,'The sarcophagus... it is moving!');gateSounds.stone(2);}
+ if(a[0].interact&&inReach(s.players[0],S.clue)){this.knowledge=true;s.say(0,'The scarab, Ankh and Eye must follow these rings.');}
+ this.anchor=using(s,1,S.altar,a);
+ if(this.relics.every(Boolean)&&this.knowledge&&a[1].interact&&inReach(s.players[1],S.altar)&&!this.panel?.solved){this.panel??=new EgyptPuzzlePanel('altar',()=>s.say(0,'De ringen zijn verbonden. Veranker het altaar; ik laad de staf!'));this.panel.visible=true;s.panel=this.panel;}
  if(this.done)return;
  if(using(s,1,S.heavy,a))this.heavy=Math.min(1,this.heavy+dt*.3);
  S.relics.forEach((r,i)=>{if(!this.relics[i]&&a[1].interact&&inReach(s.players[1],r)&& (i!==1||this.heavy>=1) && (i!==2||using(s,0,S.bridgeSwitch,a)||this.bridgeOpen)){this.relics[i]=true;gateSounds.magic();s.say(1,['Een scarabee!','De Ankh lag achter die zware sarcofaag.','Het Oog van Horus. Jij kunt nu oversteken!'][i]);}});
- if(using(s,1,S.bridgeSwitch,a)){this.bridgeOpen=true;}
+ if(using(s,1,S.bridgeSwitch,a)&&s.floors.saws[0].frozenUntil>s.time){this.bridgeOpen=true;}
  if(this.awakeAt!==null&&s.time-this.awakeAt>4){const target=s.players.reduce((p,q)=>Math.abs(q.x-this.mummy.x)<Math.abs(p.x-this.mummy.x)?q:p);this.mummy.x+=Math.sign(target.x-this.mummy.x)*dt*22;this.mummy.x=Math.max(500,Math.min(800,this.mummy.x));if(Math.abs(target.x-this.mummy.x)<25&&Math.abs(target.y-this.mummy.y)<45)s.hurt(target.id);}
  }
  receiveShot(s){if(this.panel?.solved){this.done=true;s.taskCompleted(2);s.say(1,'De vloek is gebroken. De trap naar de top is vrij.');}}

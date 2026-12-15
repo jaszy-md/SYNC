@@ -1,5 +1,6 @@
-import { WORLD, TITLES, door, COUNTERWEIGHT as C } from './stage03Layout.js';
+import { WORLD, TITLES, door, COUNTERWEIGHT as C, SOLAR as S } from './stage03Layout.js';
 import { egyptAssets, polygon } from './egyptAssets.js';
+import { trapState } from './pyramidTraps.js';
 
 export function drawExterior(ctx, time = 0, assets = egyptAssets) {
   const sky=ctx.createLinearGradient(0,0,0,580);sky.addColorStop(0,'#254256');sky.addColorStop(.65,'#d99b66');sky.addColorStop(1,'#edc389');ctx.fillStyle=sky;ctx.fillRect(0,0,1200,660);
@@ -50,5 +51,20 @@ export function drawEgypt(ctx, stage) {
     assets.glyph(ctx,895,305,'ankh',p.charge?'#baf4d0':'#d6b97e');
     ctx.fillStyle='#061826';ctx.fillRect(650,324,105,26);
     ctx.fillStyle=p.done?'#8aebc4':'#baa076';ctx.fillRect(870,365,50*(p.done?1:p.charge),4);
+  }
+  if(stage.room==='solar') {
+    const p=stage.solar, traps=trapState(stage.time,p);
+    assets.sandstone(ctx,110,430,72,100,true);
+    assets.glyph(ctx,146,475,'sun',p.shutterOpen?'#ffe6a1':'#8e7755',36);
+    assets.glyph(ctx,440,366,'eye',p.focused?'#8aeeee':'#b49d75',36);
+    if(p.shutterOpen) {polygon(ctx,[[146,440],[440,310],[460,395]],'#ffe0a72b');}
+    if(p.focused || p.done) S.code.forEach((symbol,i)=>assets.glyph(ctx,370+i*65,275,symbol,i<p.matched?'#9cf6c2':'#ffe0a6',30));
+    S.dials.forEach(d=>{assets.sandstone(ctx,d.x,d.y,d.w,d.h,true);assets.glyph(ctx,d.x+d.w/2,d.y+23,d.symbol,p.done?'#88efd2':'#f1cb85',28);});
+    ctx.fillStyle=traps.warning?'#e7a54c':p.focused||p.done?'#76d4b8':'#735740';ctx.fillRect(555,578,400,3);
+    for(let x=563;x<950;x+=24) polygon(ctx,[[x,580],[x+8,traps.spikes?558:576],[x+16,580]],traps.spikes?'#d7c4a0':'#645a4a');
+    assets.sandstone(ctx,508,140,54,30);
+    if(traps.stoneWarning) {ctx.fillStyle='#efbd78';for(let i=0;i<8;i++) ctx.fillRect(510+i*6,205+(stage.time*80+i*19)%370,2,4);}
+    if(traps.stone) {const s=traps.stone;assets.sandstone(ctx,s.x,s.y,s.w,s.h,true);}
+    for(let i=0;i<3;i++){ctx.fillStyle=i<p.matched?'#98efcc':'#39413a';ctx.fillRect(685+i*40,491,24,7);}
   }
 }

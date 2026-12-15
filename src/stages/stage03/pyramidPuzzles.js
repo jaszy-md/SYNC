@@ -22,3 +22,26 @@ export class CounterweightPuzzle {
     if(this.charge>=1) {this.done=true;stage.taskCompleted(1);}
   }
 }
+
+export class SolarPuzzle {
+  shutterOpen=false;
+  focused=false;
+  matched=0;
+  done=false;
+  flareUntil=0;
+  update(_dt,stage,inputs) {
+    if(this.done) {this.focused=false;return;}
+    if(available(stage,1) && inputs[1].interact && inReach(stage.players[1],S.shutter)) this.shutterOpen=!this.shutterOpen;
+    this.focused=this.shutterOpen && using(stage,0,S.reader,inputs);
+    if(!available(stage,1) || !inputs[1].interact) return;
+    const dial=S.dials.find(d=>inReach(stage.players[1],d,18));
+    if(!dial) return;
+    if(!this.focused) {stage.say(1,'Zonder licht kan ik de volgorde niet zien.');return;}
+    if(dial.symbol!==S.code[this.matched]) {
+      this.matched=0;this.flareUntil=stage.time+1.5;
+      stage.say(0,'De tekens beginnen weer bij het eerste oog!');return;
+    }
+    this.matched++;
+    if(this.matched===S.code.length) {this.done=true;stage.taskCompleted(2);}
+  }
+}

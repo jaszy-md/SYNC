@@ -1,11 +1,13 @@
 import { Player } from '../../entities/player/createPlayer.js';
 import { createSessionState } from '../../core/gameState.js';
 import { drawHealth } from '../../ui/components/healthPortrait.js';
-import { WORLD, floor, ROOMS, roomSolids, door, COUNTERWEIGHT as C } from './stage03Layout.js';
+import { WORLD, floor, ROOMS, roomSolids, door, COUNTERWEIGHT as C, SOLAR as S } from './stage03Layout.js';
 import { PortalOpening } from '../stage01/portalOpening.js';
 import { inReach, setPlayerScale, sizedRect } from '../stage02/gate/forgottenGate.js';
 import { overlaps } from '../../core/physics/collision.js';
-import { CounterweightPuzzle } from './pyramidPuzzles.js';
+import { CounterweightPuzzle, SolarPuzzle } from './pyramidPuzzles.js';
+import { checkTraps } from './pyramidTraps.js';
+import { drawScaledPlayer } from '../stage02/gate/gateView.js';
 import { drawTaskBanner, taskLabel } from '../../ui/components/taskBanner.js';
 import { drawControlHints } from '../../ui/controlHints.js';
 import { drawSpeechBubble } from '../../ui/components/speechBubble.js';
@@ -21,6 +23,8 @@ export class Stage3 {
     this.entryHold = 0;
     this.entranceOpen = false;
     this.counterweight = new CounterweightPuzzle();
+    this.solar = new SolarPuzzle();
+    this.respawns = [null,null];
     this.taskTimes = {};
     this.talk = null;
     this.solids = [floor];
@@ -29,7 +33,12 @@ export class Stage3 {
     this.health = characters.map(() => ({ value: 4, max: 4, invulnerable: 0 }));
   }
   update(dt, inputs) {
+    if(this.opening?.active) return;
     this.time += dt;
+    for(let id=0;id<2;id++) {
+      this.health[id].invulnerable=Math.max(0,this.health[id].invulnerable-dt);
+      this.respawns[id]?.update(dt*2);
+    }
     if(this.transition) {
       this.transition.t += dt;
       if(this.transition.t >= .5 && !this.transition.switched) {this.enterRoom(this.transition.room);this.transition.switched=true;}
@@ -45,7 +54,9 @@ export class Stage3 {
       this.counterweight.update(dt,this,inputs);
       this.solids=roomSolids(this.room,this.counterweight.liftY);
     }
-    this.players.forEach((p, id) => p.update(inputs[id], dt, this.solids, WORLD.width));
+    if(this.room==='solar') this.solar.update(dt,this,inputs);
+    this.players.forEach((p, id) => {if(!this.respawns[id]?.active) p.update(inputs[id], dt, this.solids, WORLD.width);});
+    checkTraps(this);
     if(this.room==='exterior' && !this.entranceOpen) {
       const together = this.players.every((p,id)=> p.grounded && p.x+p.w/2>=900+id*115 && p.x+p.w/2<=948+id*115 && inputs[id].interactHeld);
       this.entryHold = together ? Math.min(1,this.entryHold+dt) : 0;
@@ -53,6 +64,7 @@ export class Stage3 {
     }
     if(this.room==='exterior' && this.entranceOpen && this.players.every(p=>inReach(p,door))) this.goTo('counterweight');
     if(this.room==='counterweight' && this.counterweight.done && this.players.every(p=>inReach(p,door))) this.goTo('solar');
+    if(this.room==='solar' && this.solar.done && this.players.every(p=>inReach(p,door))) this.goTo('chamber');
   }
   enterRoom(room) {
     if(!ROOMS.includes(room)) throw new Error(`Unknown pyramid room: ${room}`);
@@ -63,10 +75,23 @@ export class Stage3 {
   }
   goTo(room) { this.transition ??= {room,t:0,switched:false}; }
   taskCompleted(n) { this.taskTimes[n]=this.time; }
+  hurt(id) {
+    const health=this.health[id];
+    if(health.invulnerable>0 || this.respawns[id]?.active) return false;
+    health.value--;
+    if(!health.value) {this.reset();return true;}
+    const p=this.players[id];
+    if(p.sizeScale) setPlayerScale(p,1);
+    Object.assign(p,{x:80+id*65,y:580-p.h,vx:0,vy:0,grounded:true});
+    health.invulnerable=2;
+    this.respawns[id]=new PortalOpening({local:true});
+    return false;
+  }
   say(id,text) {this.talk={id,text,until:this.time+4};}
   getHintMessage() {
     if(this.room==='exterior') return 'De twee tekens in het zand horen bij jullie krachten. Houd allebei interactie vast op je eigen teken. Loop daarna samen de donkere ingang in.';
     if(this.room==='counterweight') return 'Strength houdt het zware wiel vast. Agility rijdt mee op de lift, krimpt bij het blauwe oog en kruipt door de smalle spleet. Houd achter de spleet de grendel vast terwijl Strength blijft draaien. Daarna kunnen jullie samen verder.';
+    if(this.room==='solar') return 'Strength opent de zware zonneschuif links. Agility klimt naar het oog bovenaan en houdt interactie vast: lees de lichttekens aan je partner voor. Strength kiest beneden de tekens in die volgorde. Het licht houdt de vloer veilig, maar let ook op het stof onder de vallende steen. Een verkeerde keuze ontregelt de vloer kort.';
     return 'Onderzoek de oude mechanismen samen.';
   }
   reset() {
@@ -75,10 +100,10 @@ export class Stage3 {
   }
   draw(ctx, debug=false, bindings=[]) {
     drawEgypt(ctx, this);
-    this.players.forEach(p => p.draw(ctx));
+    this.players.forEach((p,id) => {ctx.save();ctx.globalAlpha=this.respawns[id]?.active?this.respawns[id].playerOpacity:1;if(this.health[id].invulnerable>0 && Math.floor(this.time*12)%2) ctx.globalAlpha*=.4;drawScaledPlayer(ctx,p);ctx.restore();this.respawns[id]?.draw(ctx,[p]);});
     drawHealth(ctx, this);
     for(const [n,at] of Object.entries(this.taskTimes)) drawTaskBanner(ctx,{title:taskLabel(n),subtitle:'COMPLETE!'},this.time-at,1200);
-    const targets=this.room==='counterweight'?[C.rune,C.latch,C.winch]:[];
+    const targets=this.room==='counterweight'?[C.rune,C.latch,C.winch]:this.room==='solar'?[S.reader,S.shutter,...S.dials]:[];
     drawControlHints(ctx,this,this.players.flatMap(p=>targets.filter(t=>inReach(p,t)).map(t=>({player:p,object:t,binding:bindings[p.id]??{label:p.id?'Enter':'E'}}))));
     if(this.talk?.until>this.time) drawSpeechBubble(ctx,this.players[this.talk.id],this.talk.text,Math.min(1,this.talk.until-this.time),WORLD,{pointer:true});
     if(debug) {ctx.strokeStyle='#ff7590';this.solids.forEach(s=>ctx.strokeRect(s.x,s.y,s.w,s.h));}

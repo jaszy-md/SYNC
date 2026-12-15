@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="nl"><head><meta charset="utf-8"><title>Stage 03 ontwikkelpreview</title>
+<style>body{margin:0;background:#101b25;display:grid;place-items:center;min-height:100vh}canvas{width:1200px;height:660px}</style></head>
+<body><canvas width="1200" height="660"></canvas><script type="module">
+import { Stage3 } from '/src/stages/stage03/stage03.js';
+import { CHARACTERS } from '/src/entities/player/characters.js';
+import { preloadCharacterSprites } from '/src/entities/player/characterAssets.js';
+import { InputManager } from '/src/core/input.js';
+await preloadCharacterSprites(CHARACTERS.slice(0,2));
+const stage = new Stage3(CHARACTERS.slice(0,2));
+window.previewStage = stage;
+const params = new URLSearchParams(location.search);
+if(params.get('room')) stage.enterRoom?.(params.get('room'));
+const canvas = document.querySelector('canvas'), ctx = canvas.getContext('2d');
+const input = new InputManager(window, () => true);
+let last = performance.now(), accumulator = 0;
+function frame(now) {
+ accumulator += Math.min(.05,(now-last)/1000); last=now;
+ const actions = input.sample();
+ while(accumulator >= 1/120) { stage.update(1/120,actions); accumulator-=1/120; actions.forEach(a=>{a.jump=false;a.interact=false}); }
+ input.endFrame(); stage.draw(ctx, false, [{label:'E'},{label:'Enter'}]);
+ requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+window.previewReady = true;
+</script></body></html>

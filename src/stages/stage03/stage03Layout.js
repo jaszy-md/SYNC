@@ -1,11 +1,12 @@
 export const WORLD = { width: 1200, height: 660, ground: 580 };
 export const floor = { x: 0, y: WORLD.ground, w: WORLD.width, h: 80 };
-export const ROOMS = ['exterior', 'counterweight', 'solar', 'chamber'];
+export const ROOMS = ['exterior', 'counterweight', 'solar', 'chamber', 'secret'];
 export const TITLES = {
   exterior: 'DE STILLE PIRAMIDE',
   counterweight: 'ZAAL VAN HET TEGENWICHT',
   solar: 'DE ZONNEGALERIJ',
   chamber: 'KAMER VAN DE DRIE STERREN',
+  secret: 'HET VERGETEN GRAF',
 };
 export const door = { x: 1080, y: 460, w: 70, h: 120 };
 export const COUNTERWEIGHT = {
@@ -24,8 +25,19 @@ export const SOLAR = {
   spikes: { x:555,y:567,w:400,h:13 },
   code: ['eye','sun','wave'],
 };
-export function roomSolids(room, liftY = 565) {
+export const SECRET = {
+  crack: {x:960,y:520,w:38,h:60},
+  seal: {x:1015,y:545,w:30,h:35},
+  wheel: {x:350,y:535,w:45,h:45},
+  rune: {x:505,y:535,w:35,h:45},
+  arch: {x:580,y:130,w:90,h:424},
+  lid: {x:710,y:510,w:90,h:70},
+  gem: {x:870,y:536,w:30,h:44},
+  exit: {x:20,y:460,w:65,h:120},
+};
+export function roomSolids(room, liftY = 565, lid = 0) {
   if(room==='counterweight') return [floor, {...COUNTERWEIGHT.lift,y:liftY},COUNTERWEIGHT.ledge,COUNTERWEIGHT.tunnel];
   if(room==='solar') return [floor,...SOLAR.steps];
+  if(room==='secret') return [floor,SECRET.arch,{...SECRET.lid,y:SECRET.lid.y-lid*100}];
   return [floor];
 }

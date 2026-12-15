@@ -1,4 +1,4 @@
-import { WORLD, TITLES, door, COUNTERWEIGHT as C, SOLAR as S } from './stage03Layout.js';
+import { WORLD, TITLES, door, COUNTERWEIGHT as C, SOLAR as S, SECRET as G } from './stage03Layout.js';
 import { egyptAssets, polygon } from './egyptAssets.js';
 import { trapState } from './pyramidTraps.js';
 
@@ -51,6 +51,9 @@ export function drawEgypt(ctx, stage) {
     assets.glyph(ctx,895,305,'ankh',p.charge?'#baf4d0':'#d6b97e');
     ctx.fillStyle='#061826';ctx.fillRect(650,324,105,26);
     ctx.fillStyle=p.done?'#8aebc4':'#baa076';ctx.fillRect(870,365,50*(p.done?1:p.charge),4);
+    ctx.strokeStyle='#c1a477';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(978,520);ctx.lineTo(966,543);ctx.lineTo(984,550);ctx.lineTo(973,578);ctx.stroke();
+    assets.glyph(ctx,1030,561,'eye',stage.secret.reveal>0?'#99eef4':'#8c7854',12);
+    if(stage.secret.reveal>0) {ctx.fillStyle=`rgba(111,213,218,${stage.secret.reveal*.5})`;ctx.fillRect(1000,513,60,67);}
   }
   if(stage.room==='solar') {
     const p=stage.solar, traps=trapState(stage.time,p);
@@ -66,5 +69,15 @@ export function drawEgypt(ctx, stage) {
     if(traps.stoneWarning) {ctx.fillStyle='#efbd78';for(let i=0;i<8;i++) ctx.fillRect(510+i*6,205+(stage.time*80+i*19)%370,2,4);}
     if(traps.stone) {const s=traps.stone;assets.sandstone(ctx,s.x,s.y,s.w,s.h,true);}
     for(let i=0;i<3;i++){ctx.fillStyle=i<p.matched?'#98efcc':'#39413a';ctx.fillRect(685+i*40,491,24,7);}
+  }
+  if(stage.room==='secret') {
+    ctx.fillStyle='#061826';ctx.fillRect(580,554,90,26);
+    assets.glyph(ctx,522,550,'eye','#8ce9ee');
+    assets.glyph(ctx,372,544,'ankh','#e1b572',38);
+    assets.sandstone(ctx,840,570,95,10,true);
+    if(!stage.secret.done) {const y=542+Math.sin(stage.time*3)*4;polygon(ctx,[[885,y-15],[899,y],[885,y+18],[871,y]],'#f7ce64','#fff0bc');}
+    assets.sandstone(ctx,G.exit.x-8,G.exit.y-8,G.exit.w+16,G.exit.h+8,true);
+    ctx.fillStyle='#14222a';ctx.fillRect(G.exit.x,G.exit.y,G.exit.w,G.exit.h);
+    ctx.fillStyle='#ddc598';ctx.font='22px monospace';ctx.fillText('←',52,520);
   }
 }

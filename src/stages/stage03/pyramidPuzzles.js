@@ -1,4 +1,4 @@
-import { COUNTERWEIGHT as C, SOLAR as S } from './stage03Layout.js';
+import { COUNTERWEIGHT as C, SOLAR as S, SECRET as G } from './stage03Layout.js';
 import { inReach } from '../stage02/gate/forgottenGate.js';
 export const available = (stage, id) => !stage.respawns?.[id]?.active;
 export const using = (stage, id, object, inputs) => available(stage,id) &&
@@ -43,5 +43,36 @@ export class SolarPuzzle {
     }
     this.matched++;
     if(this.matched===S.code.length) {this.done=true;stage.taskCompleted(2);}
+  }
+}
+
+export class SecretPuzzle {
+  discovered=false;
+  reveal=0;
+  lid=0;
+  charge=0;
+  done=false;
+  update(dt,stage,inputs) {
+    if(stage.room==='counterweight') {
+      // The unmarked cracked relief and the tiny eye are optional discoveries.
+      const exposing=stage.counterweight.done && using(stage,1,G.crack,inputs);
+      this.reveal=exposing?Math.min(1,this.reveal+dt/1.5):Math.max(0,this.reveal-dt);
+      if(this.reveal>=1 && stage.players[0].sizeScale===.4 && using(stage,0,G.seal,inputs)) {
+        this.discovered=true;stage.goTo('secret');
+      }
+      return;
+    }
+    if(stage.room!=='secret') return;
+    const lifting=using(stage,1,G.wheel,inputs);
+    this.lid=Math.max(0,Math.min(1,this.lid+(lifting?1:-1)*dt));
+    const collecting=!this.done && stage.players[0].sizeScale===.4 && this.lid>.95 && using(stage,0,G.gem,inputs) && lifting;
+    this.charge=collecting?this.charge+dt:0;
+    if(this.charge>=1) {
+      this.done=true;
+      const p=stage.players[0];
+      stage.gemFlight={color:'gold',x:p.x+p.w/2,y:p.y,t:0};
+      stage.secretAt=stage.time;
+      stage.say(0,'De derde ster! Nu snel terug naar de anderen.');
+    }
   }
 }

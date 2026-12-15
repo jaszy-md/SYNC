@@ -11,6 +11,11 @@ const idleInput = () => ({
 });
 const STEP = 1 / 120;
 const MARGIN = 3;
+// Calm demo tempo: share of the full walking speed, and pauses around every action.
+const CALM_PACE = 0.6;
+const BEFORE_ACTION = 0.4;
+const AFTER_ACTION = 0.5;
+const READING_TIME = 1.6;
 
 export const centerX = (rect) => rect.x + rect.w / 2;
 export const feet = (player) => player.y + player.h;
@@ -25,6 +30,7 @@ export class Autoplay {
     this.stage = stage;
     this.active = true;
     this.label = '';
+    this.pace = CALM_PACE;
     this.inputs = [idleInput(), idleInput()];
     this.script = this.route();
   }
@@ -48,10 +54,26 @@ export class Autoplay {
     while (!condition()) yield;
   }
 
-  *press(id) {
+  // Shows a new explanation and leaves time to read it.
+  *explain(label, seconds = READING_TIME) {
+    this.label = label;
+    yield* this.wait(seconds);
+  }
+
+  *press(id, after = AFTER_ACTION) {
+    yield* this.wait(BEFORE_ACTION);
     this.inputs[id].interact = true;
     this.inputs[id].interactHeld = true;
     yield;
+    yield* this.wait(after);
+  }
+
+  // Both players keep the interact button pressed until the condition is met.
+  *holdTogether(condition) {
+    while (!condition()) {
+      for (const input of this.inputs) input.interactHeld = true;
+      yield;
+    }
   }
 
   // Keeps an input pressed until the condition is met.
@@ -73,7 +95,7 @@ export class Autoplay {
       blocked =
         lastX !== null && player.grounded && Math.abs(player.x - lastX) < 0.01 ? blocked + 1 : 0;
       lastX = player.x;
-      if (Math.abs(distance) >= 3) this.inputs[id].move = Math.sign(distance);
+      if (Math.abs(distance) >= 3) this.inputs[id].move = Math.sign(distance) * this.pace;
       if (jump && blocked > 3) this.inputs[id].jump = true;
       yield;
     }

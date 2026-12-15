@@ -11,12 +11,18 @@ const columnX = (column) => column * TILE + TILE / 2;
 const TOP_CORRIDOR = 3;
 const CORRIDOR = 7;
 const WALK_SPEED = 240;
+const AIM_SPEED = 0.6;
+const CRAFT_SPEED = 1;
+const CRAFT_PAUSE = 16; // simulation steps after each click
 const BEETLE_SPEED = 52;
 
 // Plays all of Stage 2: the crossing, the secret gate and diamond maze, and the wind temple.
+// A few typical mistakes are made on purpose, so the viewer sees why the right way is needed.
 export class Stage2Autoplay extends Autoplay {
   *route() {
+    yield* this.jumpTooFar();
     yield* this.swing();
+    yield* this.slipFromVine();
     yield* this.craft();
     yield* this.crossPlanks();
     if (!this.stage.session.gems.green) {
@@ -35,19 +41,63 @@ export class Stage2Autoplay extends Autoplay {
     yield* this.until(() => this.stage.players.every((player) => player.grounded));
   }
 
-  *swing() {
-    const { vine } = this.stage;
-    this.label = 'Met de liaan over het drijfzand';
-    yield* this.walk(STRENGTH, LAND.low.x - 24);
-    yield* this.leap(STRENGTH, LAND.low, LAND.low.x + 30);
-    yield* this.walk(STRENGTH, LAND.low.x + 52);
-    // Jump towards the vine and grab it as soon as the grip is within reach.
+  *climbLow(id) {
+    yield* this.walk(id, LAND.low.x - 24);
+    yield* this.leap(id, LAND.low, LAND.low.x + 30);
+  }
+
+  // Waits until the player has sunk into the quicksand and stands at the start again.
+  *sinkAndReturn(id, label) {
+    const { stage } = this;
+    yield* this.until(() => stage.sinking[id]);
+    this.label = label;
+    yield* this.until(
+      () => !stage.sinking[id] && !stage.respawns[id] && stage.players[id].grounded,
+    );
+    yield* this.wait(1.4);
+  }
+
+  *jumpTooFar() {
+    yield* this.explain('Fout voorbeeld: zonder hulpmiddel over het drijfzand springen');
+    yield* this.climbLow(STRENGTH);
+    yield* this.wait(0.5);
+    const edge = LAND.low.x + LAND.low.w;
+    yield* this.hold(STRENGTH, { move: 1 }, () => centerX(this.player(STRENGTH)) > edge - 4);
     this.inputs[STRENGTH].jump = true;
-    while (vine.occupant !== this.player(STRENGTH)) {
-      this.inputs[STRENGTH].move = 1;
-      this.inputs[STRENGTH].interact = vine.distanceToGrip(this.player(STRENGTH)) <= vine.reach;
+    const sinking = () => this.stage.sinking[STRENGTH];
+    yield* this.hold(STRENGTH, { move: 1 }, sinking);
+    yield* this.sinkAndReturn(STRENGTH, 'Te ver: Speler 2 zakt weg en verliest een leven');
+  }
+
+  // Jumps towards the vine and grabs it as soon as the grip is within reach.
+  *grabVine(id) {
+    const { vine } = this.stage;
+    yield* this.climbLow(id);
+    yield* this.walk(id, LAND.low.x + 52);
+    yield* this.wait(0.5);
+    this.inputs[id].jump = true;
+    while (vine.occupant !== this.player(id)) {
+      this.inputs[id].move = 1;
+      this.inputs[id].interact = vine.distanceToGrip(this.player(id)) <= vine.reach;
       yield;
     }
+  }
+
+  *slipFromVine() {
+    yield* this.explain('Fout voorbeeld: Speler 1 probeert dezelfde liaan');
+    yield* this.grabVine(AGILITY);
+    yield* this.hold(AGILITY, { move: 1 }, () => this.stage.sinking[AGILITY]);
+    yield* this.sinkAndReturn(
+      AGILITY,
+      'Speler 1 kan zich niet vasthouden en valt in het drijfzand',
+    );
+    yield* this.explain('Daarom bouwt Speler 2 een plankbrug voor Speler 1', 2.2);
+  }
+
+  *swing() {
+    const { vine } = this.stage;
+    this.label = 'Speler 2 is sterk genoeg voor de liaan';
+    yield* this.grabVine(STRENGTH);
     yield* this.hold(STRENGTH, { move: 1 }, () => vine.angle > 0.25 && vine.angularVelocity > 0.35);
     yield* this.leap(STRENGTH, LAND.lower);
   }
@@ -57,12 +107,13 @@ export class Stage2Autoplay extends Autoplay {
     this.label = 'Planken in elkaar zetten';
     yield* this.walk(STRENGTH, centerX(MATERIALS) - 20);
     yield* this.press(STRENGTH);
-    let released = true;
+    let pause = 0;
     while (crafting.state !== 'delivered') {
       const command = this.craftCommand();
-      // A button only counts again after it was released for a step.
-      command.primary &&= released;
-      released = !command.primary;
+      // Every click is followed by a short pause, which also releases the button.
+      pause = Math.max(0, pause - 1);
+      if (pause) Object.assign(command, { x: 0, y: 0, primary: false });
+      else if (command.primary) pause = CRAFT_PAUSE;
       this.inputs[STRENGTH].crafting = command;
       yield;
     }
@@ -93,13 +144,13 @@ export class Stage2Autoplay extends Autoplay {
     const distance = Math.hypot(dx, dy);
     if (distance < 0.5) return { ...command, primary: true };
     // Slow down in the last steps: the nails are only a few pixels wide.
-    const strength = Math.min(1, Math.max(0.1, distance / 4));
+    const strength = Math.min(CRAFT_SPEED, Math.max(0.1, distance / 4));
     return { ...command, x: (dx / distance) * strength, y: (dy / distance) * strength };
   }
 
   *crossPlanks() {
     const { plank } = this.stage;
-    this.label = 'Over de planken lopen';
+    yield* this.explain('Over de planken komt Speler 1 wel veilig aan de overkant');
     yield* this.walk(AGILITY, LAND.low.x - 24);
     yield* this.leap(AGILITY, LAND.low, LAND.low.x + 30);
     yield* this.together(
@@ -114,7 +165,7 @@ export class Stage2Autoplay extends Autoplay {
 
   *jumpIntoChasm() {
     const { stage } = this;
-    this.label = 'In de diepte springen';
+    yield* this.explain('Er ontbreekt een brug: samen in de diepte springen');
     yield* this.walk(STRENGTH, LAND.nearBank.x + 90);
     yield* this.walk(AGILITY, CROSSING.left - 20);
     this.inputs[AGILITY].jump = true;
@@ -126,10 +177,19 @@ export class Stage2Autoplay extends Autoplay {
   *openGate() {
     const { stage } = this;
     const { gate } = stage;
-    this.label = 'De vergeten poort openen';
+    this.label = 'Fout voorbeeld: Speler 1 wil het blok verschuiven';
+    yield* this.hold(
+      AGILITY,
+      { move: this.pace },
+      () => gate.target(this.player(AGILITY)) === 'block',
+    );
+    yield* this.press(AGILITY);
+    yield* this.explain('Te zwaar voor Speler 1, dit is werk voor Speler 2');
+    yield* this.walk(AGILITY, GATE.lever.x - 20);
     yield* this.hold(STRENGTH, { move: 1 }, () => gate.target(this.player(STRENGTH)) === 'block');
     yield* this.press(STRENGTH);
     yield* this.until(() => gate.blockMoved);
+    this.label = 'De rune maakt Speler 1 klein genoeg voor de tunnel';
     yield* this.walk(AGILITY, centerX(GATE.rune));
     yield* this.press(AGILITY);
     yield* this.until(() => gate.size.phase === 'small');
@@ -138,10 +198,12 @@ export class Stage2Autoplay extends Autoplay {
       this.walk(STRENGTH, centerX(GATE.lever)),
     );
     yield* this.until(() => gate.size.phase === 'normal');
-    while (gate.door.state === 'locked') {
-      for (const input of this.inputs) input.interactHeld = true;
-      yield;
-    }
+    this.label = 'Fout voorbeeld: alleen Speler 1 houdt het slot vast';
+    const alone = this.wait(2.4);
+    yield* this.hold(AGILITY, { interactHeld: true }, () => alone.next().done);
+    yield* this.explain('De poort opent alleen als jullie tegelijk vasthouden');
+    this.label = 'Nu samen: hendel en slot tegelijk';
+    yield* this.holdTogether(() => gate.door.state !== 'locked');
     yield* this.until(() => gate.door.state === 'open');
     this.label = 'Door het portaal naar het doolhof';
     yield* this.together(
@@ -199,7 +261,7 @@ export class Stage2Autoplay extends Autoplay {
       const player = this.player(id);
       const distance = columnX(column) - centerX(player);
       if (Math.abs(distance) < 3 && player.grounded) return;
-      const move = Math.abs(distance) < 3 ? 0 : Math.sign(distance);
+      const move = Math.abs(distance) < 3 ? 0 : Math.sign(distance) * this.pace;
       blocked =
         lastX !== null && player.grounded && Math.abs(player.x - lastX) < 0.01 ? blocked + 1 : 0;
       lastX = player.x;
@@ -288,7 +350,7 @@ export class Stage2Autoplay extends Autoplay {
   *cleanPipe() {
     const { temple } = this.stage;
     const { rune, mouth } = WIND_TEMPLE;
-    this.label = 'De luchtbuis schoonmaken';
+    this.label = 'Speler 1 maakt zich klein voor de luchtbuis';
     yield* this.until(() => this.stage.powers.granted && !this.stage.demo);
     yield* this.walk(STRENGTH, LAND.nearBank.x + 30);
     yield* this.walk(AGILITY, centerX(rune));
@@ -297,6 +359,8 @@ export class Stage2Autoplay extends Autoplay {
     yield* this.walk(AGILITY, centerX(mouth));
     yield* this.hold(AGILITY, { crouch: true }, () => temple.entry !== null);
     yield* this.until(() => temple.unclog.visible);
+    yield* this.explain('Speler 2 houdt het touw stil, Speler 1 maakt schoon');
+    this.wrongToolTime = 2.2;
     while (temple.unclog.visible) {
       this.cleanPlug(temple.unclog);
       yield;
@@ -314,9 +378,20 @@ export class Stage2Autoplay extends Autoplay {
     const wrongTool = TOOLS[task.tool] !== (spray ? 'spray' : 'borstel');
     const dx = blob.x - task.aim.x;
     const dy = blob.y - task.aim.y;
+    const working = Math.abs(drop) <= 2 && Math.hypot(dx, dy) < 6;
+    // The first wrong tool is tried for a while: the game then tells which one is needed.
+    const trying = wrongTool && this.wrongToolTime > 0;
+    if (trying && working) this.wrongToolTime -= 1 / 120;
+    this.label = trying
+      ? 'Fout voorbeeld: bladeren wegspuiten met de spray'
+      : 'Voor elk soort vuil het juiste gereedschap kiezen';
     Object.assign(this.inputs[AGILITY], {
-      crafting: { x: clampAxis(dx / 40), y: clampAxis(dy / 40), cancel: wrongTool },
-      interactHeld: !wrongTool && Math.abs(drop) <= 2 && Math.hypot(dx, dy) < 6,
+      crafting: {
+        x: clampAxis(dx / 40) * AIM_SPEED,
+        y: clampAxis(dy / 40) * AIM_SPEED,
+        cancel: wrongTool && !trying,
+      },
+      interactHeld: working && (trying || !wrongTool),
     });
   }
 

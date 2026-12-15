@@ -23,7 +23,7 @@ test('Stage 01 autoplay finishes every task for each symbol code', () => {
       let call = 0;
       const stage = new Stage1(crew, () => [first, second][call++ % 2]);
       stage.startAutoplay();
-      play(stage, 120, () => stage.complete);
+      play(stage, 240, () => stage.complete);
       assert.equal(stage.complete, true, `${stage.autoplay?.label} (${first}, ${second})`);
       assert.equal(stage.session.gems.blue, true);
       assert.ok(stage.guards.every((guard) => guard.state === 'dead'));
@@ -36,8 +36,57 @@ test('Stage 01 autoplay also finishes when the blue diamond was already found', 
   session.gems.blue = true;
   const stage = new Stage1(crew, () => 0.6, session);
   stage.startAutoplay();
-  play(stage, 120, () => stage.complete);
+  play(stage, 240, () => stage.complete);
   assert.equal(stage.complete, true, stage.autoplay?.label);
+});
+
+test('Stage 01 autoplay shows typical mistakes before the right solution', () => {
+  const stage = new Stage1(crew, () => 0);
+  stage.startAutoplay();
+  const seen = new Set();
+  let charge = 0;
+  let bridge = false;
+  let still = 0;
+  play(stage, 240, () => {
+    if (stage.symbolPuzzle.ping) seen.add('wrong symbol');
+    if (bridge && !stage.bridge.active) seen.add('bridge lost its power');
+    if (charge > 1 && stage.charge === 0 && stage.phase === 'CHARGE')
+      seen.add('released too early');
+    if (stage.health[1].value < 4) seen.add('hit by a guard');
+    bridge = stage.bridge.active;
+    charge = stage.charge;
+    // Nobody stands still for long while a guard is on its way.
+    const threatened = stage.guards.some((guard) => guard.active);
+    const idling = stage.players.some((player) => player.grounded && player.vx === 0);
+    still = threatened && idling ? still + STEP : 0;
+    assert.ok(still < 1, `${stage.autoplay?.label}: stood still during an attack`);
+    return stage.complete;
+  });
+  assert.equal(stage.complete, true);
+  assert.deepEqual([...seen].sort(), [
+    'bridge lost its power',
+    'hit by a guard',
+    'released too early',
+    'wrong symbol',
+  ]);
+});
+
+test('Stage 02 autoplay shows both falls into the quicksand before the plank bridge', () => {
+  const stage = new Stage2(crew);
+  stage.startAutoplay();
+  const falls = [];
+  play(stage, 120, () => {
+    stage.sinking.forEach((sinking, id) => {
+      if (sinking && falls.at(-1) !== id) falls.push(id);
+    });
+    return stage.plank.state === 'placed';
+  });
+  assert.equal(stage.plank.state, 'placed');
+  assert.deepEqual(falls, [1, 0]);
+  assert.deepEqual(
+    stage.health.map((health) => health.value),
+    [3, 3],
+  );
 });
 
 for (const reduced of [false, true])
@@ -53,7 +102,7 @@ for (const reduced of [false, true])
     // Pressing buttons meanwhile must not disturb the demo.
     play(
       stage,
-      240,
+      360,
       () => {
         sections.add(stage.section);
         return !stage.autoplay?.active;
@@ -75,7 +124,7 @@ test('Stage 02 autoplay skips the secret task when its diamond was already found
   session.gems.green = true;
   const stage = new Stage2(crew, undefined, session);
   stage.startAutoplay();
-  play(stage, 240, () => !stage.autoplay?.active || stage.section !== 'crossing');
+  play(stage, 360, () => !stage.autoplay?.active || stage.section !== 'crossing');
   assert.equal(stage.section, 'crossing');
   assert.notEqual(stage.temple.doneAt, null, stage.autoplay?.label);
 });

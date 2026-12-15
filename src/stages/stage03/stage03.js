@@ -118,13 +118,14 @@ export class Stage3 {
       }
       this.secret.update(dt, this, inputs);
       if (this.room === 'secret') {
-        this.solids = roomSolids('secret', 565, this.secret.lid);
+        this.solids = roomSolids('secret', 565, this.secret.lid,this.solar.matched);
         if (overlaps(this.players[0], this.solids[2]) && this.hurt(0)) return;
       }
     }
     if (this.room === 'solar') this.solar.update(dt, this, inputs);
     if (this.room === 'chamber') this.chamber.update(dt, this, inputs);
     this.staff.update(dt,this,inputs);
+    if(this.room==='solar') this.solids=roomSolids(this.room,565,0,this.solar.matched);
     this.players.forEach((p, id) => {
       if (!this.respawns[id]?.active) p.update(inputs[id], dt, this.solids, WORLD.width);
       if(p.y>WORLD.height+20) this.hurt(id);
@@ -157,7 +158,7 @@ export class Stage3 {
     this.players.forEach((p) => {
       if (p.sizeScale) setPlayerScale(p, 1);
     });
-    this.solids = roomSolids(room, this.counterweight.liftY, this.secret.lid);
+    this.solids = roomSolids(room, this.counterweight.liftY, this.secret.lid,this.solar.matched);
     this.players.forEach((p, id) =>
       Object.assign(p, { x: 80 + id * 65, y: 580 - p.h, vx: 0, vy: 0, grounded: true }),
     );
@@ -169,6 +170,8 @@ export class Stage3 {
   goTo(room) {
     this.transition ??= { room, t: 0, switched: false };
   }
+  staffTargets() {return this.room==='solar' && !this.solar.done?[S.targets[this.solar.matched]]:[];}
+  onStaffHit(target) {if(target.kind==='solar') this.solar.receiveShot(this,target);}
   get weaponOwner() {return this.staff.owner;}
   startAutoplay() {
     this.reset();
@@ -319,7 +322,7 @@ export class Stage3 {
             C.latch,
           ];
     if (this.room === 'solar')
-      return this.solar.done ? [] : id === 0 ? [S.reader] : [S.shutter, ...S.dials];
+      return this.solar.done ? [] : id===1?[S.stations[this.solar.matched]]:this.staff.owner===null?[STAFF_STAND]:[];
     if (this.room === 'secret')
       return id === 1 ? [G.wheel, G.exit] : [G.rune, ...(!this.secret.done ? [G.gem] : []), G.exit];
     if (this.room === 'chamber')

@@ -215,61 +215,29 @@ export function drawEgypt(ctx, stage) {
       ctx.fillRect(1000, 513, 60, 67);
     }
   }
-  if (stage.room === 'solar') {
-    const p = stage.solar,
-      traps = trapState(stage.time, p);
-    drawSaw(ctx,traps.saw,time);
-    if(traps.block) {const b=traps.block;assets.sandstone(ctx,b.x,b.y,b.w,b.h,true);assets.glyph(ctx,b.x+19,b.y+19,'sun','#8d5725');}
-    assets.sandstone(ctx, 110, 430, 72, 100, true);
-    assets.glyph(ctx, 146, 475, 'sun', p.shutterOpen ? '#ffe6a1' : '#8e7755', 36);
-    assets.glyph(ctx, 440, 366, 'eye', p.focused ? '#8aeeee' : '#b49d75', 36);
-    if (p.shutterOpen) {
-      polygon(
-        ctx,
-        [
-          [146, 440],
-          [440, 310],
-          [460, 395],
-        ],
-        '#ffe0a72b',
-      );
-    }
-    if (p.focused || p.done)
-      S.code.forEach((symbol, i) =>
-        assets.glyph(ctx, 370 + i * 65, 275, symbol, i < p.matched ? '#9cf6c2' : '#ffe0a6', 30),
-      );
-    S.dials.forEach((d) => {
-      assets.sandstone(ctx, d.x, d.y, d.w, d.h, true);
-      assets.glyph(ctx, d.x + d.w / 2, d.y + 23, d.symbol, p.done ? '#88efd2' : '#f1cb85', 28);
+  if(stage.room==='solar') {
+    const p=stage.solar,traps=trapState(stage.time,p);
+    S.stations.forEach((s,i)=>{
+      assets.sandstone(ctx,s.x,s.y+25,s.w,25,true);templeBand(ctx,s.x,s.y+25,s.w);
+      ctx.save();ctx.translate(s.x+20,s.y+15);ctx.rotate(i===p.matched?p.orientation*Math.PI/3:0);ctx.fillStyle='#badcd7';ctx.fillRect(-18,-5,36,10);ctx.restore();
+      assets.glyph(ctx,s.x+20,s.y-17,['sun','wave','eye'][p.orientation],i===p.matched?'#aaf4ee':'#a48c54',20);
     });
-    ctx.fillStyle = traps.warning ? '#e7a54c' : p.focused || p.done ? '#76d4b8' : '#735740';
-    ctx.fillRect(555, 578, 400, 3);
-    for (let x = 563; x < 950; x += 24)
-      polygon(
-        ctx,
-        [
-          [x, 580],
-          [x + 8, traps.spikes ? 558 : 576],
-          [x + 16, 580],
-        ],
-        traps.spikes ? '#d7c4a0' : '#645a4a',
-      );
-    assets.sandstone(ctx, 508, 140, 54, 30);
-    if (traps.stoneWarning) {
-      ctx.fillStyle = '#e7a54c';
-      ctx.fillRect(508, 577, 54, 3);
-      ctx.fillStyle = '#efbd78';
-      for (let i = 0; i < 8; i++)
-        ctx.fillRect(510 + i * 6, 205 + ((time * 80 + i * 19) % 370), 2, 4);
-    }
-    if (traps.stone) {
-      const s = traps.stone;
-      assets.sandstone(ctx, s.x, s.y, s.w, s.h, true);
-    }
-    for (let i = 0; i < 3; i++) {
-      ctx.fillStyle = i < p.matched ? '#98efcc' : '#39413a';
-      ctx.fillRect(685 + i * 40, 491, 24, 7);
-    }
+    S.targets.forEach((s,i)=>{
+      const color=i<p.matched?'#83efca':i===p.matched?'#fff0a5':'#68746e';
+      assets.sandstone(ctx,s.x-8,s.y-8,s.w+16,s.h+16);
+      ctx.save();ctx.shadowColor=color;ctx.shadowBlur=i===p.matched?18:0;
+      polygon(ctx,[[s.x+s.w/2,s.y],[s.x+s.w,s.y+s.h/2],[s.x+s.w/2,s.y+s.h],[s.x,s.y+s.h/2]],color,'#f3d16f');ctx.restore();
+      assets.glyph(ctx,s.x+s.w/2,s.y-30,S.code[i],color,22);
+    });
+    for(let i=p.matched;i<3;i++){const g=S.gates[i];templeBand(ctx,g.x,g.y,20);assets.glyph(ctx,g.x+10,g.y+70,'ankh','#fff0ad');}
+    if(p.focused) {const s=S.stations[p.matched],t=S.targets[p.matched];if(s&&t){ctx.strokeStyle='#ffde7977';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(s.x+20,s.y+10);ctx.lineTo(t.x+t.w/2,t.y+t.h/2);ctx.stroke();}}
+    drawSaw(ctx,traps.saw,time);
+    if(traps.block){const b=traps.block;assets.sandstone(ctx,b.x,b.y,b.w,b.h,true);assets.glyph(ctx,b.x+19,b.y+19,'sun');}
+    for(let x=563;x<1040;x+=24) polygon(ctx,[[x,580],[x+8,traps.spikes?554:576],[x+16,580]],traps.spikes?'#f0e2b0':'#665b3c');
+    ctx.fillStyle=traps.warning?'#ffa850':p.focused||p.wardUntil>stage.time?'#78eac9':'#745d36';ctx.fillRect(555,578,480,3);
+    if(traps.stoneWarning){ctx.fillStyle='#ffdb83';for(let i=0;i<8;i++)ctx.fillRect(510+i*6,205+(time*80+i*19)%370,2,4);ctx.fillRect(508,577,54,3);}
+    if(traps.stone){const b=traps.stone;assets.sandstone(ctx,b.x,b.y,b.w,b.h,true);}
+    ctx.fillStyle='#f9d781';ctx.font='12px monospace';ctx.fillText('VERANKER → RICHT → SCHIET → KLIM',850,605);
   }
   if (stage.room === 'chamber') drawChamber(ctx, stage, assets);
   if (stage.room === 'secret') {

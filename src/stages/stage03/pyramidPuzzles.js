@@ -44,37 +44,28 @@ export class CounterweightPuzzle {
 }
 
 export class SolarPuzzle {
-  shutterOpen = false;
-  focused = false;
-  matched = 0;
-  done = false;
-  flareUntil = 0;
-  update(_dt, stage, inputs) {
-    if (this.done) {
-      this.focused = false;
-      return;
+  shutterOpen=true;
+  focused=false;
+  orientation=0;
+  matched=0;
+  done=false;
+  flareUntil=0;
+  wardUntil=0;
+  update(_dt,stage,inputs) {
+    if(this.done) {this.focused=false;return;}
+    this.focused=using(stage,1,S.stations[this.matched],inputs);
+    if(this.focused && inputs[1].interact) this.orientation=(this.orientation+1)%3;
+  }
+  receiveShot(stage,target) {
+    if(this.done || target.index!==this.matched) return;
+    const expected=['sun','wave','eye'].indexOf(S.code[this.matched]);
+    if(!this.focused || this.orientation!==expected) {
+      this.flareUntil=stage.time+1.5;
+      stage.say(0,this.focused?'De spiegel draagt het verkeerde teken!':'Veranker de spiegel voordat ik schiet!');return;
     }
-    if (available(stage, 1) && inputs[1].interact && inReach(stage.players[1], S.shutter))
-      this.shutterOpen = !this.shutterOpen;
-    this.focused = this.shutterOpen && using(stage, 0, S.reader, inputs);
-    if (!available(stage, 1) || !inputs[1].interact) return;
-    const dial = S.dials.find((d) => inReach(stage.players[1], d, 18));
-    if (!dial) return;
-    if (!this.focused) {
-      stage.say(1, 'Zonder licht kan ik de volgorde niet zien.');
-      return;
-    }
-    if (dial.symbol !== S.code[this.matched]) {
-      this.matched = 0;
-      this.flareUntil = stage.time + 1.5;
-      stage.say(0, 'De tekens beginnen weer bij het eerste oog!');
-      return;
-    }
-    this.matched++;
-    if (this.matched === S.code.length) {
-      this.done = true;
-      stage.taskCompleted(2);
-    }
+    this.matched++;this.wardUntil=stage.time+9;gateSounds.magic();
+    if(this.matched===3) {this.done=true;stage.taskCompleted(2);}
+    else stage.say(1,'De sluis is open. Snel samen naar de volgende verdieping!');
   }
 }
 

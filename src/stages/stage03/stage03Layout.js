@@ -29,6 +29,7 @@ export const SOLAR = {
     { x: 200, y: 520, w: 90, h: 60 },
     { x: 290, y: 460, w: 90, h: 18 },
     { x: 380, y: 400, w: 105, h: 18 },
+    {x:520,y:340,w:105,h:18},{x:660,y:280,w:105,h:18},{x:800,y:220,w:105,h:18},{x:940,y:160,w:210,h:24},
   ],
   reader: { x: 420, y: 350, w: 40, h: 50 },
   shutter: { x: 125, y: 530, w: 42, h: 50 },
@@ -41,6 +42,9 @@ export const SOLAR = {
   })),
   spikes: { x: 555, y: 567, w: 400, h: 13 },
   code: ['eye', 'sun', 'wave'],
+  stations:[{x:420,y:350,w:40,h:50},{x:680,y:230,w:40,h:50},{x:960,y:110,w:40,h:50}],
+  gates:[{x:632,y:130,w:20,h:450},{x:876,y:130,w:20,h:450},{x:1040,y:130,w:20,h:450}],
+  targets:[{x:580,y:290,w:36,h:36},{x:825,y:170,w:36,h:36},{x:1000,y:110,w:30,h:36}].map((t,index)=>({...t,index,kind:'solar'})),
 };
 export const SECRET = {
   crack: { x: 960, y: 520, w: 38, h: 60 },
@@ -52,11 +56,11 @@ export const SECRET = {
   gem: { x: 870, y: 536, w: 30, h: 44 },
   exit: { x: 20, y: 460, w: 65, h: 120 },
 };
-export function roomSolids(room, liftY = 565, lid = 0) {
+export function roomSolids(room, liftY = 565, lid = 0, matched=0) {
   if(room==='exterior') return [floor,...ENTRANCE.steps];
   if (room === 'counterweight')
     return [floor, { ...COUNTERWEIGHT.lift, y: liftY }, COUNTERWEIGHT.ledge];
-  if (room === 'solar') return [floor, ...SOLAR.steps];
+  if (room === 'solar') return [floor, ...SOLAR.steps,...SOLAR.gates.slice(matched)];
   if (room === 'secret')
     return [floor, SECRET.arch, { ...SECRET.lid, y: SECRET.lid.y - lid * 100 }];
   return [floor];

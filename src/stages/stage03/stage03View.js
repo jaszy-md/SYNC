@@ -265,7 +265,18 @@ export function drawEgypt(ctx, stage) {
 
 function drawChamber(ctx, stage, assets) {
   const c = stage.chamber;
+  const t=stage.motion?.matches?0:stage.time;
+  ctx.save();
+  const aura=ctx.createRadialGradient(570,305,15,570,305,240);aura.addColorStop(0,c.unlockedAt!==null?'#ffe6a885':'#e6bb442e');aura.addColorStop(1,'#e6bb4400');ctx.fillStyle=aura;ctx.fillRect(320,125,500,450);
+  ctx.fillStyle='#153e49';ctx.strokeStyle='#e7c469';ctx.lineWidth=7;ctx.beginPath();ctx.arc(570,292,91,0,Math.PI*2);ctx.fill();ctx.stroke();
+  for(let i=0;i<16;i++){const a=i/16*Math.PI*2;ctx.strokeStyle='#d5b44d';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(570+Math.cos(a)*100,292+Math.sin(a)*100);ctx.lineTo(570+Math.cos(a)*121,292+Math.sin(a)*121);ctx.stroke();}
+  polygon(ctx,[[525,236],[615,236],[637,327],[595,357],[545,357],[503,327]],'#e4c15f','#fff1ac');
+  for(let i=0;i<7;i++){ctx.strokeStyle='#287a8b';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(519+i*17,240);ctx.lineTo(508+i*20,328);ctx.stroke();}
+  polygon(ctx,[[541,258],[599,258],[604,310],[585,332],[555,332],[536,310]],'#eddba0');
+  ctx.fillStyle='#164551';ctx.fillRect(544,278,17,5);ctx.fillRect(579,278,17,5);ctx.fillRect(561,313,20,3);
+  ctx.restore();
   assets.sandstone(ctx, 410, 395, 320, 185, true);
+  templeBand(ctx,410,395,320);templeBand(ctx,410,564,320);
   ['blue', 'green', 'gold'].forEach((color, i) => {
     const x = 480 + i * 90,
       y = 455 - (c.unlockedAt === null ? Math.sin((Math.PI * c.charge) / 2) * 35 : 0),
@@ -286,6 +297,7 @@ function drawChamber(ctx, stage, assets) {
       owned ? '#fff3d4' : '#82775b',
     );
     ctx.restore();
+    if(c.charge>0 || c.unlockedAt!==null){ctx.strokeStyle=tint;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,475);ctx.lineTo(570,350);ctx.stroke();}
     assets.glyph(ctx, x, 505, ['eye', 'wave', 'sun'][i], '#846a45');
   });
   CHAMBER.contacts.forEach((s, id) =>
@@ -317,6 +329,7 @@ function drawChamber(ctx, stage, assets) {
         const a = (i / 14) * Math.PI * 2 + (stage.motion?.matches ? 0 : stage.time);
         ctx.fillRect(s.x + s.w / 2 + Math.cos(a) * 25, s.y + s.h / 2 + Math.sin(a) * 52, 2, 3);
       }
+      for(let i=0;i<3;i++){ctx.globalAlpha=.22;ctx.strokeStyle=color;ctx.beginPath();ctx.ellipse(s.x+s.w/2,s.y+s.h/2,24-i*5,50-i*7,t*.2+i,0,Math.PI*2);ctx.stroke();}
       ctx.restore();
     }
     ctx.fillStyle = open ? '#f2dfb6' : '#8c826d';

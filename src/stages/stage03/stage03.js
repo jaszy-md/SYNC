@@ -238,6 +238,8 @@ export class Stage3 {
     this.opening = new PortalOpening();
   }
   draw(ctx, debug = false, bindings = []) {
+    ctx.save();
+    if(this.transition && !this.motion?.matches) ctx.translate(0,(this.transition.t<.5?-1:1)*Math.sin(this.transition.t*Math.PI)*65);
     drawEgypt(ctx, this);
     this.players.forEach((p, id) => {
       ctx.save();
@@ -253,6 +255,7 @@ export class Stage3 {
       ctx.restore();
       this.respawns[id]?.draw(ctx, [p]);
     });
+    ctx.restore();
     drawHealth(ctx, this);
     if(this.room==='solar' && this.staff.owner===null) drawStaff(ctx,140,536,this.time);
     for(const shot of this.staff.shots){ctx.save();ctx.fillStyle='#fff6b8';ctx.shadowColor='#ffbf4c';ctx.shadowBlur=16;ctx.beginPath();ctx.arc(shot.x,shot.y,6,0,Math.PI*2);ctx.fill();ctx.restore();}

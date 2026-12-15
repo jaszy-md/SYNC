@@ -29,13 +29,13 @@ export class SolarPuzzle {
  receiveShot(s){if(this.panel?.solved){this.done=true;s.taskCompleted(2);s.say(1,'De vloek is gebroken. De trap naar de top is vrij.');}}
 }
 export class SecretPuzzle {
- discovered=false;done=false;bridge=false;reveal=0;liftY=2105;release=0;
+ discovered=false;done=false;bridge=false;reveal=0;liftY=1940;release=0;energized=false;
  update(dt,s,a){if(!s.solar.relics.some(Boolean))return;
  this.reveal=using(s,1,G.crack,a)?Math.min(1,this.reveal+dt):Math.max(0,this.reveal-dt);
  if(!this.discovered)return;
- this.bridge=using(s,1,G.wheel,a)||this.done;
- if(!this.done&&this.bridge&&using(s,0,G.gem,a)){this.release+=dt;if(this.release>1.5){this.done=true;s.secretAt=s.time;const p=s.players[0];s.rewardFlight={x:p.x,y:p.y,t:0};s.say(0,'The hidden diamond! Hold it steady!');gateSounds.treasure();}}
+ this.bridge=using(s,1,G.wheel,a)&&s.floors.saws[1].frozenUntil>s.time||this.done;
+ if(!this.done&&this.energized&&this.bridge&&using(s,0,G.gem,a)){this.release+=dt;if(this.release>1.5){this.done=true;s.secretAt=s.time;s.session.gems.gold=true;const p=s.players[0];s.rewardFlight={x:p.x,y:p.y,t:0};s.saySequence([[0,'The hidden diamond!'],[1,'Together we found the way back.']]);gateSounds.treasure();}}
  if(this.done){const on=s.players.every(p=>p.grounded&&p.x>=310&&p.x<=510&&Math.abs(p.y+p.h-this.liftY)<3);if(on&&a.every(i=>i.interactHeld)){const before=this.liftY;this.liftY=Math.max(1665,this.liftY-dt*85);for(const p of s.players)p.y+=this.liftY-before;}}
  }
- receiveShot(s){if(this.reveal>.9&&s.players.every(p=>p.x>=150&&p.x<=290&&Math.abs(p.y+p.h-1680)<4)){this.discovered=true;s.say(1,'De vloer! Houd je vast!');gateSounds.stone(1);}}
+ receiveShot(s,target){if(target?.kind==='tomb'){if(this.bridge)this.energized=true;return;}if(this.reveal>.9&&s.players.every(p=>p.x>=150&&p.x<=290&&Math.abs(p.y+p.h-1680)<4)){this.discovered=true;s.say(1,'De vloer! Houd je vast!');gateSounds.stone(1);}}
 }

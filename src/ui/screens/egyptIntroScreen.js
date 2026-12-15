@@ -1,5 +1,5 @@
+import {levelCompleteView,secretEndingView} from './egyptEndingScreen.js';
 import { completeView, animateJungleIntro } from './completeScreen.js';
-import { button } from '../components/button.js';
 import { drawExterior } from '../../stages/stage03/stage03View.js';
 
 export function egyptIntroView() {
@@ -17,22 +17,4 @@ export function animateEgyptIntro(scene, crew, characters, app) {
     background: (ctx, _w, _h, time) => drawExterior(ctx, time),
   });
 }
-export function destinationView(destination) {
-  const alternate = destination.route === 'alternate';
-  return (
-    '<div class="sheet egypt-finish"><p class="eyebrow">STAGE 03 COMPLETED!</p><h2>' +
-    (alternate ? 'DE VERBORGEN ROUTE' : 'DE VOLGENDE SCHAKEL') +
-    '</h2><p>' +
-    (alternate
-      ? 'De drie sterren hebben de weg naar Level 5 · Ancient Egypt geopend.'
-      : 'Het portaal naar Level 2 is bereikt.') +
-    '</p>' +
-    (destination.enter
-      ? button('enter-destination', 'GA VERDER', 'primary')
-      : '<p>Jullie reis door de piramide is voltooid.</p>') +
-    '<p id="destination-status" aria-live="polite"></p>' +
-    button('replay', 'Stage 3 opnieuw', 'ghost') +
-    button('main-menu', 'Hoofdmenu', 'ghost') +
-    '</div>'
-  );
-}
+export function destinationView(destination) {return destination.route==='alternate'?secretEndingView(destination):levelCompleteView({},destination.gems);}

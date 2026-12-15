@@ -1,3 +1,4 @@
+import {animateEgyptEnding} from './screens/egyptEndingScreen.js';
 import { updateCharacterAvatars } from './components/avatar.js';
 import { animateJungleIntro, completeView } from './screens/completeScreen.js';
 import { menuView } from './screens/menuScreen.js';
@@ -65,6 +66,7 @@ export function createUI({
     app = document.querySelector('#app');
   let panel = null,
     destination = null,
+    animateEnd = null,
     returnPanel = null,
     editingSelect = null,
     setupStep = 0,
@@ -157,6 +159,7 @@ export function createUI({
   function render() {
     if (intro && state.current === State.STAGE_COMPLETE) return;
     // Enforce the exact home view before any background/layout render can fail.
+    animateEnd?.stop();animateEnd=null;
     homepageMusic.setActive(state.current === State.MENU && !panel);
     syncMusicToggle();
     closeDeviceSelect(true);
@@ -209,6 +212,7 @@ export function createUI({
     else if (paused) renderPause();
     else if (complete && destination) {
       screen.innerHTML = destinationView(destination);
+      animateEnd?.stop();animateEnd=animateEgyptEnding(screen,getStage()?.players?.map(p=>p.character)??selected.map(i=>CHARACTERS[i]),destination);
       bind('replay', () => {
         destination = null;
         start(3);
@@ -219,6 +223,7 @@ export function createUI({
         if (node.disabled) return;
         node.disabled = true;
         try {
+          if(!destination.enter){document.getElementById('destination-status').textContent='Ready for Level 2! De volgende wereld is nog niet aangesloten.';node.disabled=false;return;}
           await destination.enter({
             level: destination.level,
             route: destination.route,

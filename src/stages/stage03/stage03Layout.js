@@ -26,7 +26,7 @@ export function worldSolids(stage){
  if(stage.solar.heavy<1)blocks.push({...SOLAR.heavy,x:SOLAR.heavy.x+stage.solar.heavy*95});
  if(stage.secret.bridge)blocks.push(rect(240,2060,180));
  if(stage.solar.bridgeOpen)blocks.push(rect(750,1380,80));
- if(stage.secret.done)blocks.push(rect(330,stage.secret.liftY,180,15));
+ if(stage.secret.done){blocks=blocks.filter(r=>!(r.x===450&&r.y===1940));blocks.push(rect(330,stage.secret.liftY,180,15));}
  return blocks.filter(s=>!stage.floors?.isOpen(s));
 }
 export const roomSolids=()=>LANDINGS;

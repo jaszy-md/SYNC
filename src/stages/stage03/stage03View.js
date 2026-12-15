@@ -24,8 +24,10 @@ export function drawEgypt(ctx,s){const a=s.assets,t=s.motion?.matches?0:s.time;
  for(const b of s.floors?.saws??[])saw(ctx,b,s.time);
  if(s.time%4>2.4){ctx.fillStyle=s.time%4>3.1?'#e1cf9f':'#9b6d36';for(let x=580;x<1020;x+=22)polygon(ctx,[[x,1680],[x+8,s.time%4>3.1?1655:1676],[x+16,1680]],ctx.fillStyle);}
  S.relics.forEach((r,i)=>{if(!s.solar.relics[i])a.glyph(ctx,r.x+15,r.y+20,['eye','ankh','sun'][i],'#f4d36b',26);});
+ if(!s.secret.done){const x=500,y=1910-Math.sin(t*2)*4;ctx.save();ctx.shadowColor='#f5cb6c';ctx.shadowBlur=22;polygon(ctx,[[x,y-15],[x+13,y],[x,y+18],[x-13,y]],'#f6d26d','#fff3c2');ctx.restore();for(const xx of [470,525]){ctx.strokeStyle=s.secret.energized?'#92e8d8':'#a48b5a';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(xx+(s.secret.release*(xx<500?-10:10)),1880);ctx.lineTo(xx,1940);ctx.stroke();}a.glyph(ctx,488,1888,'eye',s.secret.energized?'#b9fff0':'#736b47',15);}
  ctx.fillStyle='#c8ad68';ctx.font='16px monospace';ctx.textAlign='center';ctx.fillText('THE CURSE OF THE PHARAOH',580,1460);ctx.fillText('THE GATE BETWEEN WORLDS',650,535);
  a.sandstone(ctx,550,700,110,60);for(const [i,col]of ['#6cddff','#78e7a5','#f1cb63'].entries()){polygon(ctx,[[580+i*28,705],[590+i*28,720],[580+i*28,735],[570+i*28,720]],s.session.gems[['blue','green','gold'][i]]?col:'#263539',col);}
+ if(s.chamber.panel?.solved){ctx.strokeStyle='#e7d389';ctx.lineWidth=3;for(let i=0;i<3;i++){ctx.beginPath();ctx.arc(600,680,38+i*16,t*.3+i,Math.PI*2+t*.3+i);ctx.stroke();}if(s.chamber.unlockedAt!==null){for(const x of [580,608,636]){ctx.beginPath();ctx.moveTo(x,720);ctx.lineTo(842,695);ctx.stroke();}}}
  for(const p of [{x:940,y:630,col:'#70d7f0'},{x:810,y:630,col:s.chamber.unlockedAt!==null?'#ffe08c':'#483e28'}]){a.sandstone(ctx,p.x-8,p.y-12,80,142);ctx.strokeStyle=p.col;ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(p.x+32,p.y+65,26,60,0,0,Math.PI*2);ctx.stroke();}
  ctx.fillStyle='#eed59a88';for(let i=0;i<150;i++){const y=700+(i*113+t*6)%2200,x=100+(i*173+t*4)%1000;ctx.fillRect(x,y,1,1);}
  drawAncientAtmosphere(ctx,s);

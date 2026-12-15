@@ -125,6 +125,10 @@ try {
     await evaluate(`(()=>{const s=window.previewStage;s.devSkip('solar');s.players[0].x=430;s.players[1].x=650;if('${mode}'==='--altar-panel'){s.solar.relics=[true,true,true];s.update(1/120,[{interact:true},{interact:true}]);}else for(let i=0;i<350;i++)s.update(1/120,[{},{}]);window.previewPaused=true;})()`);
     await new Promise(r=>setTimeout(r,150));
   }
+  if(mode==='--diamond-panel'||mode==='--transformation'){
+    await evaluate(`(()=>{const s=window.previewStage;s.devSkip('chamber');s.session.gems={blue:true,green:true,gold:true};s.players[0].x=410;s.players[1].x=550;s.update(1/120,[{interact:true},{interact:true}]);if('${mode}'==='--transformation'){s.panel.close();s.destination={route:'alternate',level:5,gems:{...s.session.gems}};s.exitAnimation={t:0,duration:11,line:-1};for(let i=0;i<120*6.4;i++)s.update(1/120,[{},{}]);}window.previewPaused=true;})()`);
+    await new Promise(r=>setTimeout(r,150));
+  }
   if (mode === '--verify') {
     for (const next of ['exterior', 'counterweight', 'solar', 'secret', 'chamber']) {
       await evaluate(`window.previewStage.enterRoom('${next}')`);

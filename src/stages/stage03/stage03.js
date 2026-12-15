@@ -30,6 +30,7 @@ export class Stage3 {
  update(dt,inputs){if(this.opening?.active)return;this.time+=dt;
  if(this.exitAnimation){this.updateExit(dt);return;}
  inputs=this.autoplay?.active?this.autoplay.sample(this):inputs;
+ if(this.talkQueue?.length&&this.time>=this.talkUntil){const [id,text]=this.talkQueue.shift();this.say(id,text);}
  if(!inputs?.[0])inputs=[{},{}];
  for(let id=0;id<2;id++){this.health[id].invulnerable=Math.max(0,this.health[id].invulnerable-dt);this.respawns[id]?.update(dt*2);}
  if(this.panel?.visible){this.panel.update(dt,this,inputs);this.camera.update(dt,this.players);return;}
@@ -40,11 +41,12 @@ export class Stage3 {
  this.room=zoneFor(this.players[0]);this.camera.update(dt,this.players);
  if(this.rewardFlight){this.rewardFlight.t+=dt/1.5;if(this.rewardFlight.t>=1){this.session.gems.gold=true;this.rewardFlight=null;}}
  }
- updateExit(dt){this.exitAnimation.t+=dt;if(this.exitAnimation.t>=this.exitAnimation.duration)this.complete=true;}
+ updateExit(dt){const e=this.exitAnimation;e.t+=dt;if(this.destination.route==='alternate'){const lines=[[1,0,"Huhhh... what's happening?"],[3.5,1,"Something doesn't feel right..."],[6,0,"Look! Everything is changing!"]];lines.forEach(([at,id,text],i)=>{if(e.t>=at&&e.line<i){e.line=i;this.say(id,text);}});this.players.forEach((p,id)=>{p.facing=e.t<3?id?-1:1:id?1:-1;});}if(e.t>=e.duration)this.complete=true;}
  say(id,text){this.talk={id,text};this.talkUntil=this.time+4;}
+ saySequence(lines){this.talkQueue=lines.slice(1);this.say(...lines[0]);}
  taskCompleted(n){this.taskTimes[n]=this.time;gateSounds.treasure();}
- staffTargets(){const targets=this.floors.targets();if(this.secret.reveal>0&&!this.secret.discovered)targets.push(G.seal);if(this.solar.panel?.solved&&!this.solar.done)targets.push({x:650,y:1580,w:40,h:40,kind:'altar'});if(this.chamber.panel?.solved&&this.chamber.unlockedAt===null)targets.push({x:580,y:660,w:40,h:40,kind:'crown'});return targets;}
- onStaffHit(t){if(t.kind==='saw')this.floors.freeze(t.index,this);else if(t.kind==='secret-door')this.secret.receiveShot(this);else if(t.kind==='altar'&&this.solar.anchor)this.solar.receiveShot(this);else if(t.kind==='crown')this.chamber.receiveShot?.(this);}
+ staffTargets(){const targets=this.floors.targets();if(this.secret.discovered&&!this.secret.done&&this.secret.bridge)targets.push({x:470,y:1870,w:36,h:36,kind:'tomb'});if(this.secret.reveal>0&&!this.secret.discovered)targets.push(G.seal);if(this.solar.panel?.solved&&!this.solar.done)targets.push({x:650,y:1580,w:40,h:40,kind:'altar'});if(this.chamber.panel?.solved&&this.chamber.unlockedAt===null)targets.push({x:580,y:660,w:40,h:40,kind:'crown'});return targets;}
+ onStaffHit(t){if(t.kind==='saw')this.floors.freeze(t.index,this);else if(t.kind==='secret-door'||t.kind==='tomb')this.secret.receiveShot(this,t);else if(t.kind==='altar'&&this.solar.anchor)this.solar.receiveShot(this);else if(t.kind==='crown')this.chamber.receiveShot?.(this);}
  hurt(id){const h=this.health[id];if(h.invulnerable>0||this.respawns[id]?.active)return false;h.value--;gateSounds.stone(.2);if(h.value<=0){this.reset();return true;}const p=this.players[id],cp=this.checkpoints[id];Object.assign(p,{x:cp.x,y:cp.y-p.h,vx:0,vy:0,grounded:true});h.invulnerable=2;this.respawns[id]=new PortalOpening({local:true});return false;}
  reset(){const characters=this.players.map(p=>p.character);Object.assign(this,new Stage3(characters,undefined,this.session,{routes:this.routes,assets:this.assets}));this.opening=new PortalOpening();}
  enterRoom(room){if(!ROOMS.includes(room))throw new Error('Unknown pyramid area');const points={exterior:[120,3000],counterweight:[180,2480],solar:[160,1680],secret:[150,2120],chamber:[440,760]};const [x,y]=points[room];this.players.forEach((p,id)=>Object.assign(p,{x:x+id*65,y:y-p.h,vx:0,vy:0,grounded:true}));this.room=room;this.camera=new PyramidCamera(this.players);this.camera.update(10,this.players);}
@@ -52,7 +54,8 @@ export class Stage3 {
  getHintMessage(){return 'Ancient Knowledge leest de verborgen tekens en gebruikt de staf. Mechanical Strength draagt onderdelen, beweegt sarcofagen en bedient de zware constructies. Onderzoek de beschadigde mechanismen samen.';}
  startAutoplay(){this.reset();this.autoplay=new Stage3Autoplay();}
  stopAutoplay(){this.autoplay=null;}
- draw(ctx,debug=false,bindings=[]){ctx.save();this.camera.apply(ctx);drawEgypt(ctx,this);for(const p of this.players){ctx.save();ctx.globalAlpha=this.respawns[p.id]?.active?this.respawns[p.id].playerOpacity:this.opening?.active?this.opening.playerOpacity:1;p.draw(ctx);ctx.restore();this.respawns[p.id]?.draw(ctx,[p]);}ctx.restore();drawHealth(ctx,this);
+ draw(ctx,debug=false,bindings=[]){ctx.save();const morph=this.destination?.route==='alternate'&&this.exitAnimation?this.exitAnimation.t:0;if(morph){ctx.translate(Math.sin(morph*19)*Math.min(3,morph),Math.cos(morph*17)*2);ctx.filter='hue-rotate('+morph*11+'deg) saturate('+ (1+morph*.12)+')';ctx.globalAlpha=Math.max(.12,1-Math.max(0,morph-5)/8);}this.camera.apply(ctx);drawEgypt(ctx,this);for(const p of this.players){ctx.save();ctx.globalAlpha*=this.respawns[p.id]?.active?this.respawns[p.id].playerOpacity:this.opening?.active?this.opening.playerOpacity:1;p.draw(ctx);ctx.restore();this.respawns[p.id]?.draw(ctx,[p]);}ctx.restore();drawHealth(ctx,this);
+ if(morph){ctx.save();ctx.fillStyle='rgba(28,38,77,'+Math.min(.6,morph*.06)+')';ctx.fillRect(0,0,1200,660);for(let i=0;i<70;i++){const a=i/70*Math.PI*2+morph,r=30+morph*10+(i%7)*25;ctx.fillStyle=i%2?'#b9eef5':'#f0d7a4';ctx.fillRect(600+Math.cos(a)*r*2,330+Math.sin(a)*r,3,3);}ctx.restore();}
  if(this.talk&&this.talkUntil>this.time)drawSpeechBubble(ctx,this.camera.point(this.players[this.talk.id]),this.talk.text,Math.min(1,this.talkUntil-this.time),{width:1200,height:660},{pointer:true});
  for(const [n,t]of Object.entries(this.taskTimes))drawTaskBanner(ctx,{title:taskLabel(n),subtitle:'COMPLETE!'},this.time-t,1200);
  if(this.secretAt!==undefined)drawTaskBanner(ctx,{title:'SECRET TASK',subtitle:'THE HIDDEN TOMB'},this.time-this.secretAt,1200);

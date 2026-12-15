@@ -80,6 +80,41 @@ export const STAGE_BRIEFINGS = {
       },
     ],
   },
+  3: {
+    id: 3,
+    label: 'STAGE 03',
+    name: 'ANCIENT EGYPT',
+    subtitle: 'Onder het zand bewaakt een piramide de volgende schakel.',
+    teamwork: 'Eén houdt het mechanisme vast. De ander vindt de doorgang.',
+    players: [
+      {
+        role: 'Spirit of Agility',
+        skill: {
+          icon: 'shrink',
+          title: 'VERKLEINEN',
+          description: 'Krimp bij een blauw oog en verken smalle doorgangen.',
+        },
+        weakness: {
+          icon: 'weak-grip',
+          title: 'WEINIG ARMKRACHT',
+          description: 'Heeft hulp nodig bij zware mechanismen.',
+        },
+      },
+      {
+        role: 'Spirit of Strength',
+        skill: {
+          icon: 'strength',
+          title: 'ZWARE MECHANISMEN',
+          description: 'Bedient contragewichten, grafdeksels en zonneschuiven.',
+        },
+        weakness: {
+          icon: 'no-shrink',
+          title: 'TE GROOT',
+          description: 'Heeft Agility nodig voor de smalle routes.',
+        },
+      },
+    ],
+  },
 };
 
 export function getStageBriefing(id) {

@@ -2,6 +2,7 @@ import { PortalOpening } from './stages/stage01/portalOpening.js';
 import { createFacilityHud } from './ui/facilityHud.js';
 import './ui/facilityHud.css';
 import './ui/jungleTheme.css';
+import './ui/egyptTheme.css';
 import { State, GameState } from './core/gameState.js';
 import { InputManager, interactionBindings } from './core/input.js';
 import { CHARACTERS } from './entities/player/characters.js';
@@ -60,7 +61,9 @@ async function start(stageId) {
   try {
     await Promise.all([
       preloadCharacterSprites(characters),
-      preloadImage(stageId === 1 ? BLASTER_GUN_SPRITE : STAGE2_BACKGROUND),
+      stageId === 3
+        ? Promise.resolve()
+        : preloadImage(stageId === 1 ? BLASTER_GUN_SPRITE : STAGE2_BACKGROUND),
       gameplayAudio.preload(),
       stageId === 2 ? preloadCraftAssets() : Promise.resolve(),
     ]);
@@ -161,7 +164,8 @@ function updateSimulation() {
         break;
       }
       if (stage.complete) {
-        ui.prepareStage(stage.id + 1);
+        if (stage.id === 3) ui.prepareDestination(stage.destination);
+        else ui.prepareStage(stage.id + 1);
         break;
       }
     }

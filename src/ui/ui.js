@@ -13,9 +13,11 @@ import { createAnimatedWorldBackground } from './animatedWorldBackground.js';
 import { systemMenuView } from './screens/systemMenuScreen.js';
 import { homepageMusic as defaultHomepageMusic } from '../core/audio.js';
 import { getStageBriefing } from './stageBriefings.js';
+import { egyptIntroView, animateEgyptIntro, destinationView } from './screens/egyptIntroScreen.js';
 
 const stageTransitions = {
   2: { view: completeView, animate: animateJungleIntro },
+  3: { view: egyptIntroView, animate: animateEgyptIntro },
 };
 
 export function directionalTarget(nodes, current, direction) {
@@ -62,6 +64,7 @@ export function createUI({
     game = document.querySelector('#game'),
     app = document.querySelector('#app');
   let panel = null,
+    destination = null,
     returnPanel = null,
     editingSelect = null,
     setupStep = 0,
@@ -169,14 +172,22 @@ export function createUI({
       inGame = playing || paused || mapping,
       complete = state.current === State.STAGE_COMPLETE,
       jungle =
-        complete ||
+        (complete && setupStage === 2 && !destination) ||
         (inGame ? getStage()?.id === 2 : state.current === State.SETUP && setupStage === 2);
     world.setView(!inGame && !jungle, state.current === State.MENU && !panel);
     app.classList.toggle('facility-session', inGame && !jungle);
     app.classList.toggle('jungle-session', jungle);
+    const egypt = inGame
+      ? getStage()?.id === 3
+      : (state.current === State.SETUP || complete) && (setupStage === 3 || !!destination);
+    app.classList.toggle('egypt-session', egypt);
     const levelLabel = document.getElementById('level-label');
     if (levelLabel)
-      levelLabel.innerHTML = jungle ? 'LEVEL 2 <i>/</i> JUNGLE' : 'LEVEL 1 <i>/</i> ONTDEKKEN';
+      levelLabel.innerHTML = egypt
+        ? 'STAGE 03 <i>/</i> ANCIENT EGYPT'
+        : jungle
+          ? 'LEVEL 2 <i>/</i> JUNGLE'
+          : 'LEVEL 1 <i>/</i> ONTDEKKEN';
     game.hidden = !inGame;
     document.querySelector('#pause').hidden = !playing;
     screen.hidden = playing || mapping;
@@ -196,7 +207,31 @@ export function createUI({
     else if (state.current === State.MENU) renderMenu();
     else if (state.current === State.SETUP) renderSetup();
     else if (paused) renderPause();
-    else if (complete) {
+    else if (complete && destination) {
+      screen.innerHTML = destinationView(destination);
+      bind('replay', () => {
+        destination = null;
+        start(3);
+      });
+      bind('main-menu', mainMenu);
+      bind('enter-destination', async () => {
+        const node = document.getElementById('enter-destination');
+        if (node.disabled) return;
+        node.disabled = true;
+        try {
+          await destination.enter({
+            level: destination.level,
+            route: destination.route,
+            gems: { ...destination.gems },
+          });
+        } catch {
+          if (document.getElementById('enter-destination') !== node) return;
+          document.getElementById('destination-status').textContent =
+            'De volgende wereld is even niet bereikbaar. Probeer opnieuw.';
+          node.disabled = false;
+        }
+      });
+    } else if (complete) {
       const stageId = setupStage;
       const transition = stageTransitions[stageId];
       screen.innerHTML = transition.view();
@@ -235,11 +270,13 @@ export function createUI({
     focusReturnAction();
   }
   function prepareStage(stageId) {
+    destination = null;
     setupStage = stageId;
     setupStep = 0;
     state.set(stageId === 1 ? State.SETUP : State.STAGE_COMPLETE);
   }
   function mainMenu() {
+    destination = null;
     panel = null;
     returnPanel = null;
     state.set(State.MENU);
@@ -587,6 +624,10 @@ export function createUI({
     render,
     closePanel,
     prepareStage,
+    prepareDestination(next) {
+      destination = next;
+      state.set(State.STAGE_COMPLETE);
+    },
     navigate({ direction, confirm, back, menu }) {
       if (direction || confirm) screen.classList.toggle('navigating', true);
       if (panel === 'controllers') refreshPads();

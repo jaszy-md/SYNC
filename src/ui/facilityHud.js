@@ -46,6 +46,7 @@ export function createFacilityHud({ state, getStage, returnToWorld }) {
     );
     const slot = gemSlots[slotIndex].node.getBoundingClientRect();
     gemFlight.classList?.toggle('green', flight.color === 'green');
+    gemFlight.classList?.toggle('gold', flight.color === 'gold');
     const startX = rect.left + (flight.x * rect.width) / stage01Config.width;
     const startY = rect.top + (flight.y * rect.height) / stage01Config.height;
     const t = Math.min(1, flight.t);

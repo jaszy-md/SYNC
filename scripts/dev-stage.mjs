@@ -8,7 +8,7 @@ const diamondByStage = new Map([
 ]);
 const [number, ...options] = process.argv.slice(2);
 const stageId = Number(number);
-const usage = `Usage: npm run stage${stageId} -- [--diamond | --diamonds=stage1] [--at=bridge|gate|portal|maze|diamond|windtempel|lier]`;
+const usage = `Usage: npm run stage${stageId} -- [--diamond | --diamonds=stage1] [--at=${stageId === 3 ? 'exterior|counterweight|solar|secret|chamber' : 'bridge|gate|portal|maze|diamond|windtempel|lier'}] [--check]`;
 // Stage 2 test shortcuts: skip straight to a later point of the stage.
 const SKIP_POINTS = ['bridge', 'gate', 'portal', 'maze', 'diamond', 'windtempel', 'lier'];
 const info = (message) => console.log(`[SYNC DEV] ${message}`);
@@ -29,14 +29,16 @@ async function launch() {
   }
   const atOption = options.find((arg) => arg.startsWith('--at='));
   const at = atOption?.slice('--at='.length);
-  const diamondOptions = options.filter((arg) => arg !== atOption);
+  const diamondOptions = options.filter((arg) => arg !== atOption && arg !== '--check');
   const [option] = diamondOptions;
   const unknown = diamondOptions.find(
     (arg) => arg !== '--diamond' && !arg.startsWith('--diamonds='),
   );
   if (unknown !== undefined) return fail(`Unknown option: ${unknown}`, usage);
   if (diamondOptions.length > 1) return fail('Specify at most one diamond option.', usage);
-  if (atOption && (stageId !== 2 || !SKIP_POINTS.includes(at)))
+  const skips =
+    stageId === 3 ? ['exterior', 'counterweight', 'solar', 'secret', 'chamber'] : SKIP_POINTS;
+  if (atOption && (![2, 3].includes(stageId) || !skips.includes(at)))
     return fail(`Unknown skip point: ${atOption}`, usage);
   if (!AVAILABLE_STAGES.includes(stageId)) {
     return fail(`Stage ${stageId} is not built yet.`, undefined, 1);
@@ -55,6 +57,12 @@ async function launch() {
     sources = earlierDiamonds.filter((source) => requestedIds.has(`stage${source}`));
   }
 
+  if (options.includes('--check')) {
+    info(
+      JSON.stringify({ stageId, gems: sources.map((source) => diamondByStage.get(source)), at }),
+    );
+    return;
+  }
   process.env.NODE_ENV = 'development';
   const { createServer } = await import('vite');
   const server = await createServer({

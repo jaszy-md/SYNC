@@ -4,6 +4,6 @@ export const STAGE3_ROUTES = {
   alternate: { level: 5, label: 'Level 5 · Ancient Egypt', enter: null },
 };
 export function destinationFor(route, session, routes = STAGE3_ROUTES) {
-  if(!Object.hasOwn(routes,route)) throw new Error(`Unknown exit route: ${route}`);
-  return {...routes[route],route,gems:{...session.gems}};
+  if (!Object.hasOwn(routes, route)) throw new Error(`Unknown exit route: ${route}`);
+  return { ...routes[route], route, gems: { ...session.gems } };
 }

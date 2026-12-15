@@ -16,12 +16,17 @@ test('the project exposes only Stage 1, 2 and 3 launch scripts', () => {
   );
 });
 
-test('Stage 3 accepts the diamond option and exits before starting Vite', () => {
-  for (const args of [['3'], ['3', '--diamond']]) {
+test('Stage 3 validates launch options without starting Vite', () => {
+  for (const args of [
+    ['3', '--check'],
+    ['3', '--diamond', '--check'],
+  ]) {
     const result = launch(...args);
-    assert.equal(result.status, 1);
-    assert.equal(result.stderr.trim(), '[SYNC DEV] Stage 3 is not built yet.');
-    assert.equal(result.stdout, '');
+    assert.equal(result.status, 0);
+    assert.equal(result.stderr, '');
+    const config = JSON.parse(result.stdout.trim().replace('[SYNC DEV] ', ''));
+    assert.equal(config.stageId, 3);
+    assert.deepEqual(config.gems, args.includes('--diamond') ? ['blue', 'green'] : []);
   }
 });
 
@@ -29,10 +34,7 @@ test('invalid arguments produce actionable errors and usage', () => {
   for (const stage of ['0', '2.5', '5']) {
     const result = launch(stage);
     assert.equal(result.status, 2);
-    assert.equal(
-      result.stderr.trim(),
-      '[SYNC DEV] Invalid stage. Available stages: 1, 2, 3 (Stage 3 not built yet).',
-    );
+    assert.equal(result.stderr.trim(), '[SYNC DEV] Invalid stage. Available stages: 1, 2, 3.');
   }
   for (const [args, message] of [
     [['2', '--example'], /Unknown option: --example/],

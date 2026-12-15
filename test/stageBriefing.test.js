@@ -45,7 +45,7 @@ test('same briefing view accepts alternate presentation data and Stage 2 placeho
   assert.match(html, /CONFIGURABLE MISSION/);
   assert.match(html, /Custom briefing copy/);
   assert.equal((html.match(/CUSTOM SKILL/g) ?? []).length, 2);
-  assert.deepEqual(Object.keys(STAGE_BRIEFINGS), ['1', '2']);
+  assert.deepEqual(Object.keys(STAGE_BRIEFINGS), ['1', '2', '3']);
   const jungle = rolesView([0, 1], [null, null], getStageBriefing(2));
   assert.match(jungle, /data-stage="2"/);
   assert.doesNotMatch(jungle, /To be determined/);

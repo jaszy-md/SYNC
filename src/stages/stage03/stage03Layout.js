@@ -18,26 +18,38 @@ export const COUNTERWEIGHT = {
   latch: { x: 875, y: 310, w: 40, h: 40 },
 };
 export const SOLAR = {
-  steps: [ { x: 200,y:520,w:90,h:60 },{ x:290,y:460,w:90,h:18 },{ x:380,y:400,w:105,h:18 } ],
-  reader: { x:420,y:350,w:40,h:50 },
-  shutter: { x:125,y:530,w:42,h:50 },
-  dials: ['sun','wave','eye'].map((symbol,i)=>({x:630+i*110,y:532,w:50,h:48,symbol})),
-  spikes: { x:555,y:567,w:400,h:13 },
-  code: ['eye','sun','wave'],
+  steps: [
+    { x: 200, y: 520, w: 90, h: 60 },
+    { x: 290, y: 460, w: 90, h: 18 },
+    { x: 380, y: 400, w: 105, h: 18 },
+  ],
+  reader: { x: 420, y: 350, w: 40, h: 50 },
+  shutter: { x: 125, y: 530, w: 42, h: 50 },
+  dials: ['sun', 'wave', 'eye'].map((symbol, i) => ({
+    x: 630 + i * 110,
+    y: 532,
+    w: 50,
+    h: 48,
+    symbol,
+  })),
+  spikes: { x: 555, y: 567, w: 400, h: 13 },
+  code: ['eye', 'sun', 'wave'],
 };
 export const SECRET = {
-  crack: {x:960,y:520,w:38,h:60},
-  seal: {x:1015,y:545,w:30,h:35},
-  wheel: {x:350,y:535,w:45,h:45},
-  rune: {x:505,y:535,w:35,h:45},
-  arch: {x:580,y:130,w:90,h:424},
-  lid: {x:710,y:510,w:90,h:70},
-  gem: {x:870,y:536,w:30,h:44},
-  exit: {x:20,y:460,w:65,h:120},
+  crack: { x: 960, y: 520, w: 38, h: 60 },
+  seal: { x: 1015, y: 545, w: 30, h: 35 },
+  wheel: { x: 350, y: 535, w: 45, h: 45 },
+  rune: { x: 505, y: 535, w: 35, h: 45 },
+  arch: { x: 580, y: 130, w: 90, h: 424 },
+  lid: { x: 710, y: 510, w: 90, h: 70 },
+  gem: { x: 870, y: 536, w: 30, h: 44 },
+  exit: { x: 20, y: 460, w: 65, h: 120 },
 };
 export function roomSolids(room, liftY = 565, lid = 0) {
-  if(room==='counterweight') return [floor, {...COUNTERWEIGHT.lift,y:liftY},COUNTERWEIGHT.ledge,COUNTERWEIGHT.tunnel];
-  if(room==='solar') return [floor,...SOLAR.steps];
-  if(room==='secret') return [floor,SECRET.arch,{...SECRET.lid,y:SECRET.lid.y-lid*100}];
+  if (room === 'counterweight')
+    return [floor, { ...COUNTERWEIGHT.lift, y: liftY }, COUNTERWEIGHT.ledge, COUNTERWEIGHT.tunnel];
+  if (room === 'solar') return [floor, ...SOLAR.steps];
+  if (room === 'secret')
+    return [floor, SECRET.arch, { ...SECRET.lid, y: SECRET.lid.y - lid * 100 }];
   return [floor];
 }

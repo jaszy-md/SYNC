@@ -91,10 +91,10 @@ export function completeView() {
   );
 }
 
-export function animateJungleIntro(scene, crew, characters, app) {
+export function animateJungleIntro(scene, crew, characters, app, options = {}) {
   const sceneCtx = scene.getContext?.('2d');
   const crewCtx = crew.getContext?.('2d');
-  if (sceneCtx && !app.style.getPropertyValue('--jungle-backdrop')) {
+  if (sceneCtx && !options.background && !app.style.getPropertyValue('--jungle-backdrop')) {
     app.style.setProperty('--jungle-backdrop', `url("${getJungleBackdrop().toDataURL()}")`);
   }
   // The homepage entry sends the rightmost traveler in first. Player 1 leads.
@@ -110,7 +110,7 @@ export function animateJungleIntro(scene, crew, characters, app) {
   const spriteHeight = Math.max(...poses.map(({ h }) => h));
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const started = performance.now();
-  const startButton = crew.parentElement?.querySelector('#start-stage-2');
+  const startButton = crew.parentElement?.querySelector(options.buttonId ?? '#start-stage-2');
   let frame;
   let layout;
   let requestedAt;
@@ -206,7 +206,7 @@ export function animateJungleIntro(scene, crew, characters, app) {
       onDepart && now >= departureAt
         ? (now - departureAt) * (reduced ? DEPARTURE_DURATION / 320 : 1 / 1000)
         : null;
-    if (sceneCtx) drawJungle(sceneCtx, scene.width, scene.height, reduced ? 0 : elapsed / 1000);
+    if (sceneCtx) (options.background ?? drawJungle)(sceneCtx, scene.width, scene.height, reduced ? 0 : elapsed / 1000);
     if (crewCtx) drawCrew(elapsed, entryElapsed, reduced);
     if (entryElapsed >= DEPARTURE_DURATION) {
       const finish = onDepart;

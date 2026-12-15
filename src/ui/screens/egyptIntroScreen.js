@@ -1,52 +1,18 @@
+import { completeView, animateJungleIntro } from './completeScreen.js';
 import { button } from '../components/button.js';
 import { drawExterior } from '../../stages/stage03/stage03View.js';
 
 export function egyptIntroView() {
-  return (
-    '<div class="sheet egypt-intro"><canvas id="jungle-intro-scene" width="1200" height="660" aria-hidden="true"></canvas><canvas id="jungle-intro-crew" hidden></canvas><div class="egypt-intro-copy"><p class="eyebrow">STAGE 02 COMPLETED!</p><h2>ANCIENT EGYPT</h2><p>De jungle maakt plaats voor zand.<br>Wat wacht er achter de oude piramide?</p>' +
-    button('start-stage-3', 'START STAGE 3', 'primary') +
-    '<div class="egypt-intro-links">' +
-    button('replay', 'Stage 2 opnieuw', 'ghost') +
-    button('main-menu', 'Hoofdmenu', 'ghost') +
-    '</div></div></div>'
-  );
+  return completeView().replace('sheet jungle-intro','sheet jungle-intro egypt-intro')
+    .replaceAll('start-stage-2','start-stage-3').replaceAll('STAGE 1','STAGE 2')
+    .replaceAll('Stage 1','Stage 2').replace('START STAGE 2','START STAGE 3')
+    .replace('diep verborgen in de jungle.','achter de poort van een eeuwenoude piramide.');
 }
-export function animateEgyptIntro(scene) {
-  const ctx = scene.getContext?.('2d');
-  const reduced = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  let frame,
-    stopped = false,
-    departure = null;
-  const start = performance.now();
-  const draw = (now) => {
-    if (stopped) return;
-    if (ctx) {
-      drawExterior(ctx, reduced ? 0 : (now - start) / 1000);
-      if (departure) {
-        ctx.fillStyle = `rgba(12,20,26,${Math.min(1, (now - departure.at) / 600)})`;
-        ctx.fillRect(0, 0, 1200, 660);
-      }
-    }
-    if (departure && now - departure.at >= 600) {
-      const finish = departure.finish;
-      departure = null;
-      finish();
-      return;
-    }
-    if (!reduced || departure) frame = requestAnimationFrame(draw);
-  };
-  frame = requestAnimationFrame(draw);
-  return {
-    teleport(finish) {
-      if (departure) return;
-      departure = { finish, at: performance.now() };
-      if (reduced) frame = requestAnimationFrame(draw);
-    },
-    stop() {
-      stopped = true;
-      cancelAnimationFrame(frame);
-    },
-  };
+export function animateEgyptIntro(scene, crew, characters, app) {
+  return animateJungleIntro(scene,crew,characters,app,{
+    buttonId:'#start-stage-3',
+    background:(ctx,_w,_h,time)=>drawExterior(ctx,time),
+  });
 }
 export function destinationView(destination) {
   const alternate = destination.route === 'alternate';

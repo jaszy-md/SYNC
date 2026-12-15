@@ -10,6 +10,7 @@ import {
   SOLAR as S,
   SECRET as G,
   ENTRANCE as E,
+  roomDoor,
 } from './stage03Layout.js';
 import { PortalOpening } from '../stage01/portalOpening.js';
 import { inReach, setPlayerScale, sizedRect } from '../stage02/gate/forgottenGate.js';
@@ -102,7 +103,7 @@ export class Stage3 {
       this.counterweight.update(dt, this, inputs);
       this.solids = roomSolids(this.room, this.counterweight.liftY);
     }
-    if (this.room === 'counterweight' || this.room === 'secret') {
+    if (this.room === 'secret') {
       const p = this.players[0],
         rune = this.room === 'secret' ? G.rune : C.rune;
       if (inputs[0].interact && !this.respawns[0]?.active && inReach(p, rune)) {
@@ -124,33 +125,19 @@ export class Stage3 {
       if (!this.respawns[id]?.active) p.update(inputs[id], dt, this.solids, WORLD.width);
     });
     checkTraps(this);
-    if (this.room === 'exterior' && !this.entranceOpen) {
-      const together = this.players.every(
-        (p, id) =>
-          p.grounded &&
-          p.x + p.w / 2 >= 900 + id * 115 &&
-          p.x + p.w / 2 <= 948 + id * 115 &&
-          false,
-      );
-      this.entryHold = together ? Math.min(1, this.entryHold + dt) : 0;
-      if (this.entryHold >= 1) {
-        this.entranceOpen = true;
-        gateSounds.stone();
-      }
-    }
     if (
       this.room === 'exterior' &&
       this.entranceOpen &&
-      this.players.every((p) => inReach(p, door))
+      this.players.every((p) => inReach(p, roomDoor(this.room)))
     )
       this.goTo('counterweight');
     if (
       this.room === 'counterweight' &&
       this.counterweight.done &&
-      this.players.every((p) => inReach(p, door))
+      this.players.every((p) => inReach(p, roomDoor(this.room)))
     )
       this.goTo('solar');
-    if (this.room === 'solar' && this.solar.done && this.players.every((p) => inReach(p, door)))
+    if (this.room === 'solar' && this.solar.done && this.players.every((p) => inReach(p, roomDoor(this.room))))
       this.goTo('chamber');
     if (
       this.room === 'secret' &&
@@ -315,14 +302,12 @@ export class Stage3 {
   interactionTargets(id) {
     if (this.respawns[id]?.active || this.transition || this.exitAnimation) return [];
     if (this.room === 'exterior')
-      return this.entranceOpen ? [] : [{ x: 900 + id * 115, y: 570, w: 48, h: 10 }];
+      return this.entranceOpen ? [] : id===1?[E.winch]:E.locks;
     if (this.room === 'counterweight')
       return id === 1
         ? [C.winch]
         : [
-            C.rune,
-            ...(!this.counterweight.done ? [C.latch] : []),
-            ...(this.secret.reveal > 0 ? [G.seal] : []),
+            C.latch,
           ];
     if (this.room === 'solar')
       return this.solar.done ? [] : id === 0 ? [S.reader] : [S.shutter, ...S.dials];

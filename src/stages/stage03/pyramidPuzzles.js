@@ -13,8 +13,10 @@ export class CounterweightPuzzle {
   charge = 0;
   done = false;
   held = false;
+  remote=false;
   update(dt, stage, inputs) {
-    this.held = using(stage, 1, C.winch, inputs);
+    if(inputs[0].interact && using(stage,0,C.latch,[{...inputs[0],interactHeld:true},inputs[1]])) this.remote=true;
+    this.held = this.remote?using(stage,0,C.latch,inputs):using(stage, 1, C.winch, inputs);
     const before = this.liftY;
     this.liftY = Math.max(
       350,
@@ -30,14 +32,13 @@ export class CounterweightPuzzle {
       )
         p.y += this.liftY - before;
     if (this.done) return;
-    const p = stage.players[0];
-    const latch =
-      using(stage, 0, C.latch, inputs) && p.sizeScale === 0.4 && this.held && this.liftY <= 351;
+    const p = stage.players[1];
+    const latch = this.remote && this.held && this.liftY<=351 && p.grounded && Math.abs(p.y+p.h-350)<2 && p.x>=430;
     this.charge = latch ? Math.min(1, this.charge + dt) : 0;
     if (this.charge >= 1) {
       this.done = true;
       gateSounds.treasure();
-      stage.taskCompleted(1);
+      stage.say(1,'De bovenste galerij! Samen verder omhoog.');
     }
   }
 }

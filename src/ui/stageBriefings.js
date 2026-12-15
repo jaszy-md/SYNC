@@ -81,38 +81,12 @@ export const STAGE_BRIEFINGS = {
     ],
   },
   3: {
-    id: 3,
-    label: 'STAGE 03',
-    name: 'ANCIENT EGYPT',
-    subtitle: 'Onder het zand bewaakt een piramide de volgende schakel.',
-    teamwork: 'Eén houdt het mechanisme vast. De ander vindt de doorgang.',
-    players: [
-      {
-        role: 'Spirit of Agility',
-        skill: {
-          icon: 'shrink',
-          title: 'VERKLEINEN',
-          description: 'Krimp bij een blauw oog en verken smalle doorgangen.',
-        },
-        weakness: {
-          icon: 'weak-grip',
-          title: 'WEINIG ARMKRACHT',
-          description: 'Heeft hulp nodig bij zware mechanismen.',
-        },
-      },
-      {
-        role: 'Spirit of Strength',
-        skill: {
-          icon: 'strength',
-          title: 'ZWARE MECHANISMEN',
-          description: 'Bedient contragewichten, grafdeksels en zonneschuiven.',
-        },
-        weakness: {
-          icon: 'no-shrink',
-          title: 'TE GROOT',
-          description: 'Heeft Agility nodig voor de smalle routes.',
-        },
-      },
+    id:3,label:'STAGE 03',name:'ANCIENT EGYPT',
+    subtitle:'Veranker oude machines. Leid het licht naar de top.',
+    teamwork:'Wissel de bediening over: niemand bereikt de top alleen.',
+    players:[
+      {role:'Lichtdrager',skill:{icon:'shoot',title:'ZONNESTAF',description:['Vindt en gebruikt de Egyptische staff.','Schiet lichtenergie naar ontvankelijke kristallen.']},weakness:{icon:'warning',title:'ONSTABIELE ENERGIE',description:'Zonder de spiegel van je partner kaatst de energie terug.'}},
+      {role:'Ankerwachter',skill:{icon:'link',title:'VERANKEREN & RICHTEN',description:['Borgt kettingpoorten en neemt liftbediening over.','Richt spiegels en houdt vallen veilig.']},weakness:{icon:'warning',title:'GEBONDEN AAN DE MACHINE',description:'Tijdens het verankeren moet je bij het mechanisme blijven. Je partner moet je doorgang vrijmaken.'}},
     ],
   },
 };

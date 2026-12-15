@@ -1,7 +1,8 @@
 import {
   WORLD,
   TITLES,
-  door,
+  roomDoor,
+  ELEVATION,
   COUNTERWEIGHT as C,
   SOLAR as S,
   SECRET as G,
@@ -66,6 +67,7 @@ export function drawExterior(ctx, time = 0, assets = egyptAssets) {
 }
 
 export function drawEgypt(ctx, stage) {
+  const door=roomDoor(stage.room);
   const assets = stage.assets ?? egyptAssets;
   const time = stage.motion?.matches ? 0 : stage.time;
   if (stage.room === 'exterior') drawExterior(ctx, time, assets);
@@ -150,7 +152,7 @@ export function drawEgypt(ctx, stage) {
     for(let i=0;i<6;i++) {const a=i*Math.PI/3+stage.entrance.progress*12;ctx.beginPath();ctx.moveTo(885,550);ctx.lineTo(885+Math.cos(a)*25,550+Math.sin(a)*25);ctx.stroke();}
     E.locks.forEach((s,i)=>{assets.sandstone(ctx,s.x-8,s.y-8,52,53);ctx.strokeStyle=i<stage.entrance.released?'#a7f2ce':'#f6ce73';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(s.x+18,s.y+40);ctx.lineTo(s.x+(i<stage.entrance.released?35:3),s.y+5);ctx.stroke();assets.glyph(ctx,s.x+18,s.y-24,i?'sun':'eye',ctx.strokeStyle);});
   }
-  if (stage.room === 'exterior')
+  if (false)
     for (const [id, x] of [900, 1015].entries()) {
       ctx.fillStyle = stage.entryHold > 0 ? '#99e4da' : '#654f37';
       ctx.fillRect(x, 570, 48, 10);
@@ -160,6 +162,7 @@ export function drawEgypt(ctx, stage) {
   ctx.textAlign = 'center';
   ctx.font = '700 22px monospace';
   ctx.fillText(TITLES[stage.room], 600, 86);
+  ctx.font='12px monospace';ctx.fillStyle='#9dcac8';ctx.fillText(`${ELEVATION[stage.room]} M · ${stage.room==='exterior'?'VOET VAN DE PIRAMIDE':'DE WEG NAAR DE TOP'}`,600,106);
   if (stage.room === 'counterweight') {
     const p = stage.counterweight;
     ctx.strokeStyle = '#a78b59';
@@ -190,8 +193,8 @@ export function drawEgypt(ctx, stage) {
     ctx.fillStyle = p.done ? '#88e9c2' : '#c6a262';
     ctx.fillRect(C.latch.x, 325, 40, 12);
     assets.glyph(ctx, 895, 305, 'ankh', p.charge ? '#baf4d0' : '#d6b97e');
-    ctx.fillStyle = '#061826';
-    ctx.fillRect(650, 324, 105, 26);
+    ctx.strokeStyle='#4b9297';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(500,350);ctx.lineTo(500,175);ctx.lineTo(895,175);ctx.lineTo(895,310);ctx.stroke();
+    ctx.fillStyle='#e2d5a1';ctx.font='13px monospace';ctx.fillText(p.remote?'BOVENBEDIENING ACTIEF':'LIFT · BEDIENING OVERDRAGEN',755,205);
     ctx.fillStyle = p.done ? '#8aebc4' : '#baa076';
     ctx.fillRect(870, 365, 50 * (p.done ? 1 : p.charge), 4);
     ctx.strokeStyle = '#c1a477';

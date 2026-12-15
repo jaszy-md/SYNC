@@ -1,4 +1,4 @@
-import { WORLD, TITLES, door } from './stage03Layout.js';
+import { WORLD, TITLES, door, COUNTERWEIGHT as C } from './stage03Layout.js';
 import { egyptAssets, polygon } from './egyptAssets.js';
 
 export function drawExterior(ctx, time = 0, assets = egyptAssets) {
@@ -39,4 +39,16 @@ export function drawEgypt(ctx, stage) {
   ctx.textAlign = 'center';
   ctx.font = '700 22px monospace';
   ctx.fillText(TITLES[stage.room], 600, 86);
+  if(stage.room==='counterweight') {
+    const p=stage.counterweight;
+    ctx.strokeStyle='#a78b59';ctx.lineWidth=4;
+    for(const x of [440,520]) {ctx.beginPath();ctx.moveTo(x,170);ctx.lineTo(x,p.liftY);ctx.stroke();}
+    ctx.strokeStyle=p.held?'#ffd18c':'#af8555';ctx.lineWidth=7;ctx.beginPath();ctx.arc(C.winch.x+22,550,25,0,Math.PI*2);ctx.stroke();
+    for(let i=0;i<4;i++){const a=i*Math.PI/2+(p.held?stage.time:0);ctx.beginPath();ctx.moveTo(312,550);ctx.lineTo(312+Math.cos(a)*25,550+Math.sin(a)*25);ctx.stroke();}
+    assets.glyph(ctx,586,337,'eye','#7ce9f4');
+    ctx.fillStyle=p.done?'#88e9c2':'#c6a262';ctx.fillRect(C.latch.x,325,40,12);
+    assets.glyph(ctx,895,305,'ankh',p.charge?'#baf4d0':'#d6b97e');
+    ctx.fillStyle='#061826';ctx.fillRect(650,324,105,26);
+    ctx.fillStyle=p.done?'#8aebc4':'#baa076';ctx.fillRect(870,365,50*(p.done?1:p.charge),4);
+  }
 }

@@ -12,7 +12,7 @@ export const COUNTERWEIGHT = {
   winch: { x: 290, y: 535, w: 44, h: 45 },
   lift: { x: 430, y: 565, w: 100, h: 15 },
   ledge: { x: 530, y: 350, w: 440, h: 24 },
-  tunnel: { x: 650, y: 290, w: 105, h: 34 },
+  tunnel: { x: 650, y: 130, w: 105, h: 194 },
   rune: { x: 570, y: 320, w: 32, h: 30 },
   latch: { x: 875, y: 310, w: 40, h: 40 },
 };

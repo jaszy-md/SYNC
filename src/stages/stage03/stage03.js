@@ -11,6 +11,8 @@ export class Stage3 {
     this.time = 0;
     this.room = 'exterior';
     this.complete = false;
+    this.entryHold = 0;
+    this.entranceOpen = false;
     this.solids = [floor];
     this.players = characters.map((character, id) => new Player(id, character,
       { x: 120 + id * 75, y: WORLD.ground - 56 }, { jumpSpeed: 500 }));
@@ -19,6 +21,11 @@ export class Stage3 {
   update(dt, inputs) {
     this.time += dt;
     this.players.forEach((p, id) => p.update(inputs[id], dt, this.solids, WORLD.width));
+    if(this.room==='exterior' && !this.entranceOpen) {
+      const together = this.players.every((p,id)=> p.grounded && p.x+p.w/2>=900+id*115 && p.x+p.w/2<=948+id*115 && inputs[id].interactHeld);
+      this.entryHold = together ? Math.min(1,this.entryHold+dt) : 0;
+      if(this.entryHold>=1) this.entranceOpen=true;
+    }
   }
   draw(ctx) {
     drawEgypt(ctx, this);

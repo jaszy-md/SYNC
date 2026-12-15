@@ -1,6 +1,7 @@
 import { WORLD, TITLES, door, COUNTERWEIGHT as C, SOLAR as S, SECRET as G } from './stage03Layout.js';
 import { egyptAssets, polygon } from './egyptAssets.js';
 import { trapState } from './pyramidTraps.js';
+import { CHAMBER } from './diamondChamber.js';
 
 export function drawExterior(ctx, time = 0, assets = egyptAssets) {
   const sky=ctx.createLinearGradient(0,0,0,580);sky.addColorStop(0,'#254256');sky.addColorStop(.65,'#d99b66');sky.addColorStop(1,'#edc389');ctx.fillStyle=sky;ctx.fillRect(0,0,1200,660);
@@ -70,6 +71,7 @@ export function drawEgypt(ctx, stage) {
     if(traps.stone) {const s=traps.stone;assets.sandstone(ctx,s.x,s.y,s.w,s.h,true);}
     for(let i=0;i<3;i++){ctx.fillStyle=i<p.matched?'#98efcc':'#39413a';ctx.fillRect(685+i*40,491,24,7);}
   }
+  if(stage.room==='chamber') drawChamber(ctx,stage,assets);
   if(stage.room==='secret') {
     ctx.fillStyle='#061826';ctx.fillRect(580,554,90,26);
     assets.glyph(ctx,522,550,'eye','#8ce9ee');
@@ -80,4 +82,32 @@ export function drawEgypt(ctx, stage) {
     ctx.fillStyle='#14222a';ctx.fillRect(G.exit.x,G.exit.y,G.exit.w,G.exit.h);
     ctx.fillStyle='#ddc598';ctx.font='22px monospace';ctx.fillText('←',52,520);
   }
+}
+
+function drawChamber(ctx,stage,assets) {
+  const c=stage.chamber;
+  assets.sandstone(ctx,410,395,320,185,true);
+  ['blue','green','gold'].forEach((color,i)=>{
+    const x=480+i*90,y=455,owned=stage.session.gems[color];
+    const tint=['#71dcff','#7cf2aa','#f9d074'][i];
+    ctx.save();ctx.shadowColor=tint;ctx.shadowBlur=owned?20:0;
+    polygon(ctx,[[x,y-22],[x+17,y],[x,y+22],[x-17,y]],owned?tint:'#263236',owned?'#fff3d4':'#82775b');ctx.restore();
+    assets.glyph(ctx,x,505,['eye','wave','sun'][i],'#846a45');
+  });
+  CHAMBER.contacts.forEach((s,id)=>assets.glyph(ctx,s.x+22,550,id?'ankh':'eye',c.charge>0?'#fff1ba':'#cfa465',30));
+  ctx.fillStyle='#ffdc8a';ctx.fillRect(480,535,180*c.charge/2,4);
+  for(const route of ['regular','alternate']) {
+    const s=CHAMBER[route],open=route==='regular'||c.unlockedAt!==null;
+    assets.sandstone(ctx,s.x-14,s.y-20,s.w+28,s.h+20,true);
+    ctx.fillStyle='#111f26';ctx.fillRect(s.x,s.y,s.w,s.h);
+    if(open) {
+      const color=route==='regular'?'#65d9ff':'#f9d17a';
+      ctx.save();ctx.strokeStyle=color;ctx.shadowColor=color;ctx.shadowBlur=25;ctx.lineWidth=4;
+      ctx.beginPath();ctx.ellipse(s.x+s.w/2,s.y+s.h/2,32,59,0,0,Math.PI*2);ctx.stroke();
+      ctx.globalAlpha=.2;ctx.fillStyle=color;ctx.fill();ctx.globalAlpha=1;
+      for(let i=0;i<14;i++){const a=i/14*Math.PI*2+stage.time;ctx.fillRect(s.x+s.w/2+Math.cos(a)*25,s.y+s.h/2+Math.sin(a)*52,2,3);}ctx.restore();
+    }
+    ctx.fillStyle=open?'#f2dfb6':'#8c826d';ctx.font='700 14px monospace';ctx.fillText(route==='regular'?'LEVEL 2':'LEVEL 5',s.x+s.w/2,420);
+  }
+  if(c.unlockedAt!==null && stage.time-c.unlockedAt<1.5) {ctx.fillStyle=`rgba(255,215,132,${Math.sin((stage.time-c.unlockedAt)/1.5*Math.PI)*.35})`;ctx.fillRect(0,0,1200,660);}
 }

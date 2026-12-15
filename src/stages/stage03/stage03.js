@@ -12,11 +12,16 @@ import { drawTaskBanner, taskLabel } from '../../ui/components/taskBanner.js';
 import { drawControlHints } from '../../ui/controlHints.js';
 import { drawSpeechBubble } from '../../ui/components/speechBubble.js';
 import { drawEgypt } from './stage03View.js';
+import { DiamondChamber, CHAMBER } from './diamondChamber.js';
+import { STAGE3_ROUTES } from './stage03Transitions.js';
 
 export class Stage3 {
   id = 3;
-  constructor(characters, _random, session = createSessionState()) {
+  constructor(characters, _random, session = createSessionState(), { routes = STAGE3_ROUTES, assets } = {}) {
     this.session = session;
+    this.routes=routes;
+    this.assets=assets;
+    this.chamber=new DiamondChamber();
     this.time = 0;
     this.room = 'exterior';
     this.complete = false;
@@ -36,6 +41,7 @@ export class Stage3 {
   update(dt, inputs) {
     if(this.opening?.active) return;
     this.time += dt;
+    if(this.exitAnimation) {this.exitAnimation.t+=dt;if(this.exitAnimation.t>=this.exitAnimation.duration) this.complete=true;return;}
     if(this.gemFlight) {
       this.gemFlight.t=Math.min(1,this.gemFlight.t+dt/1.2);
       if(this.gemFlight.t>=1) {this.session.gems.gold=true;this.gemFlight=null;}
@@ -67,6 +73,7 @@ export class Stage3 {
       }
     }
     if(this.room==='solar') this.solar.update(dt,this,inputs);
+    if(this.room==='chamber') this.chamber.update(dt,this,inputs);
     this.players.forEach((p, id) => {if(!this.respawns[id]?.active) p.update(inputs[id], dt, this.solids, WORLD.width);});
     checkTraps(this);
     if(this.room==='exterior' && !this.entranceOpen) {
@@ -106,10 +113,11 @@ export class Stage3 {
     if(this.room==='counterweight') return 'Strength houdt het zware wiel vast. Agility rijdt mee op de lift, krimpt bij het blauwe oog en kruipt door de smalle spleet. Houd achter de spleet de grendel vast terwijl Strength blijft draaien. Daarna kunnen jullie samen verder.';
     if(this.room==='solar') return 'Strength opent de zware zonneschuif links. Agility klimt naar het oog bovenaan en houdt interactie vast: lees de lichttekens aan je partner voor. Strength kiest beneden de tekens in die volgorde. Het licht houdt de vloer veilig, maar let ook op het stof onder de vallende steen. Een verkeerde keuze ontregelt de vloer kort.';
     if(this.room==='secret') return 'Strength houdt het zware grafdeksel omhoog met het wiel. Agility krimpt bij het oog, kruipt onder de lage boog en verzamelt de ster achter het deksel. Houd het wiel ook op de terugweg vast. Verlaat de kamer samen via de deur links.';
+    if(this.room==='chamber') return ['blue','green','gold'].every(c=>this.session.gems[c])?'Drie sterren verzameld. Houd ieder een gouden contact vast om ze in het mechanisme te plaatsen. Kies daarna samen een portaal: blauw naar Level 2 of goud naar Level 5.':'Het blauwe portaal brengt jullie verder naar Level 2. Het driesterrenmechanisme is een extra route voor wie alle drie de diamanten heeft. Houd samen interactie vast in het blauwe portaal.';
     return 'Onderzoek de oude mechanismen samen.';
   }
   reset() {
-    Object.assign(this,new Stage3(this.players.map(p=>p.character),undefined,this.session));
+    Object.assign(this,new Stage3(this.players.map(p=>p.character),undefined,this.session,{routes:this.routes,assets:this.assets}));
     this.opening=new PortalOpening();
   }
   draw(ctx, debug=false, bindings=[]) {
@@ -117,11 +125,12 @@ export class Stage3 {
     this.players.forEach((p,id) => {ctx.save();ctx.globalAlpha=this.respawns[id]?.active?this.respawns[id].playerOpacity:1;if(this.health[id].invulnerable>0 && Math.floor(this.time*12)%2) ctx.globalAlpha*=.4;drawScaledPlayer(ctx,p);ctx.restore();this.respawns[id]?.draw(ctx,[p]);});
     drawHealth(ctx, this);
     for(const [n,at] of Object.entries(this.taskTimes)) drawTaskBanner(ctx,{title:taskLabel(n),subtitle:'COMPLETE!'},this.time-at,1200);
-    const targets=this.room==='counterweight'?[C.rune,C.latch,C.winch,...(this.secret.reveal>0?[G.seal]:[])]:this.room==='solar'?[S.reader,S.shutter,...S.dials]:this.room==='secret'?[G.wheel,G.rune,G.gem,G.exit]:[];
+    const targets=this.room==='counterweight'?[C.rune,C.latch,C.winch,...(this.secret.reveal>0?[G.seal]:[])]:this.room==='solar'?[S.reader,S.shutter,...S.dials]:this.room==='secret'?[G.wheel,G.rune,G.gem,G.exit]:this.room==='chamber'?[...CHAMBER.contacts,CHAMBER.regular,...(this.chamber.unlockedAt!==null?[CHAMBER.alternate]:[])]:[];
     drawControlHints(ctx,this,this.players.flatMap(p=>targets.filter(t=>inReach(p,t)).map(t=>({player:p,object:t,binding:bindings[p.id]??{label:p.id?'Enter':'E'}}))));
     if(this.talk?.until>this.time) drawSpeechBubble(ctx,this.players[this.talk.id],this.talk.text,Math.min(1,this.talk.until-this.time),WORLD,{pointer:true});
     if(this.secretAt!==undefined) drawTaskBanner(ctx,{title:'SECRET TASK',subtitle:'DERDE DIAMANT!'},this.time-this.secretAt,1200);
     if(debug) {ctx.strokeStyle='#ff7590';this.solids.forEach(s=>ctx.strokeRect(s.x,s.y,s.w,s.h));}
     if(this.transition) {ctx.fillStyle=`rgba(10,8,7,${Math.sin(Math.PI*this.transition.t)})`;ctx.fillRect(0,0,1200,660);}
+    if(this.exitAnimation) {ctx.fillStyle=`rgba(6,16,24,${Math.min(1,this.exitAnimation.t/1.2)})`;ctx.fillRect(0,0,1200,660);}
   }
 }

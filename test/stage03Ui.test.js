@@ -26,6 +26,17 @@ function setup(t, stage = { id: 3 }) {
 }
 const flush = () => new Promise((resolve) => setImmediate(resolve));
 
+test('Egypt controls assign the staff to the Lightkeeper for keyboard and controller', (t) => {
+  const app = setup(t, { id: 3, weaponOwner: 0 });
+  app.state.set(State.PAUSED);
+  app.click('controls');
+  assert.match(app.screen.innerHTML, /Lichtdrager/);
+  assert.match(app.screen.innerHTML, /Schieten \(zonnestaf\)/);
+  assert.doesNotMatch(app.screen.innerHTML, /Explorer|Energy Blaster/);
+  app.click('tab-gamepad');
+  assert.match(app.screen.innerHTML, /LB \/ L1 \/ L/);
+});
+
 test('pause autoplay button starts and stops the stage driver and resumes play', (t) => {
   let starts = 0,
     stops = 0;

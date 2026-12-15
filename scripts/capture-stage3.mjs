@@ -7,6 +7,7 @@ const [name, room = 'exterior', mode] = process.argv.slice(2);
 if (!name || !/^[\w-]+$/.test(name))
   throw new Error('Provide a screenshot filename (without extension)');
 const profile = await mkdtemp(join(tmpdir(), 'sync-stage3-'));
+const debugPort = 10000 + Math.floor(Math.random() * 30000);
 const chrome = spawn(
   process.env.STAGE3_CHROME ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe',
   [
@@ -14,7 +15,7 @@ const chrome = spawn(
     '--disable-gpu',
     '--no-first-run',
     '--no-default-browser-check',
-    '--remote-debugging-port=9333',
+    `--remote-debugging-port=${debugPort}`,
     '--remote-allow-origins=*',
     `--user-data-dir=${profile}`,
     'about:blank',
@@ -26,7 +27,7 @@ try {
   let tabs;
   for (let i = 0; i < 80; i++) {
     try {
-      tabs = await (await fetch('http://127.0.0.1:9333/json')).json();
+      tabs = await (await fetch(`http://127.0.0.1:${debugPort}/json`)).json();
       break;
     } catch {
       await new Promise((r) => setTimeout(r, 100));
@@ -100,6 +101,17 @@ try {
     throw new Error('Game preview failed to load');
   }
   await new Promise((r) => setTimeout(r, 600));
+  if (mode === '--demo') {
+    await evaluate(`(()=>{
+      const s=window.previewStage;s.startAutoplay();
+      for(let i=0;i<120*100;i++) {
+        if(s.opening?.active)s.opening.update(1/120);else s.update(1/120,[]);
+        if(s.room==='solar' && s.solar.matched===1 && s.solar.orientation===0 && s.players[0].grounded && s.players[0].y+s.players[0].h===220) {window.previewPaused=true;return;}
+      }
+      throw new Error('Autoplay did not reach the second energy gate');
+    })()`);
+    await new Promise((r) => setTimeout(r, 100));
+  }
   if (mode === '--verify') {
     for (const next of ['exterior', 'counterweight', 'solar', 'secret', 'chamber']) {
       await evaluate(`window.previewStage.enterRoom('${next}')`);
@@ -107,8 +119,20 @@ try {
     }
     await cdp('Page.navigate', { url: process.env.STAGE3_APP_URL ?? 'http://127.0.0.1:5174/' });
     await waitFor("!!document.getElementById('start-stage-3')");
+    if (
+      !(await evaluate(
+        "!!document.getElementById('jungle-intro-crew') && !document.getElementById('jungle-intro-crew').hidden && document.querySelector('.sheet').classList.contains('jungle-intro')",
+      ))
+    )
+      throw new Error('Shared crew transition is missing');
     await evaluate("document.getElementById('start-stage-3').click()");
     await waitFor('!!document.querySelector(\'[data-stage="3"]\')');
+    if (
+      !(await evaluate(
+        "document.getElementById('screen').textContent.includes('ZONNESTAF') && document.getElementById('screen').textContent.includes('Ankerwachter')",
+      ))
+    )
+      throw new Error('New Egypt skills missing');
     await evaluate("document.getElementById('play').click()");
     await waitFor("document.getElementById('game').hidden === false");
     await new Promise((r) => setTimeout(r, 2200));
@@ -134,13 +158,20 @@ try {
     // Verify pause/resume uses the existing controls and does not lose progress.
     await evaluate("document.getElementById('pause').click()");
     await waitFor("!!document.getElementById('resume')");
-    await evaluate("document.getElementById('resume').click()");
+    await evaluate("document.getElementById('autoplay').click()");
+    await new Promise((r) => setTimeout(r, 2200));
+    await evaluate("document.getElementById('pause').click()");
+    await waitFor("!!document.getElementById('autoplay')");
+    if (!(await evaluate("document.getElementById('autoplay').textContent.includes('stoppen')")))
+      throw new Error('Autoplay menu did not start');
+    await evaluate("document.getElementById('autoplay').click()");
     await waitFor("document.getElementById('screen').hidden === true");
     if (errors.length) throw new Error(JSON.stringify(errors));
     console.log(
       'Browser checks passed: five rooms, transition, briefing, keyboard input, gems, pause/resume.',
     );
   }
+  if (errors.length) throw new Error(JSON.stringify(errors));
   const shot = await cdp('Page.captureScreenshot', { format: 'png' });
   await mkdir('docs/stage3/screenshots', { recursive: true });
   await writeFile(`docs/stage3/screenshots/${name}.png`, Buffer.from(shot.data, 'base64'), {

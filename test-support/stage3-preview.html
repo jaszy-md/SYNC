@@ -39,7 +39,7 @@
         last = now;
         const actions = input.sample(stage.weaponOwner);
         while (accumulator >= 1 / 120) {
-          stage.update(1 / 120, actions);
+          if (!window.previewPaused) stage.update(1 / 120, actions);
           accumulator -= 1 / 120;
           actions.forEach((a) => {
             a.jump = false;

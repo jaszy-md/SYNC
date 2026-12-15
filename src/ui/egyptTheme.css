@@ -1,7 +1,18 @@
-.sheet.egypt-intro { background:#272f2b; border-color:#c5a666; }
-.egypt-intro::after { background:linear-gradient(90deg,#181f25fa 4%,#30291fe8 31%,#48382022 72%); }
-.egypt-intro .jungle-intro-copy h2 { color:#ffe2a0;text-shadow:3px 3px #4c3824; }
-.egypt-intro .primary {background:#ead192;color:#302b20;}
+.sheet.egypt-intro {
+  background: #272f2b;
+  border-color: #c5a666;
+}
+.egypt-intro::after {
+  background: linear-gradient(90deg, #181f25fa 4%, #30291fe8 31%, #48382022 72%);
+}
+.egypt-intro .jungle-intro-copy h2 {
+  color: #ffe2a0;
+  text-shadow: 3px 3px #4c3824;
+}
+.egypt-intro .primary {
+  background: #ead192;
+  color: #302b20;
+}
 .egypt-session {
   --accent: #edc47e;
 }

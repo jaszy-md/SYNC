@@ -369,6 +369,9 @@ export function createUI({
   }
 
   function renderControls() {
+    const egypt =
+      (state.current === State.SETUP && setupStage === 3) ||
+      (state.current === State.PAUSED && getStage().id === 3);
     const jungle =
       (state.current === State.SETUP && setupStage === 2) ||
       (state.current === State.PAUSED && getStage().id === 2);
@@ -376,7 +379,7 @@ export function createUI({
       ['A / D', 'W', 'S', 'E'],
       ['← / →', '↑', '↓', 'Enter'],
     ];
-    const rows =
+    let rows =
       controlsTab === 'keyboard'
         ? inputMethods(input.assignments).map((method, player) =>
             method.type === 'keyboard'
@@ -396,10 +399,32 @@ export function createUI({
               'X / □ / Y of RT / R2 / ZR',
             ],
           ];
+    if (egypt)
+      rows =
+        controlsTab === 'keyboard'
+          ? inputMethods(input.assignments).map((method, id) =>
+              method.type === 'keyboard'
+                ? [
+                    ...keyboardRows[method.layout],
+                    ...(id === 0 ? [method.layout === 0 ? 'F' : 'Rechter Ctrl'] : []),
+                  ]
+                : null,
+            )
+          : [
+              [
+                'Stick / D-pad',
+                'A / ✕',
+                'B / ○',
+                getStage()?.weaponOwner === 0 ? 'LB / L1 / L' : 'X / □ / Y',
+                'X / □ / Y of RT / R2 / ZR',
+              ],
+              ['Stick / D-pad', 'A / ✕', 'B / ○', 'X / □ / Y'],
+            ];
     screen.innerHTML = controlsView(
       jungle ? rows.map((keys) => keys?.slice(0, 4)) : rows,
       controlsTab,
       jungle,
+      egypt,
     );
     ['keyboard', 'gamepad'].forEach((t) =>
       bind(`tab-${t}`, () => {

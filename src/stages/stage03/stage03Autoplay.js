@@ -1,4 +1,5 @@
-import { COUNTERWEIGHT as C, SOLAR as S, SECRET as G } from './stage03Layout.js';
+import { gallerySaw } from './pyramidTraps.js';
+import { COUNTERWEIGHT as C, SECRET as G, ENTRANCE as E } from './stage03Layout.js';
 import { CHAMBER } from './diamondChamber.js';
 
 const idle = () => ({ move: 0, jump: false, crouch: false, interact: false, interactHeld: false });
@@ -57,44 +58,118 @@ export class Stage3Autoplay {
   index = 0;
   constructor() {
     this.steps = [
-      walk('Samen naar de ingang', [912, 1027]),
-      wait('Piramide openen', (s) => s.entranceOpen, [0, 1]),
+      walk('Naar de kettingpoort', [400, 400]),
+      jump('Eerste buitentrede', 450, 520, [1]),
+      jump('Tweede buitentrede', 550, 460, [1]),
+      jump('Naar de veiligheidsgrendels', 650, 400, [1]),
+      jump('Ankerwachter naar de entree', 450, 520, [], 1),
+      jump('Ankerwachter naar de tweede trede', 550, 460, [], 1),
+      jump('Ankerwachter bovenlangs', 650, 400, [], 1),
+      walk('Ankerwachter naar het kettingwiel', [null, E.winch.x]),
+      interact('Eerste borgpen vrijmaken', 0, (s) => s.entrance.released >= 1, [1]),
+      walk('Naar de tweede borgpen', [765, null], [1]),
+      interact('Tweede borgpen vrijmaken', 0, (s) => s.entrance.released >= 2, [1]),
+      wait('De kettingpoort optillen', (s) => s.entranceOpen, [1]),
       exit('Piramide betreden', 'counterweight', [1090, 1110]),
-      walk('Lift voorbereiden', [390, C.winch.x]),
-      jump('Op de lift springen', 450, 565),
-      wait('Strength draait het tegenwicht', (s) => s.counterweight.liftY <= 350, [1]),
-      walk('Naar het blauwe oog', [572, null], [1]),
-      interact('Agility verkleint', 0, (s) => s.players[0].sizeScale === 0.4, [1]),
-      walk('Door de smalle doorgang', [C.latch.x, null], [1]),
-      wait('Samen de grendel openen', (s) => s.counterweight.done, [0, 1]),
-      walk('Het verborgen reliëf onderzoeken', [G.seal.x, G.crack.x]),
-      exit('Geheime kamer ontdekken', 'secret', [G.seal.x, G.crack.x], [0, 1]),
-      walk('Het grafmechanisme voorbereiden', [G.rune.x, G.wheel.x]),
-      interact('Onder de boog passen', 0, (s) => s.players[0].sizeScale === 0.4, [1]),
-      walk('Naar de derde diamant', [G.gem.x, null], [1]),
-      wait('De diamant verzamelen', (s) => s.secret.done, [0, 1]),
-      wait('Diamant naar de HUD', (s) => s.session.gems.gold && !s.gemFlight, [1]),
-      walk('Agility veilig terug', [65, null], [1]),
-      exit('Samen het graf verlaten', 'counterweight', [40, 65], [0, 1]),
-      exit('Naar de zonnegalerij', 'solar', [1090, 1110]),
-      walk('Zonneschuif voorbereiden', [170, S.shutter.x]),
-      interact('Strength opent de zonneschuif', 1, (s) => s.solar.shutterOpen),
-      jump('Eerste klimtrede', 218, 520),
-      jump('Tweede klimtrede', 308, 460),
-      jump('Naar de lichtlezer', 420, 400),
-      walk('Strength naar de klimroute', [null, 170], [0]),
-      jump('Strength klimt mee', 218, 520, [0], 1),
-      jump('Strength naar de tweede trede', 308, 460, [0], 1),
-      jump('Strength naar de galerij', 420, 400, [0], 1),
-      ...S.code.flatMap((symbol, index) => [
-        walk(
-          'Strength volgt de lichtcode',
-          [null, S.dials.find((d) => d.symbol === symbol).x],
-          [0],
-        ),
-        interact('Hiëroglief bevestigen', 1, (s) => s.solar.matched > index, [0]),
-      ]),
-      exit('Naar de diamantkamer', 'chamber', [1090, 1110]),
+      walk('De grote lift voorbereiden', [390, C.winch.x]),
+      jump('Op de lift', 450, 565),
+      wait('Ankerwachter tilt de lift', (s) => s.counterweight.liftY <= 350, [1]),
+      walk('Naar de bovenbediening', [C.latch.x, null], [1]),
+      interact('Bediening overnemen', 0, (s) => s.counterweight.remote),
+      wait('Lift laten zakken', (s) => s.counterweight.liftY >= 565),
+      walk('Ankerwachter naar de lift', [null, 390]),
+      jump('Ankerwachter stapt op', 450, 565, [], 1),
+      wait('Partner omhooghalen', (s) => s.counterweight.done, [0]),
+      exit('Samen naar de zonnegalerij', 'solar', [1090, 1110]),
+      walk('De zonnestaf vinden', [120, 170]),
+      interact('Staff oppakken', 0, (s) => s.staff.owner === 0),
+      jump('Eerste galerijtrede', 218, 520),
+      jump('Tweede galerijtrede', 308, 460),
+      jump('Naar de eerste spiegel', 420, 400),
+      jump('Ankerwachter klimt', 218, 520, [], 1),
+      jump('Ankerwachter klimt verder', 308, 460, [], 1),
+      jump('Eerste spiegel verankeren', 420, 400, [], 1),
+      interact('Spiegel op het oog richten', 1, (s) => s.solar.orientation === 2, [1]),
+      jump('Naar het eerste kristal', 550, 340, [1]),
+      {
+        label: 'Eerste energiesluis openen',
+        until: (s) => s.solar.matched >= 1,
+        input: () => {
+          const a = controls([1]);
+          a[0].shoot = true;
+          return a;
+        },
+      },
+      jump('Volgende verdieping', 690, 280),
+      jump('Ankerwachter naar de brug', 550, 340, [], 1),
+      jump('Tweede spiegel bereiken', 690, 280, [], 1),
+      interact('Spiegel naar de zon', 1, (s) => s.solar.orientation === 0, [1]),
+      jump('Naar het tweede kristal', 810, 220, [1]),
+      {
+        label: 'Tweede energiesluis openen',
+        until: (s) => s.solar.matched >= 2,
+        input: () => {
+          const a = controls([1]);
+          a[0].shoot = true;
+          return a;
+        },
+      },
+      jump('Naar de bovenste galerij', 970, 160),
+      jump('Ankerwachter hogerop', 810, 220, [], 1),
+      jump('Derde spiegel bereiken', 970, 160, [], 1),
+      interact('Spiegel naar het water', 1, (s) => s.solar.orientation === 1, [1]),
+      walk('Het laatste kristal richten', [990, null], [1]),
+      {
+        label: 'Derde energiesluis openen',
+        until: (s) => s.solar.done,
+        input: () => {
+          const a = controls([1]);
+          a[0].shoot = true;
+          return a;
+        },
+      },
+      walk('Het verborgen reliëf ontdekken', [990, G.crack.x]),
+      wait('De verborgen sterrenkaart lezen', (s) => s.secret.reveal >= 0.95, [1]),
+      {
+        label: 'Geheime doorgang openen',
+        until: (s) => s.room === 'secret',
+        input: () => {
+          const a = controls([1]);
+          a[0].shoot = true;
+          return a;
+        },
+      },
+      walk('Het grafmechanisme voorbereiden', [420, G.wheel.x]),
+      jump('Het graf beklimmen', 470, 520, [1]),
+      jump('Hoger in het graf', 560, 460, [1]),
+      jump('Het observatorium bereiken', 650, 400, [1]),
+      walk('Het eerste sterrenoog richten', [700, null], [1]),
+      interact('De waterlens plaatsen', 1, (s) => s.secret.orientation === 1, [1]),
+      {
+        label: 'Eerste sterrenoog opladen',
+        until: (s) => s.secret.matched >= 1 || s.secret.done,
+        input: () => {
+          const a = controls([1]);
+          a[0].shoot = true;
+          return a;
+        },
+      },
+      interact('De ooglens plaatsen', 1, (s) => s.secret.orientation === 2, [1]),
+      {
+        label: 'Tweede sterrenoog opladen',
+        until: (s) => s.secret.matched >= 2 || s.secret.done,
+        input: () => {
+          const a = controls([1]);
+          a[0].shoot = true;
+          return a;
+        },
+      },
+      walk('De verborgen diamant bereiken', [G.gem.x, null], [1]),
+      wait('De derde ster verzamelen', (s) => s.secret.done, [0, 1]),
+      wait('Diamant veilig bewaren', (s) => s.session.gems.gold && !s.gemFlight, [1]),
+      walk('Lichtdrager keert terug', [65, null], [1]),
+      exit('Samen het graf verlaten', 'solar', [40, 65], [0, 1]),
+      exit('Naar de kroonkamer', 'chamber', [1090, 1110]),
       {
         label: 'De drie sterren activeren',
         until: (s) =>
@@ -126,20 +201,19 @@ export class Stage3Autoplay {
   sample(stage) {
     while (this.index < this.steps.length && this.steps[this.index].until(stage)) this.index++;
     const actions = this.steps[this.index]?.input(stage) ?? controls();
-    // Stop before the crusher during its warning/drop; the light reader keeps
-    // holding the beam while Strength waits and crosses in the next safe window.
-    const p = stage.players[1],
-      cycle = stage.time % 4.8;
+    const p = stage.players[0];
     if (
-      stage.room === 'solar' &&
-      !stage.solar.done &&
-      actions[1].move > 0 &&
-      p.x >= 476 &&
-      p.x <= 480 &&
-      cycle >= 2.8 &&
-      cycle < 4.65
+      stage.room === 'counterweight' &&
+      !stage.counterweight.remote &&
+      actions[0].move > 0 &&
+      p.x >= 668 &&
+      p.x <= 674 &&
+      ![stage.time, stage.time + 0.5].every((t) => {
+        const saw = gallerySaw(t);
+        return saw.y + saw.r < 290;
+      })
     )
-      actions[1].move = 0;
+      actions[0].move = 0;
     return actions;
   }
 }

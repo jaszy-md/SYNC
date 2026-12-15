@@ -81,12 +81,46 @@ export const STAGE_BRIEFINGS = {
     ],
   },
   3: {
-    id:3,label:'STAGE 03',name:'ANCIENT EGYPT',
-    subtitle:'Veranker oude machines. Leid het licht naar de top.',
-    teamwork:'Wissel de bediening over: niemand bereikt de top alleen.',
-    players:[
-      {role:'Lichtdrager',skill:{icon:'shoot',title:'ZONNESTAF',description:['Vindt en gebruikt de Egyptische staff.','Schiet lichtenergie naar ontvankelijke kristallen.']},weakness:{icon:'warning',title:'ONSTABIELE ENERGIE',description:'Zonder de spiegel van je partner kaatst de energie terug.'}},
-      {role:'Ankerwachter',skill:{icon:'link',title:'VERANKEREN & RICHTEN',description:['Borgt kettingpoorten en neemt liftbediening over.','Richt spiegels en houdt vallen veilig.']},weakness:{icon:'warning',title:'GEBONDEN AAN DE MACHINE',description:'Tijdens het verankeren moet je bij het mechanisme blijven. Je partner moet je doorgang vrijmaken.'}},
+    id: 3,
+    label: 'STAGE 03',
+    name: 'ANCIENT EGYPT',
+    subtitle: 'Veranker oude machines. Leid het licht naar de top.',
+    teamwork: 'Wissel de bediening over: niemand bereikt de top alleen.',
+    players: [
+      {
+        role: 'Lichtdrager',
+        skill: {
+          icon: 'shoot',
+          title: 'ZONNESTAF',
+          description: [
+            'Vindt en gebruikt de Egyptische staff.',
+            'Schiet lichtenergie naar ontvankelijke kristallen.',
+          ],
+        },
+        weakness: {
+          icon: 'warning',
+          title: 'ONSTABIELE ENERGIE',
+          description:
+            'Zonder de verankerde spiegel van je partner opent de staff geen energiesluis.',
+        },
+      },
+      {
+        role: 'Ankerwachter',
+        skill: {
+          icon: 'link',
+          title: 'VERANKEREN & RICHTEN',
+          description: [
+            'Borgt kettingpoorten en neemt liftbediening over.',
+            'Richt spiegels en houdt vallen veilig.',
+          ],
+        },
+        weakness: {
+          icon: 'warning',
+          title: 'GEBONDEN AAN DE MACHINE',
+          description:
+            'Tijdens het verankeren moet je bij het mechanisme blijven. Je partner moet je doorgang vrijmaken.',
+        },
+      },
     ],
   },
 };

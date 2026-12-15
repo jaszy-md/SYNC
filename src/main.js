@@ -177,7 +177,11 @@ function renderGame(elapsed) {
   stage.draw(
     ctx,
     debug,
-    interactionBindings(input.assignments, stage.weaponOwner ?? stage.blaster?.owner, input.padSessions),
+    interactionBindings(
+      input.assignments,
+      stage.weaponOwner ?? stage.blaster?.owner,
+      input.padSessions,
+    ),
   );
   hud.update(elapsed);
   if (debug) drawDebugOverlay(elapsed);

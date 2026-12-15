@@ -206,7 +206,13 @@ export function animateJungleIntro(scene, crew, characters, app, options = {}) {
       onDepart && now >= departureAt
         ? (now - departureAt) * (reduced ? DEPARTURE_DURATION / 320 : 1 / 1000)
         : null;
-    if (sceneCtx) (options.background ?? drawJungle)(sceneCtx, scene.width, scene.height, reduced ? 0 : elapsed / 1000);
+    if (sceneCtx)
+      (options.background ?? drawJungle)(
+        sceneCtx,
+        scene.width,
+        scene.height,
+        reduced ? 0 : elapsed / 1000,
+      );
     if (crewCtx) drawCrew(elapsed, entryElapsed, reduced);
     if (entryElapsed >= DEPARTURE_DURATION) {
       const finish = onDepart;

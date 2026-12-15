@@ -15,7 +15,20 @@ export function drawExterior(ctx, time = 0, assets = egyptAssets) {
 export function drawEgypt(ctx, stage) {
   const assets = stage.assets ?? egyptAssets;
   if(stage.room==='exterior') drawExterior(ctx,stage.time,assets);
-  else {ctx.fillStyle='#17242b';ctx.fillRect(0,0,WORLD.width,WORLD.height);stage.solids.forEach(s=>assets.sandstone(ctx,s.x,s.y,s.w,s.h));}
+  else {
+    const bg=ctx.createLinearGradient(0,0,0,660);bg.addColorStop(0,'#1b252b');bg.addColorStop(1,'#4e392b');ctx.fillStyle=bg;ctx.fillRect(0,0,WORLD.width,WORLD.height);
+    assets.sandstone(ctx,0,130,1200,450);
+    ctx.fillStyle='#101e27a8';ctx.fillRect(0,130,1200,450);
+    for(let i=0;i<5;i++) {
+      const x=70+i*245;
+      assets.sandstone(ctx,x,160,40,420);
+      assets.sandstone(ctx,x-10,153,60,22,true);
+      assets.sandstone(ctx,x-10,552,60,28,true);
+      for(let j=0;j<4;j++) assets.glyph(ctx,x+20,215+j*62,['eye','ankh','wave','sun'][j],'#a38857');
+      assets.torch(ctx,x+65,300,stage.time+i);
+    }
+    stage.solids.forEach(s=>assets.sandstone(ctx,s.x,s.y,s.w,s.h,true));
+  }
   assets.sandstone(ctx,door.x-16,door.y-18,door.w+32,door.h+18,true);
   ctx.fillStyle=stage.entranceOpen?'#191d23':'#534634';ctx.fillRect(door.x,door.y,door.w,door.h);
   if(stage.room==='exterior') for(const [id,x] of [900,1015].entries()) {

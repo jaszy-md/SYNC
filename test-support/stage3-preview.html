@@ -23,11 +23,14 @@
       import { Stage3 } from '/src/stages/stage03/stage03.js';
       import { CHARACTERS } from '/src/entities/player/characters.js';
       import { preloadCharacterSprites } from '/src/entities/player/characterAssets.js';
+      import { PLATFORMS } from '/src/stages/stage03/foundationLayout.js';
       import { InputManager } from '/src/core/input.js';
       await preloadCharacterSprites(CHARACTERS.slice(0, 2));
-      const stage = new Stage3(CHARACTERS.slice(0, 2));
-      window.previewStage = stage;
       const params = new URLSearchParams(location.search);
+      const stage = new Stage3(CHARACTERS.slice(0, 2), undefined, undefined, {
+        platforms: params.get('testBeams') === '1' ? PLATFORMS : [],
+      });
+      window.previewStage = stage;
       if (params.get('room')) stage.enterRoom?.(params.get('room'));
       const canvas = document.querySelector('canvas'),
         ctx = canvas.getContext('2d');

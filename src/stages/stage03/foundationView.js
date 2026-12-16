@@ -6,7 +6,6 @@ import { drawPowerStone } from './egyptEnergy.js';
 import {
   WORLD,
   PYRAMID as P,
-  PLATFORMS,
   ENTRANCE as E,
   CROWN,
   outerHalfWidth,
@@ -103,7 +102,7 @@ function drawInterior(ctx, s) {
   ctx.closePath();
   ctx.clip();
   masonry(ctx, s, STONE.face, STONE.joints);
-  for (const p of PLATFORMS) {
+  for (const p of s.platforms) {
     ctx.fillStyle = '#0c191a55';
     ctx.fillRect(p.x + 5, p.y + p.h, p.w, 5);
     s.assets.sandstone(ctx, p.x, p.y, p.w, p.h, true);

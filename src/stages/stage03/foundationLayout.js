@@ -1,4 +1,4 @@
-// Active interior test layout. Exterior artwork keeps its own pyramid proportions.
+// Interior geometry and saved test course. The playable stage starts without test beams.
 export const WORLD = { width: 3300, height: 2760, ground: 2600, top: -700 };
 export const PYRAMID = { left: 580, right: 3100, center: 1840, tip: 1150, ground: 2600, wall: 22 };
 export const INTERIOR = { left: 720, right: 1920, center: 1320, floorHeight: 660, floors: 5 };
@@ -25,6 +25,7 @@ export const ENTRANCE = {
   innerHeader: rect(744, 2460, 104, 18),
 };
 export const GROUND = rect(0, WORLD.ground, WORLD.width, WORLD.height - WORLD.ground);
+// Saved temporary test layout, inactive in the default Stage 03.
 // Solid rectangular beams: top, underside and side collisions use shared physics.
 // Ten attainable 66-pixel jumps span one full 660-pixel-high floor.
 export const PLATFORMS = Array.from({ length: (INTERIOR.floors - 1) * 10 }, (_, i) => {
@@ -59,10 +60,10 @@ export const RESERVED_AREAS = Object.freeze([
   { id: 'hidden-chamber', floor: 0 },
   { id: 'exits', floor: 4 },
 ]);
-export function foundationSolids(entrance, scene = 'exterior') {
+export function foundationSolids(entrance, scene = 'exterior', platforms = []) {
   return [
     GROUND,
-    ...PLATFORMS,
+    ...platforms,
     scene === 'interior' ? ENTRANCE.innerHeader : ENTRANCE.roof,
     {
       ...rect(

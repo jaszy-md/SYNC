@@ -1,7 +1,7 @@
 import { moveBody } from '../src/core/physics/movement.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Stage3 } from '../src/stages/stage03/stage03.js';
+import { Stage3WithTestBeams as Stage3 } from '../test-support/stage3WithTestBeams.js';
 import { StageManager } from '../src/core/stageManager.js';
 import { CHARACTERS } from '../src/entities/player/characters.js';
 import {

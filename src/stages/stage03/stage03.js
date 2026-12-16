@@ -8,8 +8,6 @@ import {
   WORLD,
   ENTRANCE as E,
   LEVELS,
-  FLOORS,
-  PLATFORMS,
   foundationSolids,
   resolvePyramidWalls,
 } from './foundationLayout.js';
@@ -35,10 +33,11 @@ export class Stage3 {
     characters,
     _random,
     session = createSessionState(),
-    { routes = STAGE3_ROUTES, assets, powerDefinitions = EGYPT_POWERS } = {},
+    { routes = STAGE3_ROUTES, assets, powerDefinitions = EGYPT_POWERS, platforms = [] } = {},
   ) {
     this.session = session;
     this.routes = routes;
+    this.platforms = [...platforms];
     this.assets = { ...egyptAssets, ...assets };
     this.motion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
     this.players = characters.map(
@@ -68,7 +67,7 @@ export class Stage3 {
     this.powers = { granted: false, definitions: powerDefinitions };
     this.energy = new EgyptEnergy();
     this.entrance = new EntranceMechanism();
-    this.solids = foundationSolids(this.entrance, this.scene);
+    this.solids = foundationSolids(this.entrance, this.scene, this.platforms);
     this.camera = new PyramidCamera(this.players, {
       width: WORLD.width,
       top: WORLD.top,
@@ -158,7 +157,7 @@ export class Stage3 {
       );
       return;
     }
-    this.solids = foundationSolids(this.entrance, this.scene);
+    this.solids = foundationSolids(this.entrance, this.scene, this.platforms);
     for (const p of this.players) {
       if (!this.respawns[p.id]?.active && !this.tether.locked(p.id)) {
         p.update(inputs[p.id], dt, this.solids, WORLD.width);
@@ -174,9 +173,10 @@ export class Stage3 {
         ];
       for (let i = this.checkpointLevel + 1; i < LEVELS.length; i++)
         if (this.players.every((p) => p.grounded && Math.abs(p.y + p.h - LEVELS[i]) < 3)) {
-          const floor = FLOORS.filter((r) => r.y === LEVELS[i] && r.w > 120).sort(
-            (a, b) => b.w - a.w,
-          )[0];
+          const floor = this.platforms
+            .filter((r) => r.y === LEVELS[i] && r.w > 120)
+            .sort((a, b) => b.w - a.w)[0];
+          if (!floor) continue;
           this.checkpointLevel = i;
           this.checkpoints = [0, 1].map((id) => ({
             x: floor.x + floor.w / 2 - 30 + id * 60,
@@ -214,7 +214,7 @@ export class Stage3 {
     this.inside = [target === 'interior', target === 'interior'];
     this.checkpoints = slots.map((x) => ({ x, y: WORLD.ground }));
     this.checkpointLevel = 0;
-    this.solids = foundationSolids(this.entrance, target);
+    this.solids = foundationSolids(this.entrance, target, this.platforms);
   }
   say(id, text) {
     this.talk = { id, text };
@@ -257,6 +257,7 @@ export class Stage3 {
       this,
       new Stage3(characters, undefined, this.session, {
         routes: this.routes,
+        platforms: this.platforms,
         assets: this.assets,
         powerDefinitions: this.powers.definitions,
       }),
@@ -265,15 +266,19 @@ export class Stage3 {
   }
   // Explicit developer checkpoints only; normal traversal never calls this method.
   enterRoom(room) {
+    const beamPoint = (index, offset) =>
+      this.platforms[index]
+        ? [this.platforms[index].x + offset, this.platforms[index].y]
+        : [920, WORLD.ground];
     const points = {
       exterior: [120, WORLD.ground],
       lower: [920, 2600],
-      middle: [PLATFORMS[19].x + 40, LEVELS[2]],
-      upper: [PLATFORMS.at(-1).x + 30, LEVELS.at(-1)],
-      counterweight: [PLATFORMS[9].x + 30, LEVELS[1]],
-      solar: [PLATFORMS[19].x + 30, LEVELS[2]],
+      middle: beamPoint(19, 40),
+      upper: beamPoint(this.platforms.length - 1, 30),
+      counterweight: beamPoint(9, 30),
+      solar: beamPoint(19, 30),
       secret: [920, 2600],
-      chamber: [PLATFORMS.at(-1).x + 30, LEVELS.at(-1)],
+      chamber: beamPoint(this.platforms.length - 1, 30),
     };
     const point = points[room];
     if (!point) throw new Error('Unknown pyramid area');
@@ -301,7 +306,7 @@ export class Stage3 {
       this.energy.grant(this);
       this.entrance.progress = 1;
       this.entrance.done = true;
-      this.solids = foundationSolids(this.entrance, this.scene);
+      this.solids = foundationSolids(this.entrance, this.scene, this.platforms);
     }
   }
   getHintMessage() {
@@ -310,7 +315,9 @@ export class Stage3 {
     if (this.entrance.done && this.scene === 'exterior')
       return 'Ga samen voor de opening staan en gebruik de interactieknop om naar binnen te gaan.';
     return this.entrance.done
-      ? 'Spring via de losse balken omhoog. Iedere verdieping is één speelveld hoog. De kamers zijn voorlopig leeg.'
+      ? this.platforms.length
+        ? 'Spring via de losse balken omhoog. Iedere verdieping is één speelveld hoog.'
+        : 'De binnenruimte is vrij voor de nieuwe levelopbouw. Gebruik de deur om terug te gaan.'
       : 'Houd samen de hendel en het kettingwiel vast om het stenen blok omhoog te tillen.';
   }
   interactionTargets(id) {

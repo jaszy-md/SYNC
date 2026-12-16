@@ -83,7 +83,7 @@ export class PyramidTether {
     if (!behind.grounded) return;
     const support = [
       GROUND,
-      ...PLATFORMS,
+      ...(s.platforms ?? PLATFORMS),
       s.scene === 'interior' ? ENTRANCE.innerHeader : ENTRANCE.roof,
     ].find(
       (r) =>

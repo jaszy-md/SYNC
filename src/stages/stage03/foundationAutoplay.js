@@ -6,19 +6,20 @@ export class FoundationAutoplay {
   indices = [0, 0];
   airborne = [false, false];
   constructor(stage) {
+    this.platforms = stage?.platforms ?? PLATFORMS;
     if (stage)
       this.indices = stage.players.map((p) => {
         const feet = p.y + p.h;
         if (p.grounded)
           return (
-            PLATFORMS.findIndex(
+            this.platforms.findIndex(
               (b) => Math.abs(feet - b.y) < 1 && p.x < b.x + b.w && p.x + p.w > b.x,
             ) + 1
           );
         this.airborne[p.id] = true;
         return Math.max(
           0,
-          PLATFORMS.findLastIndex((b) => b.y >= feet),
+          this.platforms.findLastIndex((b) => b.y >= feet),
         );
       });
   }
@@ -49,7 +50,7 @@ export class FoundationAutoplay {
         feet = p.y + p.h;
       if (s.tether?.locked(id)) continue;
       if (p.grounded) {
-        const support = PLATFORMS.findIndex(
+        const support = this.platforms.findIndex(
           (b) => Math.abs(feet - b.y) < 1 && p.x < b.x + b.w && p.x + p.w > b.x,
         );
         if (this.indices[id] > support + 1) {
@@ -57,9 +58,9 @@ export class FoundationAutoplay {
           this.airborne[id] = false;
         }
       }
-      let target = PLATFORMS[this.indices[id]];
+      let target = this.platforms[this.indices[id]];
       if (!target) continue;
-      const previous = this.indices[id] === 0 ? null : PLATFORMS[this.indices[id] - 1];
+      const previous = this.indices[id] === 0 ? null : this.platforms[this.indices[id] - 1];
       const dir = previous ? Math.sign(target.x - previous.x) : 1;
       const landing = dir > 0 ? target.x + 30 + id * 40 : target.x + target.w - p.w - 30 - id * 40;
       if (p.grounded && Math.abs(feet - target.y) < 1) {
@@ -73,7 +74,7 @@ export class FoundationAutoplay {
         continue;
       }
       if (this.airborne[id]) {
-        const support = PLATFORMS.findIndex(
+        const support = this.platforms.findIndex(
           (b) => Math.abs(feet - b.y) < 1 && p.x < b.x + b.w && p.x + p.w > b.x,
         );
         this.indices[id] = support + 1;
@@ -91,9 +92,11 @@ export class FoundationAutoplay {
         this.airborne[id] = true;
       }
     }
-    if (this.indices.every((i) => i === PLATFORMS.length)) {
+    if (this.indices.every((i) => i === this.platforms.length)) {
       this.active = false;
-      this.label = 'Top bereikt · testklim klaar';
+      this.label = this.platforms.length
+        ? 'Top bereikt · testklim klaar'
+        : 'Entree klaar · wacht op levelopbouw';
     }
     if (s.players.some((p) => p.y > WORLD.height)) this.label = 'Testklim herstellen';
     return a;

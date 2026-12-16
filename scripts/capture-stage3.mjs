@@ -86,7 +86,7 @@ try {
     mobile: false,
   });
   await cdp('Page.navigate', {
-    url: `${process.env.STAGE3_PREVIEW_URL ?? 'http://127.0.0.1:5175'}/test-support/stage3-preview.html?room=${room}`,
+    url: `${process.env.STAGE3_PREVIEW_URL ?? 'http://127.0.0.1:5175'}/test-support/stage3-preview.html?room=${room}&testBeams=${process.env.STAGE3_TEST_BEAMS === '1' ? '1' : '0'}`,
   });
   let ready = false;
   for (let i = 0; i < 100; i++) {

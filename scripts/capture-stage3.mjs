@@ -201,13 +201,40 @@ try {
     }
     await new Promise((r) => setTimeout(r, 2200));
   }
-  if (mode === '--egypt-interior-frame') {
+  if (mode === '--egypt-interior-frame' || mode === '--egypt-pyramid-checks') {
     await cdp('Page.navigate', { url: process.env.STAGE3_APP_URL ?? 'http://127.0.0.1:5181/' });
     await waitFor("document.getElementById('game').hidden === false");
     await waitFor(
       "!!document.getElementById('egypt-pyramid-surround') && !document.getElementById('egypt-pyramid-surround').hidden",
     );
     await new Promise((r) => setTimeout(r, 2400));
+  }
+  if (mode === '--egypt-pyramid-checks') {
+    const result = await evaluate(`(()=>{
+      const g=document.querySelector('#canvas-wrap canvas'), b=document.getElementById('egypt-pyramid-surround');
+      const rect=g.getBoundingClientRect(), dpr=b.width/innerWidth;
+      return [30,1170].map(x=>{
+        const inside=[...g.getContext('2d').getImageData(x,100,1,1).data];
+        const outside=[...b.getContext('2d').getImageData(Math.floor((rect.left+x*rect.width/1200)*dpr),Math.floor((rect.top+100*rect.height/660)*dpr),1,1).data];
+        if(inside.some((c,i)=>Math.abs(c-outside[i])>2))throw Error('Sky mismatch: '+JSON.stringify({inside,outside}));
+        return {x,inside,outside};
+      });
+    })()`);
+    console.log('Matching sky pixels: ' + JSON.stringify(result));
+  }
+  if (mode === '--foundation-fall') {
+    await evaluate(`(()=>{
+      const s=window.previewStage;s.devSkip('lower');
+      Object.assign(s.players[0],{x:772,y:2200-s.players[0].h,vx:0,vy:0,grounded:false});
+      for(let i=0;i<180;i++)s.update(1/120,[{},{}]);
+      if(!s.players[0].grounded||Math.abs(s.players[0].y+s.players[0].h-2460)>.01)throw Error('Fall did not land on the visible door header');
+      for(let i=0;i<100;i++)s.update(1/120,[{move:1},{}]);
+      for(let i=0;i<180;i++)s.update(1/120,[{},{}]);
+      if(!s.players[0].grounded||Math.abs(s.players[0].y+s.players[0].h-2600)>.01)throw Error('Walking off the header did not reach the ground');
+      window.previewPaused=true;
+    })()`);
+    await new Promise((r) => setTimeout(r, 150));
+    console.log('Fall check passed: visible header, then ground.');
   }
   if (mode === '--verify') {
     for (const next of ['exterior', 'counterweight', 'solar', 'secret', 'chamber']) {

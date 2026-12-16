@@ -1,6 +1,14 @@
 import { drawEntrance } from './foundationEntranceView.js';
 import { drawPowerStone } from './egyptEnergy.js';
-import { WORLD, PYRAMID as P, STAIRS, FLOORS, leftWall, rightWall } from './foundationLayout.js';
+import {
+  WORLD,
+  PYRAMID as P,
+  STAIRS,
+  FLOORS,
+  ENTRANCE as E,
+  leftWall,
+  rightWall,
+} from './foundationLayout.js';
 import { polygon } from './egyptAssets.js';
 export function drawSahara(ctx) {
   const g = ctx.createLinearGradient(0, 950, 0, WORLD.ground);
@@ -94,38 +102,35 @@ function drawStairs(ctx, s, r) {
   }
   ctx.stroke();
 }
-export function drawFoundation(ctx, s) {
-  drawSahara(ctx, s);
-  ctx.save();
-  triangle(ctx);
-  ctx.clip();
-  s.assets.sandstone(ctx, P.left, P.tip, P.right - P.left, P.ground - P.tip);
-  polygon(
-    ctx,
-    [
-      [P.center, P.tip],
-      [P.center + 360, P.ground],
-      [P.right, P.ground],
-    ],
-    '#5b493d55',
-  );
-  ctx.globalAlpha = s.interiorOpacity;
-  ctx.fillStyle = '#343932';
-  ctx.fillRect(P.left, P.tip, P.right - P.left, P.ground - P.tip);
-  for (let y = P.tip + 55; y < P.ground; y += 48) {
-    ctx.strokeStyle = '#dfb76e12';
-    ctx.lineWidth = 1;
+function masonry(ctx, s, color, line) {
+  const left = Math.floor((s.camera.x - 620) / 96) * 96,
+    top = Math.floor((s.camera.y - 350) / 48) * 48;
+  ctx.fillStyle = color;
+  ctx.fillRect(left, top, 1440, 816);
+  ctx.strokeStyle = line;
+  ctx.lineWidth = 1;
+  for (let y = top; y < top + 816; y += 48) {
     ctx.beginPath();
-    ctx.moveTo(P.left, y);
-    ctx.lineTo(P.right, y);
+    ctx.moveTo(left, y);
+    ctx.lineTo(left + 1440, y);
     ctx.stroke();
-    for (let x = leftWall(y) + 35; x < rightWall(y); x += 96) {
+    for (let x = left - 48; x < left + 1488; x += 96) {
+      const offset = (Math.floor(y / 48) % 2) * 48;
       ctx.beginPath();
-      ctx.moveTo(x + (y % 96 ? 48 : 0), y);
-      ctx.lineTo(x + (y % 96 ? 48 : 0), y + 48);
+      ctx.moveTo(x + offset, y);
+      ctx.lineTo(x + offset, y + 48);
       ctx.stroke();
     }
   }
+}
+function drawInterior(ctx, s) {
+  // Surrounding rock fills the view; the diagonal edges are inside walls, not a
+  // miniature pyramid floating against the Sahara. Everything stays in world space.
+  masonry(ctx, s, '#514b3b', '#77654944');
+  ctx.save();
+  triangle(ctx);
+  ctx.clip();
+  masonry(ctx, s, '#29332f', '#b99b6230');
   // Sparse, fixed world-space architecture; all future puzzle rooms remain empty.
   for (const floor of FLOORS.filter((r) => !r.surfaceY && r.w > 180)) {
     const xs =
@@ -168,9 +173,46 @@ export function drawFoundation(ctx, s) {
     if (r.y !== WORLD.ground) s.assets.sandstone(ctx, r.x, r.y, r.w, r.h, true);
   }
   for (const stair of STAIRS) drawStairs(ctx, s, stair);
+
+  s.assets.sandstone(
+    ctx,
+    P.left,
+    WORLD.ground,
+    P.right - P.left,
+    WORLD.height - WORLD.ground,
+    true,
+  );
+  ctx.restore();
+  ctx.lineWidth = P.wall * 2;
+  ctx.strokeStyle = '#a99162';
+  ctx.beginPath();
+  ctx.moveTo(P.left, P.ground);
+  ctx.lineTo(P.center, P.tip);
+  ctx.lineTo(P.right, P.ground);
+  ctx.stroke();
+  // The door is now behind the players, in the dark entry corridor.
+  ctx.fillStyle = '#091719';
+  ctx.fillRect(E.gate.x + 10, E.gate.y + 10, 100, E.gate.h - 10);
+  for (const x of [E.gate.x, E.gate.x + 104]) s.assets.sandstone(ctx, x, E.gate.y, 12, E.gate.h);
+  s.assets.sandstone(ctx, E.gate.x - 6, E.gate.y - 10, 134, 18, true);
+}
+function drawExterior(ctx, s) {
+  drawSahara(ctx);
+  ctx.save();
+  triangle(ctx);
+  ctx.clip();
+  s.assets.sandstone(ctx, P.left, P.tip, P.right - P.left, P.ground - P.tip);
+  polygon(
+    ctx,
+    [
+      [P.center, P.tip],
+      [P.center + 360, P.ground],
+      [P.right, P.ground],
+    ],
+    '#5b493d55',
+  );
   ctx.restore();
   drawPowerStone(ctx, s);
-  // The base is continuous sandstone, buried naturally in Sahara sand.
   s.assets.sandstone(ctx, P.left, WORLD.ground, P.right - P.left, 22, true);
   ctx.strokeStyle = '#d5b77d';
   ctx.lineWidth = P.wall * 2;
@@ -185,12 +227,15 @@ export function drawFoundation(ctx, s) {
   ctx.fillRect(-100, WORLD.ground + 22, WORLD.width + 200, 250);
   for (let i = 0; i < 100; i++) {
     ctx.fillStyle = i % 3 ? '#f0d7a344' : '#97795844';
-    ctx.fillRect((i * 173) % 3000, WORLD.ground + 3 + ((i * 29) % 65), 2 + (i % 4), 1);
+    ctx.fillRect((i * 173) % WORLD.width, WORLD.ground + 3 + ((i * 29) % 65), 2 + (i % 4), 1);
   }
   const t = s.motion?.matches ? 0 : s.time;
   for (let i = 0; i < 65; i++) {
     ctx.fillStyle = '#f9ddad44';
-    const y = 2460 + ((i * 23) % 135);
-    ctx.fillRect((i * 137 + t * 22) % 3000, y, 5, 1);
+    ctx.fillRect((i * 137 + t * 22) % WORLD.width, 2460 + ((i * 23) % 135), 5, 1);
   }
+}
+export function drawFoundation(ctx, s) {
+  if (s.scene === 'interior') drawInterior(ctx, s);
+  else drawExterior(ctx, s);
 }

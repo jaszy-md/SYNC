@@ -17,6 +17,12 @@ export class FoundationAutoplay {
         if (move(id, r.x, 2600)) a[id].interactHeld = true;
       return a;
     }
+    if (s.scene !== 'interior') {
+      this.label = 'Samen door de ingang';
+      move(0, E.insideX + 25, 2600);
+      move(1, E.insideX + 5, 2600);
+      return a;
+    }
     this.label = 'De lege piramide verkennen';
     const target = TOUR[this.waypoint];
     if (!target) {

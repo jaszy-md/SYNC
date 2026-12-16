@@ -105,6 +105,7 @@ try {
   if (
     [
       '--foundation-entry',
+      '--door-reveal',
       '--foundation-power',
       '--foundation-lower',
       '--foundation-climb',
@@ -112,7 +113,7 @@ try {
     ].includes(mode)
   ) {
     await evaluate(
-      `(()=>{const s=window.previewStage;s.startAutoplay();for(let i=0;i<120*90;i++){if(s.opening?.active)s.opening.update(1/120);else s.update(1/120,[]);const feet=s.players.map(p=>p.y+p.h);const ready='${mode}'==='--foundation-power'?s.energy.state==='channel'&&s.energy.elapsed>2.0:'${mode}'==='--foundation-entry'?s.entrance.progress>.55:'${mode}'==='--foundation-lower'?s.inside.every(Boolean)&&feet.every(y=>y>2500):'${mode}'==='--foundation-climb'?s.autoplay.waypoint===6&&feet.every(y=>y<2010&&y>1880):!s.autoplay.active;if(ready){s.stopAutoplay();if('${mode}'==='--foundation-lower')for(let j=0;j<150;j++)s.update(1/120,[{},{}]);window.previewPaused=true;return;}}throw new Error('Foundation checkpoint not reached');})()`,
+      `(()=>{const s=window.previewStage;s.startAutoplay();for(let i=0;i<120*90;i++){if(s.opening?.active)s.opening.update(1/120);else s.update(1/120,[]);const feet=s.players.map(p=>p.y+p.h);const ready='${mode}'==='--door-reveal'?s.doorTransition?.phase==='reveal'&&s.doorTransition.elapsed>.95:'${mode}'==='--foundation-power'?s.energy.state==='channel'&&s.energy.elapsed>2.0:'${mode}'==='--foundation-entry'?s.entrance.progress>.55:'${mode}'==='--foundation-lower'?s.scene==='interior'&&!s.doorTransition&&feet.every(y=>y>2500):'${mode}'==='--foundation-climb'?s.autoplay.waypoint===6&&feet.every(y=>y<2010&&y>1880):!s.autoplay.active;if(ready){s.stopAutoplay();if('${mode}'==='--foundation-lower')for(let j=0;j<150;j++)s.update(1/120,[{},{}]);window.previewPaused=true;return;}}throw new Error('Foundation checkpoint not reached');})()`,
     );
     await new Promise((r) => setTimeout(r, 150));
   }

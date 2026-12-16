@@ -1,3 +1,4 @@
+import { PyramidDoorTransition, ENTRY_PARKING, EXIT_PARKING } from './pyramidDoorTransition.js';
 import { EGYPT_POWERS } from './egyptPowers.js';
 import { EgyptEnergy, drawEgyptEnergy } from './egyptEnergy.js';
 import { Player } from '../../entities/player/createPlayer.js';
@@ -44,7 +45,8 @@ export class Stage3 {
     this.health = characters.map(() => ({ value: 4, max: 4, invulnerable: 0 }));
     this.respawns = [null, null];
     this.inside = [false, false];
-    this.interiorOpacity = 0;
+    this.scene = 'exterior';
+    this.doorTransition = null;
     this.time = 0;
     this.room = 'exterior';
     this.complete = false;
@@ -89,6 +91,11 @@ export class Stage3 {
   update(dt, inputs) {
     if (this.opening?.active) return;
     this.time += dt;
+    if (this.doorTransition) {
+      this.doorTransition.update(dt, this);
+      if (!this.doorTransition.active) this.doorTransition = null;
+      return;
+    }
     inputs = this.autoplay?.active ? this.autoplay.sample(this) : inputs;
     inputs = [0, 1].map((id) => ({ move: 0, ...inputs?.[id] }));
     for (let id = 0; id < 2; id++) {
@@ -110,23 +117,48 @@ export class Stage3 {
     this.solids = foundationSolids(this.entrance);
     for (const p of this.players) {
       if (!this.respawns[p.id]?.active) {
-        p.update(inputs[p.id], dt, this.solids, WORLD.width);
-        if (p.x > E.insideX) this.inside[p.id] = true;
+        let action = this.camera.constrainInput(
+          p,
+          this.players[1 - p.id],
+          inputs[p.id],
+          this.solids,
+        );
+        const waiting = this.scene === 'exterior' ? this.inside[p.id] : !this.inside[p.id];
+        if (waiting) {
+          const slot = (this.scene === 'exterior' ? ENTRY_PARKING : EXIT_PARKING)[p.id];
+          const retreating = this.scene === 'exterior' ? action.move < 0 : action.move > 0;
+          if (!retreating)
+            action = {
+              ...action,
+              move: Math.abs(p.x - slot) > 2 ? Math.sign(slot - p.x) : 0,
+              jump: false,
+            };
+        }
+        p.update(action, dt, this.solids, WORLD.width);
+        if (p.x > E.gate.x + E.gate.w + 2) this.inside[p.id] = true;
         if (p.x < E.gate.x - 40 && p.y + p.h > WORLD.ground - 5) this.inside[p.id] = false;
         if (this.inside[p.id]) resolvePyramidWalls(p);
       }
       if (p.y > WORLD.height && this.hurt(p.id)) return;
     }
-    this.interiorOpacity = Math.max(
-      0,
-      Math.min(1, this.interiorOpacity + (this.inside.some(Boolean) ? dt : -dt)),
-    );
-    this.room = this.inside.some(Boolean) ? 'interior' : 'exterior';
+    if (
+      this.scene === 'exterior' &&
+      this.inside.every(Boolean) &&
+      this.players.every((p, id) => p.grounded && Math.abs(p.x - ENTRY_PARKING[id]) < 3)
+    ) {
+      this.doorTransition = new PyramidDoorTransition('interior');
+    } else if (
+      this.scene === 'interior' &&
+      this.inside.every((v) => !v) &&
+      this.players.every((p, id) => Math.abs(p.x - EXIT_PARKING[id]) < 3)
+    ) {
+      this.doorTransition = new PyramidDoorTransition('exterior');
+    }
     if (this.inside.every(Boolean)) {
       if (this.checkpoints[0].x < E.insideX)
         this.checkpoints = [
-          { x: 900, y: WORLD.ground },
-          { x: 945, y: WORLD.ground },
+          { x: ENTRY_PARKING[0], y: WORLD.ground },
+          { x: ENTRY_PARKING[1], y: WORLD.ground },
         ];
       for (let i = this.checkpointLevel + 1; i < LEVELS.length; i++)
         if (this.players.every((p) => p.grounded && Math.abs(p.y + p.h - LEVELS[i]) < 3)) {
@@ -176,7 +208,7 @@ export class Stage3 {
     const p = this.players[id],
       cp = this.checkpoints[id];
     Object.assign(p, { x: cp.x, y: cp.y - p.h, vx: 0, vy: 0, grounded: true });
-    this.inside[id] = cp.x > E.insideX;
+    this.inside[id] = cp.x > E.gate.x + E.gate.w + 2;
     h.invulnerable = 2;
     this.respawns[id] = new PortalOpening({ local: true });
     return false;
@@ -212,13 +244,15 @@ export class Stage3 {
       Object.assign(p, { x: x + id * 40, y: y - p.h, vx: 0, vy: 0, grounded: true }),
     );
     this.inside = [x > E.insideX, x > E.insideX];
-    this.room = this.inside[0] ? 'interior' : 'exterior';
-    this.interiorOpacity = this.inside[0] ? 1 : 0;
+    this.scene = this.inside[0] ? 'interior' : 'exterior';
+    this.room = this.scene;
+    this.doorTransition = null;
     this.camera = new PyramidCamera(this.players, {
       width: WORLD.width,
       top: WORLD.top,
       bottom: WORLD.ground + 120,
     });
+    this.camera.setScene(this.scene, this.players);
   }
   devSkip(room) {
     this.enterRoom(room);
@@ -258,11 +292,12 @@ export class Stage3 {
         : this.opening?.active
           ? this.opening.playerOpacity
           : 1;
+      if (this.scene === 'exterior' && this.inside[p.id]) ctx.globalAlpha *= 0.45;
       p.draw(ctx);
       ctx.restore();
       this.respawns[p.id]?.draw(ctx, [p]);
     }
-    drawEgyptEnergy(ctx, this);
+    if (this.scene === 'exterior') drawEgyptEnergy(ctx, this);
     drawControlHints(
       ctx,
       this,
@@ -282,6 +317,22 @@ export class Stage3 {
     }
     ctx.restore();
     drawHealth(ctx, this);
+    for (const hint of this.camera.edgeHints(this.players)) {
+      ctx.save();
+      ctx.translate(hint.x, hint.y);
+      ctx.fillStyle = hint.id ? '#ffd18c' : '#8de4ef';
+      ctx.font = 'bold 11px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('P' + (hint.id + 1), 0, 17);
+      ctx.rotate(hint.angle);
+      ctx.beginPath();
+      ctx.moveTo(11, 0);
+      ctx.lineTo(-5, -6);
+      ctx.lineTo(-5, 6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
     if (this.talk && this.talkUntil > this.time)
       drawSpeechBubble(
         ctx,
@@ -304,5 +355,6 @@ export class Stage3 {
       ctx,
       this.players.map((p) => this.camera.point(p)),
     );
+    this.doorTransition?.draw(ctx, !!this.motion?.matches);
   }
 }

@@ -4,7 +4,7 @@ Start met `npm run stage3`. `npm run stage3:diamond` neemt eerdere diamanten mee
 
 ## Actieve inhoud
 
-- Sahara met duinen, stof, piramides en een ingang op grondniveau. Onder en naast de piramide loopt de zandbodem op dezelfde grondhoogte door; geen stenen onderblok.
+- Sahara met duinen, stof, piramides en een ingang op grondniveau. De stenen vloerrand loopt links en rechts op dezelfde hoogte en met hetzelfde blokpatroon door naast het speelveld. Daaronder ligt de zandbodem.
 - Egyptische krachtsteen met twee verschillende energiebanen, deeltjes, aura en praatwolkjes. De straal- en ontvangstanimatie en timing worden ongewijzigd uit Stage 02 hergebruikt via een Stage 03-adapter. De introductie gebeurt één keer per poging en blijft na een lokale respawn behouden.
 - Aanpasbare rollen **Ancient Knowledge** en **Mechanical Strength**. Namen, symbolen, ontvangstregels, skills en weaknesses staan centraal in `src/stages/stage03/egyptPowers.js`. De skillspagina gebruikt dezelfde descriptors. De huidige toepassing beperkt zich tot de entree; verdere krachten en puzzels kunnen later afzonderlijk worden ontworpen.
 - Eenvoudig gezamenlijk openingsmechanisme: speler A houdt de hendel vast; speler B draait het kettingwiel. Samen tillen zij het stenen blok geleidelijk op. De borging houdt de gedeeltelijke opening vast wanneer iemand loslaat. Kettingen, katrollen, stof en het bestaande steengeluid geven feedback. Dit is een introductie en levert geen task-completion op.
@@ -40,4 +40,4 @@ De namen van de ontwikkelshortcuts blijven beschikbaar. Zonder bijbehorend platf
 - `egyptMenuBackdrop.js`, `assets/egypt-surround.svg`: eigen Egyptische presentatie.
 - Gekoppelde UI: alleen Egyptische branches in intro, briefing, controls en `egyptTheme.css`.
 
-Geen nieuwe dependencies en geen wijzigingen aan de CI-configuratie. Bestaande puzzelmodules en oudere screenshots blijven bewaard. De nieuwste opnames en validatie staan in [revisie 19](revision19/README.md); eerdere procesopnames blijven bewaard.
+Geen nieuwe dependencies en geen wijzigingen aan de CI-configuratie. Bestaande puzzelmodules en oudere screenshots blijven bewaard. De nieuwste opnames en validatie staan in [revisie 20](revision20/README.md); eerdere procesopnames blijven bewaard.

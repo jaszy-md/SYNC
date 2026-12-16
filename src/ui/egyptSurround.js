@@ -1,21 +1,29 @@
 import { PYRAMID_STONE as STONE } from '../stages/stage03/pyramidPalette.js';
-import { CROWN, WORLD } from '../stages/stage03/foundationLayout.js';
+import { sandstone } from '../stages/stage03/egyptAssets.js';
+import { CROWN, WORLD, PYRAMID, INTERIOR } from '../stages/stage03/foundationLayout.js';
 import { drawPyramidSky, drawPyramidSand } from '../stages/stage03/pyramidSky.js';
 // A single triangular silhouette outside the playfield, with no separate roof.
 export function surroundGeometry(rect, viewportHeight, cameraY) {
   const scale = rect.width / 1200;
   const tip = { x: rect.left + rect.width / 2, y: rect.top + (330 + CROWN.tip - cameraY) * scale };
-  const groundY = rect.top + (330 + WORLD.ground + 22 - cameraY) * scale;
+  const floorY = rect.top + (330 + WORLD.ground - cameraY) * scale;
+  const floorHeight = Math.max(
+    0,
+    Math.min((WORLD.height - WORLD.ground) * scale, rect.top + rect.height - floorY),
+  );
+  const groundY = floorY + floorHeight;
   const baseY = Math.min(groundY, Math.max(viewportHeight + 180, rect.top + rect.height + 180));
   const half = (baseY - tip.y) * CROWN.slope;
   return {
     tip,
     groundY,
+    floorY,
+    floorHeight,
     left: { x: tip.x - half, y: baseY },
     right: { x: tip.x + half, y: baseY },
   };
 }
-function drawSurround(ctx, width, height, rect, cameraY) {
+function drawSurround(ctx, width, height, rect, cameraY, assets) {
   const p = surroundGeometry(rect, height, cameraY);
   drawPyramidSky(ctx, { x: 0, y: 0, w: width, h: height });
   ctx.save();
@@ -57,6 +65,25 @@ function drawSurround(ctx, width, height, rect, cameraY) {
   ctx.lineTo(p.right.x, p.right.y);
   ctx.stroke();
   drawPyramidSand(ctx, { x: 0, y: 0, w: width, h: height }, p.groundY, scale);
+  if (p.floorHeight > 0) {
+    // Extend the same sandstone rows past both sides of the game canvas.
+    // Align the tile origin to the in-game floor instead of restarting at the frame.
+    const originX = rect.left + (600 - INTERIOR.center) * scale;
+    const worldLeft = -originX / scale;
+    const start = PYRAMID.left + Math.floor((worldLeft - PYRAMID.left) / 70) * 70;
+    ctx.save();
+    ctx.translate(originX, p.floorY);
+    ctx.scale(scale, scale);
+    (assets?.sandstone ?? sandstone)(
+      ctx,
+      start,
+      0,
+      width / scale + 140,
+      p.floorHeight / scale,
+      true,
+    );
+    ctx.restore();
+  }
 }
 // Bound only to Stage 03. Painting happens on the same frame and interpolated camera
 // as the game canvas, rather than in a second animation loop.
@@ -104,7 +131,7 @@ export function createEgyptSurround(app) {
     canvas.hidden = false;
     canvas.style.opacity = String(frame.doorTransition?.surroundOpacity ?? 1);
     canvas.dataset.cameraY = String(frame.camera.y);
-    drawSurround(ctx, innerWidth, innerHeight, rect, frame.camera.y);
+    drawSurround(ctx, innerWidth, innerHeight, rect, frame.camera.y, frame.assets);
   };
   return {
     bindStage(next) {

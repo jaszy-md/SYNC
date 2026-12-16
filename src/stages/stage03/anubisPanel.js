@@ -26,6 +26,7 @@ export class AnubisPanel {
     this.positions = this.balance.items.map((list, owner) =>
       list.map((_, i) => ({ ...scaleHome(owner, i) })),
     );
+    this.sizes = this.balance.items.map((list) => list.map(() => 66));
     this.solution = balancedSelections(items);
   }
   get busy() {
@@ -118,6 +119,8 @@ export class AnubisPanel {
             : scaleHome(id, item.index);
         const p = this.positions[id][item.index],
           follow = 1 - Math.exp(-dt * 16);
+        this.sizes[id][item.index] +=
+          ((held ? 60 : item.placed ? 28 : 66) - this.sizes[id][item.index]) * follow;
         p.x += (target.x - p.x) * follow;
         p.y += (target.y - p.y) * follow;
       }

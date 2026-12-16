@@ -301,6 +301,11 @@ try {
       s.update(1/120,[{interact:true},{}]);
       if(!s.panel?.visible)throw Error('Anubis panel not opened');
       for(let i=0;i<60;i++)s.update(1/120,[{},{}]);
+      if('${mode}'==='--anubis-items'){
+        s.panel.pointerDown({x:70,y:145});s.update(1/120,[{},{}]);s.panel.pointerMove({x:260,y:225});
+        for(let i=0;i<60;i++)s.update(1/120,[{},{}]);
+        if(!s.panel.balance.held[0])throw Error('Object not picked up');
+      }
       window.previewPaused=true;
     })()`);
     await new Promise((r) => setTimeout(r, 150));

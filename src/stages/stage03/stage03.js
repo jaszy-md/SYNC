@@ -1,3 +1,4 @@
+import { anubisAssets } from './anubisAssets.js';
 import { ScalesOfAnubis } from './scalesOfAnubis.js';
 import { ANUBIS } from './anubisConfig.js';
 import { PyramidTether } from './pyramidTether.js';
@@ -48,7 +49,7 @@ export class Stage3 {
     this.platforms = [...platforms];
     this.scalesEnabled = scalesEnabled;
     this.scales = scalesEnabled ? new ScalesOfAnubis() : null;
-    this.assets = { ...egyptAssets, ...assets };
+    this.assets = { ...egyptAssets, ...anubisAssets, ...assets };
     this.motion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
     this.players = characters.map(
       (c, id) => new Player(id, c, { x: 120 + id * 65, y: WORLD.ground - 56 }, { jumpSpeed: 500 }),

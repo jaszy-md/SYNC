@@ -1,4 +1,5 @@
 import { CROWN, INTERIOR, outerHalfWidth } from './foundationLayout.js';
+import { PYRAMID_DIM } from './pyramidPalette.js';
 
 export const BRAZIERS = [
   { x: 980, y: 2440 },
@@ -34,7 +35,7 @@ export function drawPyramidAtmosphere(ctx, stage) {
   ctx.lineTo(INTERIOR.center + outerHalfWidth(bottom), bottom);
   ctx.closePath();
   ctx.clip();
-  ctx.fillStyle = '#09111b80';
+  ctx.fillStyle = PYRAMID_DIM;
   ctx.fillRect(stage.camera.x - 600, stage.camera.y - 330, 1200, 660);
   BRAZIERS.forEach((b, i) => {
     const light = stage.atmosphere.lights[i];

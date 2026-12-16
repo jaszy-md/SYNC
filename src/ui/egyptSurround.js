@@ -1,4 +1,4 @@
-import { PYRAMID_STONE as STONE } from '../stages/stage03/pyramidPalette.js';
+import { PYRAMID_STONE as STONE, PYRAMID_DIM } from '../stages/stage03/pyramidPalette.js';
 import { sandstone } from '../stages/stage03/egyptAssets.js';
 import { CROWN, WORLD, PYRAMID, INTERIOR } from '../stages/stage03/foundationLayout.js';
 import { drawPyramidSky, drawPyramidSand } from '../stages/stage03/pyramidSky.js';
@@ -56,6 +56,8 @@ function drawSurround(ctx, width, height, rect, cameraY, assets) {
       ctx.stroke();
     }
   }
+  ctx.fillStyle = PYRAMID_DIM;
+  ctx.fillRect(0, 0, width, height);
   ctx.restore();
   ctx.strokeStyle = '#dcc28b';
   ctx.lineWidth = 3;
@@ -63,6 +65,8 @@ function drawSurround(ctx, width, height, rect, cameraY, assets) {
   ctx.moveTo(p.left.x, p.left.y);
   ctx.lineTo(p.tip.x, p.tip.y);
   ctx.lineTo(p.right.x, p.right.y);
+  ctx.stroke();
+  ctx.strokeStyle = PYRAMID_DIM;
   ctx.stroke();
   drawPyramidSand(ctx, { x: 0, y: 0, w: width, h: height }, p.groundY, scale);
   if (p.floorHeight > 0) {
@@ -82,6 +86,8 @@ function drawSurround(ctx, width, height, rect, cameraY, assets) {
       p.floorHeight / scale,
       true,
     );
+    ctx.fillStyle = PYRAMID_DIM;
+    ctx.fillRect(start, 0, width / scale + 140, p.floorHeight / scale);
     ctx.restore();
   }
 }

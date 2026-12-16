@@ -298,6 +298,11 @@ try {
     await evaluate(`(()=>{
       const s=window.previewStage;s.devSkip('lower');
       s.players.forEach((p,id)=>Object.assign(p,{x:1295+id*65,y:2600-p.h,vx:0,vy:0,grounded:true}));
+      if('${mode}'==='--anubis-approach') {
+        s.update(1/120,[{},{}]);
+        if(!s.scales.speaking||s.panel?.visible)throw Error('Anubis approach speech missing');
+        window.previewPaused=true;return;
+      }
       s.update(1/120,[{interact:true},{}]);
       if(!s.panel?.visible)throw Error('Anubis panel not opened');
       for(let i=0;i<60;i++)s.update(1/120,[{},{}]);

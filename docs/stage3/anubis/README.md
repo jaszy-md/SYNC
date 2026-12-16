@@ -4,13 +4,13 @@ Ga binnen samen bij de kleine weegschaal naast Anubis staan en gebruik interacti
 
 Speler 1 bestuurt uitsluitend links; speler 2 uitsluitend rechts. Beide kanten kunnen tegelijk oppakken, plaatsen en terugleggen. WASD + E en pijlen + Enter bewegen hun eigen cursor; Q/Backspace annuleert een opname. Controllers gebruiken dezelfde bestaande cursorinput, de primaire knop en de terugknop van de craftingtasks. De muis bedient het paneel onder de pointer; rechtsklikken annuleert alleen die kant. Escape of de bestaande controller-menuknop sluit het venster met behoud van geplaatste voorwerpen.
 
-Er zijn twaalf voorwerpen: veer, twee veren, kleine/grote steen, kruik, ankh, scarabee, goudstaaf, munten, oogamulet, sarcofaag en Anubisbeeldje. Gewichten staan alleen in `anubisConfig.js`; ze worden niet getoond in het spel. Geen enkel los voorwerp links matcht één los voorwerp rechts. Meerdere combinaties werken, bijvoorbeeld veer + kruik tegenover het amulet, of drie kleine voorwerpen tegenover het amulet. De task gebruikt geen character skills of weaknesses.
+Er zijn twaalf herkenbare gewichten: een veer, twee veren, een kleine steen, riviersteen, grote steen, zwaar rotsblok, lege en gevulde kruik, koperen en gouden munten en twee formaten goudstaaf. Vorm, vulling en materiaal onderscheiden de varianten. Gewichten staan alleen in `anubisConfig.js`; ze worden niet getoond in het spel. Geen enkel los voorwerp links matcht één los voorwerp rechts. Meerdere combinaties werken, bijvoorbeeld veer + kruik tegenover de gevulde kruik, of drie kleine voorwerpen tegenover het amulet. De task gebruikt geen character skills of weaknesses.
 
 De balans kantelt realtime en heeft een kleine plaatsingsreactie. Oppakken en neerleggen bewegen en schalen vloeiend; eigen plaatsingsgebieden en cursors geven feedback. Positieve gelijke gewichten moeten stabiel blijven terwijl niemand een voorwerp vasthoudt. Een lege of eenzijdige schaal kan nooit slagen.
 
-Na circa één seconde rust volgt een eigen SYNC-fase: gouden objectglow, oplichtende ogen, twee lichtstralen naar het midden en bevestiging op beide panelen. Daarna vervaagt het venster, schuift het stenen blok rechts omhoog en verschijnt de ongewijzigde bestaande TASK 01 / COMPLETE!-banner. De doorgang is fysiek geblokkeerd vóór en begaanbaar na het oplossen. Er zijn geen andere puzzels, lagen of portals toegevoegd.
+Na circa één seconde rust volgt een eigen SYNC-fase: gouden objectglow, twee lichtstralen naar het midden en bevestiging op beide panelen. Daarna vervaagt het venster en verschijnt de bestaande TASK 01 / COMPLETE!-banner. Vier zandstenen treden schuiven na elkaar uit de muur. Hun botsingsvlakken zijn exact zo breed als de zichtbare stenen; de spronghoogte is 66 pixels. Bovenaan ligt een deur met een donker ooghiëroglief. De oude lage doorgang is vervangen door deze route. `upperDoorActivated` is het voorbereide activeringspunt voor de toekomstige task boven; er is nog geen nieuwe kamer of deurtransitie aan gekoppeld.
 
-Autoplay hervat ook een gedeeltelijk ingevulde task via echte cursor-, oppak- en plaatsingsinputs. Het ruimt verkeerde extra voorwerpen op en forceert geen completion. Reset maakt de task, inventarissen en doorgang opnieuw beschikbaar met behoud van de bestaande sessie/diamanten.
+Autoplay hervat ook een gedeeltelijk ingevulde task via echte cursor-, oppak- en plaatsingsinputs. Het ruimt verkeerde extra voorwerpen op en forceert geen completion. Reset maakt de task, inventarissen en doorgang opnieuw beschikbaar met behoud van de bestaande sessie/diamanten. Vuurkorven ontsteken op nabijheid, bouwen licht geleidelijk op en blijven branden tot reset. Een schemerlaag blijft binnen de piramidevorm; lucht en HUD blijven helder. Anubis spreekt bij nadering: “Alleen wie in balans is, mag mij passeren…”; interactie opent pas het venster wanneer beiden bij de weegschaal staan.
 
 ## Bestanden en overdracht
 
@@ -19,7 +19,9 @@ Autoplay hervat ook een gedeeltelijk ingevulde task via echte cursor-, oppak- en
 - `anubisPanel.js`: twee cursors, pointer-/controllerinteracties, animatiestatus en autoplay via normale inputs.
 - `anubisAssets.js`: getekende materialen en Egyptische voorwerpen. Via `Stage3`-optie `assets.scaleItem(ctx, kind, x, y, size, glow)` en `assets.anubis(...)` later door afbeeldingen te vervangen.
 - `anubisView.js`: Egyptisch venster, weegschaal, geselecteerde characterportretten en SYNC-presentatie.
-- `scalesOfAnubis.js`: nabijheid van beide spelers, vensterlevenscyclus, wereldobject en zichtbare gatebotsingen.
+- `scalesOfAnubis.js`: nabijheid, praatwolk, vensterlevenscyclus, uitschuivende treden, bijpassende botsingen en toekomstige bovendeurstatus.
+- `anubisPhoto.js` en `public/assets/images/stage03/anubis.png`: aangeleverde originele afbeelding, gespiegeld tijdens tekenen; bovenlichaam uitgesneden in het venster.
+- `pyramidAtmosphere.js`: blijvende ontsteking per vuurkorf, vloeiende lichtopbouw en schemerlaag.
 - `stage03.js`, `foundationView.js`, `foundationAutoplay.js`: uitsluitend de koppeling met Task 1.
 - `src/main.js`: optionele lijst van modal-inputeigenaars; oudere tasks blijven hun bestaande enkele eigenaar gebruiken.
 - `src/ui/craftingInput.js`: rechtsklikken kan een pointer-eigenaar meegeven; oudere tasks negeren dat argument en behouden hun gedrag.
@@ -41,8 +43,12 @@ Chronologisch tijdens deze implementatie gemaakt met de draaiende game in lokale
 
 Start gewoon met `npm run stage3`. Voor de reproduceerbare browsercontroles gebruikt `scripts/capture-stage3.mjs` de modi `--anubis-base`, `--anubis-items`, `--anubis-tilt`, `--anubis-sync`, `--anubis-world` en `--anubis-inputs` tegen de bestaande lokale testpreview.
 
+## Vervolg: afbeelding, trap en sfeer
+
+De echte vervolgscreenshots staan chronologisch in [revision-02](revision-02/). `01-before` is de vorige versie; `02`–`05` tonen echte tussenstappen van afbeelding, voorwerpen, verlichting en trap. `06-anubis-speech`, `07-final-panel` en `08-final-staircase` tonen de uiteindelijke presentatie. Eerdere opnames zijn behouden. De extra screenshotmodus `--anubis-approach` controleert de praatwolk vóór interactie.
+
 ## Validatie
 
-Alle 332 tests slagen, inclusief bestaande Stage 01/02-tests. Acht nieuwe tests controleren positieve gelijke massa en stabiliteit, meerdere oplossingen, eigendom en gelijktijdige wijzigingen, verwijderen/terugplaatsen, keyboard/gamepad-buttonedges, onafhankelijk annuleren, sluiten/heropenen, eenmalige completion en reset, hervatte autoplay bij verkeerde extra voorwerpen en daadwerkelijk geblokkeerde/vrijgegeven doorgang. ESLint, opmaakcontrole en productiebuild slagen. Geen JavaScript-fouten tijdens de zeven Chrome-opnames.
+De volledige suite met 333 tests slaagde tijdens deze verbetering. Na de laatste afstemming slagen alle tien gerichte Anubistests, inclusief een aanvullende echte sprongcontrole: beide characters bereiken iedere trede met gewone bewegingsinputs. Ook ontsteking, lichtopbouw, nabijheidstekst, reset, verborgen gewichten, gelijktijdige bediening en hervatte autoplay zijn gecontroleerd. ESLint en productiebuild slagen. De Chrome-opnames controleren rendering en de bestaande task/SYNC-flow.
 
 Controllers zijn technisch gesimuleerd met de bestaande `InputManager`. Testen met fysieke controllers en echte spelers is nog nodig voor balansgevoel, ontdekbaarheid en moeilijkheid. Het getekende venster volgt de aangeleverde compositie in de eigen stijl; het is geen pixelkopie van de referentie.

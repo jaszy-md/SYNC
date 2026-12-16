@@ -248,12 +248,33 @@ export function drawScaleItem(ctx, kind, x, y, size = 68, glow = false) {
     ctx.translate(17, 0);
     ctx.scale(0.83, 0.83);
     feather(ctx);
+  } else if (kind === 'riverstone') {
+    ctx.translate(4, 17);
+    ctx.scale(0.94, 0.65);
+    stone(ctx, false);
+  } else if (kind === 'heavyBoulder') {
+    ctx.translate(-7, -3);
+    ctx.scale(1.14, 1.04);
+    stone(ctx, true);
   } else if (kind === 'stone' || kind === 'boulder') stone(ctx, kind === 'boulder');
-  else if (kind === 'jar') jar(ctx);
-  else if (kind === 'ankh') ankh(ctx);
+  else if (kind === 'jar' || kind === 'filledJar') {
+    jar(ctx);
+    if (kind === 'filledJar') ellipse(ctx, 50, 19, 15, 3.8, '#d6bb84', '#725a32');
+  } else if (kind === 'ankh') ankh(ctx);
   else if (kind === 'scarab') scarab(ctx);
-  else if (kind === 'gold') bar(ctx);
-  else if (kind === 'coins') coins(ctx);
+  else if (kind === 'gold' || kind === 'wideGold') {
+    if (kind === 'wideGold') {
+      ctx.translate(-9, 0);
+      ctx.scale(1.18, 1);
+    }
+    bar(ctx);
+  } else if (kind === 'copperCoins') {
+    for (let i = 0; i < 3; i++) {
+      const y = 76 - i * 12;
+      path(ctx, `M20 ${y - 4}H79V${y + 3}Q50 ${y + 17} 20 ${y + 3}Z`, '#9b5938', '#573828', 2);
+      ellipse(ctx, 50, y - 4, 30, 9, '#c78d59', '#efd0a0');
+    }
+  } else if (kind === 'coins') coins(ctx);
   else if (kind === 'amulet') amulet(ctx);
   else if (kind === 'coffin') coffin(ctx);
   else if (kind === 'anubis') {

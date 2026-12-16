@@ -1,4 +1,6 @@
 import { anubisAssets } from './anubisAssets.js';
+import { PyramidAtmosphere, drawPyramidAtmosphere } from './pyramidAtmosphere.js';
+import { drawAnubisSpeech } from './scalesOfAnubis.js';
 import { ScalesOfAnubis } from './scalesOfAnubis.js';
 import { ANUBIS } from './anubisConfig.js';
 import { PyramidTether } from './pyramidTether.js';
@@ -48,6 +50,7 @@ export class Stage3 {
     this.platforms = [...platforms];
     this.scalesEnabled = scalesEnabled;
     this.scales = scalesEnabled ? new ScalesOfAnubis() : null;
+    this.atmosphere = new PyramidAtmosphere();
     this.assets = { ...egyptAssets, ...anubisAssets, ...assets };
     this.motion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
     this.players = characters.map(
@@ -172,6 +175,7 @@ export class Stage3 {
       return;
     }
     if (this.scene === 'interior' && this.scales) {
+      this.atmosphere.update(dt, this);
       this.scales.update(dt, this, inputs);
       if (this.panel?.visible) return;
     }
@@ -373,6 +377,7 @@ export class Stage3 {
       this.respawns[p.id]?.draw(ctx, [p]);
     }
     if (this.scene === 'exterior') drawEgyptEnergy(ctx, frame);
+    drawPyramidAtmosphere(ctx, frame);
     drawControlHints(
       ctx,
       this,
@@ -392,6 +397,7 @@ export class Stage3 {
     }
     ctx.restore();
     drawHealth(ctx, this);
+    drawAnubisSpeech(ctx, frame);
     this.tether.draw(ctx, frame);
     for (const hint of frame.camera.edgeHints(frame.players)) {
       ctx.save();

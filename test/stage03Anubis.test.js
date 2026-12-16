@@ -54,7 +54,7 @@ test('removal, cancellation and stable-positive-weight timing work independently
   assert.equal(m.pick(1, 0), false);
   assert.throws(() => new AnubisBalance([[{ weight: 0 }], []]));
 });
-test('both grounded players must approach Anubis; completion is once-only and raises the real gate', () => {
+test('both grounded players must approach Anubis; completion is once-only and extends the stone staircase', () => {
   const s = new Stage3(CHARACTERS.slice(0, 2));
   s.devSkip('lower');
   Object.assign(s.players[0], { x: 1300 });
@@ -194,21 +194,63 @@ test('autoplay resumes a partly changed puzzle by removing extra items using nor
   assert.equal(s.autoplay.active, false);
   assert.ok(Number.isFinite(s.taskTimes[1]));
 });
-test('the closed gate blocks walking and the completed task opens a genuinely walkable passage', () => {
+test('stairs emerge only after success, match visible collision, support climbing and reset', () => {
   const s = new Stage3(CHARACTERS.slice(0, 2));
   s.devSkip('lower');
-  const p = s.players[0];
-  Object.assign(p, { x: ANUBIS.gate.x - 40 });
-  for (let i = 0; i < 60; i++) s.update(1 / 120, [{ move: 1 }, {}]);
-  assert.ok(p.x + p.w <= ANUBIS.gate.x + 0.001);
-  s.players.forEach((p, id) => Object.assign(p, { x: 1295 + id * 65, grounded: true }));
+  assert.deepEqual(s.scales.steps, []);
+  s.scales.done = true;
+  s.scales.update(0.2, s, [{}, {}]);
+  assert.ok(s.scales.steps[0].w > 0 && s.scales.steps[0].w < ANUBIS.steps[0].w);
+  s.scales.update(2, s, [{}, {}]);
+  assert.deepEqual(s.scales.steps, ANUBIS.steps);
+  s.players.forEach((p, id) =>
+    Object.assign(p, { x: 1465 + id * 40, y: 2500 - p.h, grounded: false, vy: 0 }),
+  );
+  for (let i = 0; i < 120; i++) s.update(1 / 120, [{}, {}]);
+  assert.ok(s.players.every((p) => p.grounded && p.y + p.h === ANUBIS.steps[0].y));
+  assert.equal(s.scales.upperDoorActivated, false);
+  s.reset();
+  assert.deepEqual(s.scales.steps, []);
+  assert.ok(s.atmosphere.lights.every((l) => !l.lit));
+});
+test('braziers ignite on approach, fade in and remain lit; Anubis speaks before interaction', () => {
+  const s = new Stage3(CHARACTERS.slice(0, 2));
+  s.devSkip('lower');
+  s.update(1 / 120, [{}, {}]);
+  assert.equal(s.atmosphere.lights[0].lit, true);
+  assert.equal(s.atmosphere.lights[3].lit, false);
+  assert.ok(s.atmosphere.lights[0].strength > 0 && s.atmosphere.lights[0].strength < 1);
+  s.players.forEach((p, id) => Object.assign(p, { x: 1300 + id * 50, grounded: true }));
+  s.update(1 / 120, [{}, {}]);
+  assert.equal(s.scales.speaking, true);
+  assert.equal(s.panel, null);
+  assert.equal(s.atmosphere.lights[0].lit, true);
   s.update(1 / 120, [{ interact: true }, {}]);
-  put(s.panel.balance, 0, 0);
-  put(s.panel.balance, 0, 2);
-  put(s.panel.balance, 1, 3);
-  for (let i = 0; i < 120 * 8; i++) s.update(1 / 120, [{}, {}]);
-  Object.assign(p, { x: ANUBIS.gate.x - 40 });
-  for (let i = 0; i < 120; i++) s.update(1 / 120, [{ move: 1 }, {}]);
-  assert.ok(p.x > ANUBIS.gate.x + ANUBIS.gate.w);
-  assert.equal(s.complete, false);
+  assert.equal(s.panel.visible, true);
+});
+
+test('both characters can jump up every deployed step using ordinary movement', () => {
+  const s = new Stage3(CHARACTERS.slice(0, 2));
+  s.devSkip('lower');
+  s.scales.done = true;
+  s.scales.gateProgress = 1;
+  s.players.forEach((p, id) =>
+    Object.assign(p, { x: 1380 + id * 28, y: 2600 - p.h, grounded: true, vy: 0 }),
+  );
+  for (const step of ANUBIS.steps) {
+    let reached = false;
+    for (let i = 0; i < 360; i++) {
+      const a = s.players.map((p, id) => ({
+        move:
+          Math.abs(p.x - (step.x + 8 + id * 28)) > 2 ? Math.sign(step.x + 8 + id * 28 - p.x) : 0,
+        jump: p.grounded && p.y + p.h > step.y + 1,
+      }));
+      s.update(1 / 120, a);
+      if (s.players.every((p) => p.grounded && Math.abs(p.y + p.h - step.y) < 1)) {
+        reached = true;
+        break;
+      }
+    }
+    assert.ok(reached, 'unreachable ' + step.id);
+  }
 });

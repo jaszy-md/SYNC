@@ -2,52 +2,82 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Stage3 } from '../src/stages/stage03/stage03.js';
 import { CHARACTERS } from '../src/entities/player/characters.js';
+import { LEVELS, TOUR } from '../src/stages/stage03/foundationLayout.js';
 import { pauseView } from '../src/ui/screens/pauseScreen.js';
-
+const DT = 1 / 120;
 for (const previousGems of [false, true])
-  test(`autoplay physically finishes all tasks and the ${previousGems ? 'alternate' : 'regular'} route`, () => {
-    const stage = new Stage3(CHARACTERS.slice(2, 4));
-    const session = stage.session;
-    session.gems.blue = previousGems;
-    session.gems.green = previousGems;
-    stage.enterRoom('solar'); // Starting from a partial run returns to a known demo start.
-    stage.startAutoplay();
-    const rooms = new Set();
-    for (let frame = 0; frame < 120 * 220 && !stage.complete; frame++) {
-      if (stage.opening?.active) stage.opening.update(1 / 120);
-      else stage.update(1 / 120, []);
-      rooms.add(stage.room);
+  test(`foundation tour walks both characters from Sahara to top with preserved diamonds (${previousGems})`, () => {
+    const s = new Stage3(CHARACTERS.slice(2, 4)),
+      session = s.session;
+    session.gems = { blue: previousGems, green: previousGems, gold: previousGems };
+    s.startAutoplay();
+    s.opening.update(10);
+    const visited = [new Set(), new Set()];
+    let y = s.camera.y;
+    s.enterRoom = () => {
+      throw new Error('Normal traversal must not teleport');
+    };
+    for (let i = 0; i < 120 * 90 && s.autoplay.active; i++) {
+      const before = s.players.map((p) => p.y);
+      s.update(DT, []);
+      s.players.forEach((p, id) => {
+        assert.ok(Math.abs(p.y - before[id]) <= 9, 'stairs walk one small riser at a time');
+        if (p.grounded)
+          LEVELS.forEach((fy, j) => {
+            if (Math.abs(p.y + p.h - fy) < 1) visited[id].add(j);
+          });
+      });
     }
-    assert.equal(stage.complete, true, stage.autoplay?.label);
-    assert.equal(stage.counterweight.done, true);
-    assert.equal(stage.solar.done, true);
-    assert.equal(stage.secret.discovered, true);
-    assert.equal(stage.secret.done, true);
-    assert.ok(Number.isFinite(stage.taskTimes[1]) && Number.isFinite(stage.taskTimes[2]));
-    assert.ok(Number.isFinite(stage.secretAt));
-    assert.ok(rooms.size >= 4);
-    assert.equal(stage.session, session);
-    assert.deepEqual(session.gems, { blue: previousGems, green: previousGems, gold: true });
-    assert.equal(stage.destination.level, previousGems ? 5 : 2);
-    assert.ok(stage.health.every((h) => h.value >= 1));
-    assert.equal(stage.players[0].character, CHARACTERS[2]);
+    assert.equal(s.autoplay.active, false);
+    assert.equal(s.entrance.done, true);
+    assert.ok(s.inside.every(Boolean));
+    assert.ok(s.camera.y < y);
+    for (const floors of visited) assert.equal(floors.size, LEVELS.length);
+    assert.equal(s.session, session);
+    assert.deepEqual(session.gems, { blue: previousGems, green: previousGems, gold: previousGems });
+    assert.deepEqual(s.taskTimes, {});
+    assert.equal(s.complete, false);
+    assert.equal(s.destination, null);
+    assert.ok(s.health.every((h) => h.value === 4));
+    assert.equal(s.players[0].character, CHARACTERS[2]);
+    // Walk the same physical stairs back down with ordinary directional inputs.
+    for (const goal of [...TOUR].reverse()) {
+      let done = false;
+      for (let frame = 0; frame < 120 * 12; frame++) {
+        const inputs = s.players.map((p, id) => ({
+          move:
+            Math.abs(p.x - (goal.x + id * (goal.offset ?? 30))) > 2
+              ? Math.sign(goal.x + id * (goal.offset ?? 30) - p.x)
+              : 0,
+        }));
+        s.update(DT, inputs);
+        done = s.players.every(
+          (p, id) =>
+            Math.abs(p.x - goal.x - id * (goal.offset ?? 30)) < 3 &&
+            p.grounded &&
+            Math.abs(p.y + p.h - goal.y) < 3,
+        );
+        if (done) break;
+      }
+      assert.ok(done, `descending reaches ${goal.x}, ${goal.y}`);
+    }
+    assert.ok(s.players.every((p) => p.y + p.h === 2600));
+    assert.ok(s.health.every((h) => h.value === 4));
   });
-
-test('stopping autoplay gives movement back without resetting the current run', () => {
+test('stopping autoplay gives movement back without resetting the foundation', () => {
   const s = new Stage3(CHARACTERS.slice(0, 2));
   s.startAutoplay();
   s.opening.update(10);
-  for (let i = 0; i < 120; i++) s.update(1 / 120, []);
-  const before = s.players[0].x,
-    time = s.time;
+  for (let i = 0; i < 120; i++) s.update(DT, []);
+  const x = s.players[0].x,
+    t = s.time;
   s.stopAutoplay();
-  s.update(1 / 120, [{ move: -1 }, { move: 0 }]);
+  s.update(DT, [{ move: -1 }, {}]);
   assert.equal(s.autoplay, null);
-  assert.ok(s.players[0].x < before);
-  assert.ok(s.time > time);
+  assert.ok(s.players[0].x < x);
+  assert.ok(s.time > t);
 });
-
-test('pause menu exposes autoplay instead of the helper button for every stage', () => {
+test('pause menu retains the autoplay entry for every stage', () => {
   for (const id of [1, 2, 3]) {
     assert.doesNotMatch(pauseView(id), /Helperverbinding/);
     assert.match(pauseView(id), /id="autoplay"/);

@@ -102,6 +102,16 @@ try {
     throw new Error('Game preview failed to load');
   }
   await new Promise((r) => setTimeout(r, 600));
+  if (
+    ['--foundation-entry', '--foundation-lower', '--foundation-climb', '--foundation-top'].includes(
+      mode,
+    )
+  ) {
+    await evaluate(
+      `(()=>{const s=window.previewStage;s.startAutoplay();for(let i=0;i<120*90;i++){if(s.opening?.active)s.opening.update(1/120);else s.update(1/120,[]);const feet=s.players.map(p=>p.y+p.h);const ready='${mode}'==='--foundation-entry'?s.entrance.progress>.55:'${mode}'==='--foundation-lower'?s.inside.every(Boolean)&&s.autoplay.waypoint===1:'${mode}'==='--foundation-climb'?s.autoplay.waypoint===6&&feet.every(y=>y<2010&&y>1880):!s.autoplay.active;if(ready){s.stopAutoplay();window.previewPaused=true;return;}}throw new Error('Foundation checkpoint not reached');})()`,
+    );
+    await new Promise((r) => setTimeout(r, 150));
+  }
   if (mode === '--final' || mode === '--ending') {
     await evaluate(
       `(()=>{const s=window.previewStage;s.startAutoplay();for(let i=0;i<120*220;i++){if(s.opening?.active)s.opening.update(1/120);else s.update(1/120,[]);if('${mode}'==='--final'&&s.solar.bridgeOpen&&!s.solar.knowledge&&s.players[0].y<1400){window.previewPaused=true;return;}if(s.complete){window.previewPaused=true;return;}}throw new Error('Demo checkpoint not reached: '+s.autoplay.label);})()`,

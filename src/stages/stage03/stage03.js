@@ -1,3 +1,4 @@
+import { PyramidTether } from './pyramidTether.js';
 import { PyramidDoorTransition, ENTRY_PARKING, EXIT_PARKING } from './pyramidDoorTransition.js';
 import { EGYPT_POWERS } from './egyptPowers.js';
 import { EgyptEnergy, drawEgyptEnergy } from './egyptEnergy.js';
@@ -48,6 +49,7 @@ export class Stage3 {
     this.inside = [false, false];
     this.scene = 'exterior';
     this.doorTransition = null;
+    this.tether = new PyramidTether();
     this.time = 0;
     this.room = 'exterior';
     this.complete = false;
@@ -158,7 +160,7 @@ export class Stage3 {
     }
     this.solids = foundationSolids(this.entrance, this.scene);
     for (const p of this.players) {
-      if (!this.respawns[p.id]?.active) {
+      if (!this.respawns[p.id]?.active && !this.tether.locked(p.id)) {
         p.update(inputs[p.id], dt, this.solids, WORLD.width);
         if (this.inside[p.id]) resolvePyramidWalls(p);
       }
@@ -187,6 +189,7 @@ export class Stage3 {
       if (this.rewardFlight.t >= 1) this.rewardFlight = null;
     }
     this.camera.update(dt, this.players, inputs);
+    this.tether.update(dt, this);
   }
   atDoor(p) {
     return (
@@ -198,6 +201,7 @@ export class Stage3 {
     );
   }
   arriveThroughDoor(target) {
+    this.tether.reset();
     const slots = target === 'interior' ? ENTRY_PARKING : EXIT_PARKING;
     this.players.forEach((p, id) =>
       Object.assign(p, { x: slots[id], y: WORLD.ground - p.h, vx: 0, vy: 0, grounded: true }),
@@ -276,6 +280,7 @@ export class Stage3 {
     this.scene = this.inside[0] ? 'interior' : 'exterior';
     this.room = this.scene;
     this.doorTransition = null;
+    this.tether.reset();
     this.camera = new PyramidCamera(this.players, {
       width: WORLD.width,
       top: WORLD.top,
@@ -350,6 +355,7 @@ export class Stage3 {
     }
     ctx.restore();
     drawHealth(ctx, this);
+    this.tether.draw(ctx, frame);
     for (const hint of frame.camera.edgeHints(frame.players)) {
       ctx.save();
       ctx.translate(hint.x, hint.y);

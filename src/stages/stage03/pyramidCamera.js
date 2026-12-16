@@ -5,11 +5,11 @@ const smoothstep = (t) => {
   return t * t * (3 - 2 * t);
 };
 // Critically damped follow, with a speed limit for distant focus changes.
-function damp(current, target, velocity, dt) {
-  const omega = 2 / 0.24,
+function damp(current, target, velocity, dt, smoothTime = 0.24, speed = 1200) {
+  const omega = 2 / smoothTime,
     x = omega * dt,
     decay = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
-  const change = clamp(current - target, -1200 * 0.24, 1200 * 0.24),
+  const change = clamp(current - target, -speed * smoothTime, speed * smoothTime),
     adjusted = current - change;
   const temp = (velocity + omega * change) * dt;
   return { value: adjusted + (change + temp) * decay, velocity: (velocity - omega * temp) * decay };
@@ -19,6 +19,7 @@ export class PyramidCamera {
     this.bounds = bounds;
     this.scene = 'exterior';
     this.focus = 0;
+    this.fallFollow = 0;
     this.x = 600;
     this.y = 0;
     this.scale = 1;
@@ -66,14 +67,28 @@ export class PyramidCamera {
       p = players[this.focus],
       individual = p.y + p.h / 2;
     // Blend across the separation boundary instead of abruptly swapping targets.
-    const blend = smoothstep((bottom - top - 460) / 180),
-      anchor = together + (individual - together) * blend;
+    const blend = smoothstep((bottom - top - 460) / 180);
+    let anchor = together + (individual - together) * blend;
+    const falling = [...players]
+      .filter((p) => !p.grounded && p.vy > 300)
+      .sort((a, b) => b.y - a.y)[0];
+    const fallTarget = falling ? smoothstep((falling.vy - 300) / 400) : 0;
+    this.fallFollow += (fallTarget - this.fallFollow) * (1 - Math.exp(-dt * 12));
+    if (falling) anchor += (falling.y + falling.h / 2 - anchor) * this.fallFollow;
     let target = this.y;
     if (anchor < this.y - 20) target = anchor + 20;
-    else if (anchor > this.y + 160) target = anchor - 160;
+    else if (anchor > this.y + 160 - 70 * this.fallFollow)
+      target = anchor - (160 - 70 * this.fallFollow);
     const limits = this.limits();
     target = clamp(target, limits.top, limits.bottom);
-    const next = damp(this.y, target, this.velocityY, dt);
+    const next = damp(
+      this.y,
+      target,
+      this.velocityY,
+      dt,
+      0.24 - 0.14 * this.fallFollow,
+      1200 + 1000 * this.fallFollow,
+    );
     this.y = clamp(next.value, limits.top, limits.bottom);
     this.velocityY = next.velocity;
     if (this.scene === 'interior') this.x = INTERIOR.center;

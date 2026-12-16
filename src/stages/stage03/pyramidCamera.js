@@ -110,7 +110,16 @@ export class PyramidCamera {
       view.y,
       Math.min(this.limits().bottom, player.y + player.h - 250 + Math.max(0, player.vy) * 0.14),
     );
-    const next = damp(view.y, target, Math.max(0, this.velocityY), dt, 0.1, 2200);
+    const falling = smoothstep(((player.vy ?? 0) - 120) / 500);
+    const gentle = 0.45 + 0.4 * smoothstep((target - view.y - 100) / 700);
+    const next = damp(
+      view.y,
+      target,
+      Math.max(0, this.velocityY),
+      dt,
+      gentle - (gentle - 0.1) * falling,
+      600 + 1600 * falling,
+    );
     this.x = view.x;
     this.y = Math.max(view.y, Math.min(target, next.value));
     this.velocityX = 0;

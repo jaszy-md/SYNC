@@ -252,3 +252,38 @@ test('real falling inputs followed by the other player jumping up cause one retu
   assert.equal(pulls, 1);
   assert.equal(s.players[1].y + s.players[1].h, WORLD.ground);
 });
+
+test('countdown allows free movement and gently pans before a visibly animated return', () => {
+  const s = separated();
+  const start = { x: s.players[0].x, y: s.players[0].y, camera: s.camera.y };
+  let largestStep = 0;
+  for (let i = 0; i < 348; i++) {
+    const before = s.camera.y;
+    s.update(1 / 120, [{ move: i < 24 ? 1 : 0, jump: i === 0 }, {}]);
+    largestStep = Math.max(largestStep, s.camera.y - before);
+    assert.equal(s.tether.pull, null, 'no forced return before the three seconds');
+    if (i === 29) {
+      assert.ok(
+        s.players[0].x > start.x + 20 && s.players[0].y < start.y - 20,
+        'normal move and jump still work',
+      );
+      assert.ok(s.camera.y - start.camera < 65, 'camera does not drop a floor at countdown start');
+    }
+  }
+  assert.ok(largestStep <= 600 / 120 + 0.1, 'stationary laggard is approached with a gentle pan');
+  let visible = 0,
+    sawPull = false;
+  for (let i = 0; i < 600; i++) {
+    s.update(1 / 120, [{}, {}]);
+    if (s.tether.pull) {
+      sawPull = true;
+      const q = s.camera.point(s.players[0]);
+      if (q.y >= 0 && q.y + q.h <= 660) visible += 1 / 120;
+    } else if (sawPull) break;
+  }
+  assert.ok(
+    sawPull && visible >= 0.5,
+    'returning character is visibly animated for at least half a second',
+  );
+  assert.equal(s.players[0].y + s.players[0].h, WORLD.ground);
+});

@@ -108,7 +108,7 @@ export class PyramidTether {
       y: p.y,
       target: { x, y: feet - p.h },
       t: 0,
-      duration: Math.max(0.8, Math.hypot(x - p.x, feet - p.h - p.y) / 900),
+      duration: Math.max(1.2, Math.hypot(x - p.x, feet - p.h - p.y) / 900),
     };
   }
   draw(ctx, frame) {

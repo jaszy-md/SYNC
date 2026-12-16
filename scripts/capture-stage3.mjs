@@ -222,18 +222,23 @@ try {
     })()`);
     console.log('Matching sky pixels: ' + JSON.stringify(result));
   }
-  if (mode === '--tether-countdown' || mode === '--tether-pull') {
+  if (mode === '--tether-countdown' || mode === '--tether-pull' || mode === '--tether-view') {
     await evaluate(`(()=>{
       const s=window.previewStage;s.devSkip('middle');
       Object.assign(s.players[1],{x:920,y:2600-s.players[1].h,vx:0,vy:0,grounded:true});
-      let previous=s.camera.y;
+      if('${mode}'==='--tether-view'){
+        s.camera.focus=1;s.camera.setScene('interior',[s.players[1],s.players[1]]);
+      }
+      let held=null;
       for(let i=0;i<120*('${mode}'==='--tether-countdown'?1.5:4.2);i++){
         s.update(1/120,[{},{}]);
-        if(s.camera.y<previous-.00001)throw Error('Camera turned back toward the leader');
-        previous=s.camera.y;
+        if(s.tether.view){
+          held??={...s.tether.view};
+          if(s.camera.x!==held.x||s.camera.y!==held.y)throw Error('Camera moved during the countdown or pull');
+        }
       }
       if('${mode}'==='--tether-countdown'&&s.tether.countdown!==2)throw Error('Countdown missing');
-      if('${mode}'==='--tether-pull'&&s.tether.pull?.id!==0)throw Error('Leader not pulled back');
+      if('${mode}'!=='--tether-countdown'&&s.tether.pull?.id!==0)throw Error('Leader not pulled back');
       window.previewPaused=true;
     })()`);
     await new Promise((r) => setTimeout(r, 150));

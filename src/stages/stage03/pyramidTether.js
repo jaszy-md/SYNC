@@ -7,6 +7,7 @@ const offscreen = (p, c) => {
 export class PyramidTether {
   elapsed = 0;
   pull = null;
+  view = null;
   get countdown() {
     return this.elapsed > 0 && !this.pull ? Math.max(1, Math.ceil(3 - this.elapsed)) : null;
   }
@@ -18,14 +19,10 @@ export class PyramidTether {
       ? [...s.players].sort((a, b) => b.y + b.h - (a.y + a.h))[0]
       : [...s.players].sort((a, b) => a.x - b.x)[0];
   }
-  cameraAnchor(s) {
-    if (this.pull) return s.players[this.pull.anchor];
-    if (this.elapsed > 0 || s.players.some((p) => offscreen(p, s.camera))) return this.laggard(s);
-    return null;
-  }
   reset() {
     this.elapsed = 0;
     this.pull = null;
+    this.view = null;
   }
   update(dt, s) {
     if (!(dt > 0)) return;
@@ -60,10 +57,15 @@ export class PyramidTether {
       }
       return;
     }
-    if (!s.players.some((p) => offscreen(p, s.camera))) {
+    const hidden = s.players.map((p) => offscreen(p, s.camera));
+    // Both players can temporarily be outside a held view after reunion. Let the
+    // normal camera catch up rather than starting another return animation.
+    if (!hidden.some(Boolean) || hidden.every(Boolean)) {
       this.elapsed = 0;
+      this.view = null;
       return;
     }
+    this.view ??= { x: s.camera.x, y: s.camera.y };
     this.elapsed += dt;
     if (this.elapsed < 3) return;
     const behind = this.laggard(s);

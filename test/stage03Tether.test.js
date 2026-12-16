@@ -113,19 +113,37 @@ test('fast falls are followed sooner while the camera remains smooth', () => {
 });
 
 for (const focus of ['front', 'behind'])
-  test('camera stays with the laggard instead of returning to the pulled player: ' + focus, () => {
-    const s = separated(focus);
-    let previous = s.camera.y,
-      sawPull = false;
-    for (let i = 0; i < 120 * 7; i++) {
-      s.update(1 / 120, [{}, {}]);
-      assert.ok(s.camera.y >= previous - 1e-7, 'camera never turns upward toward the leader');
-      if (focus === 'behind') assert.equal(s.camera.y, 2330, 'camera remains at the laggard');
-      previous = s.camera.y;
-      sawPull ||= !!s.tether.pull;
-    }
-    assert.equal(sawPull, true);
-    assert.equal(s.tether.pull, null);
-    assert.equal(s.players[0].y + s.players[0].h, WORLD.ground);
-    assert.equal(s.players[1].y + s.players[1].h, WORLD.ground);
-  });
+  test(
+    'holds the current view without camera retargeting during countdown and pull: ' + focus,
+    () => {
+      const s = separated(focus);
+      let held = null,
+        starts = 0,
+        wasPulling = false,
+        completed = false;
+      for (let i = 0; i < 120 * 8; i++) {
+        const before = s.camera.y;
+        s.update(1 / 120, [{}, {}]);
+        if (s.tether.view) {
+          held ??= { ...s.tether.view };
+          assert.deepEqual(s.tether.view, held);
+          assert.equal(s.camera.x, held.x);
+          assert.equal(s.camera.y, held.y);
+        }
+        if (s.tether.pull && !wasPulling) starts++;
+        if (wasPulling && !s.tether.pull) completed = true;
+        if (completed)
+          assert.ok(
+            Math.abs(s.camera.y - before) < 10.1,
+            'normal following resumes without a jump',
+          );
+        wasPulling = !!s.tether.pull;
+      }
+      assert.equal(starts, 1);
+      assert.equal(completed, true);
+      assert.equal(s.tether.view, null);
+      assert.equal(s.players[0].y + s.players[0].h, WORLD.ground);
+      assert.equal(s.players[1].y + s.players[1].h, WORLD.ground);
+      assert.ok(s.camera.point(s.players[0]).y < 660);
+    },
+  );

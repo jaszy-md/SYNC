@@ -60,7 +60,9 @@ export class PyramidTether {
     const hidden = s.players.map((p) => offscreen(p, s.camera));
     // Both players can temporarily be outside a held view after reunion. Let the
     // normal camera catch up rather than starting another return animation.
-    if (!hidden.some(Boolean) || hidden.every(Boolean)) {
+    const [a, b] = s.players;
+    const reunited = Math.abs(a.y + a.h - b.y - b.h) < 280 && Math.abs(a.x - b.x) < 400;
+    if (!hidden.some(Boolean) || (hidden.every(Boolean) && reunited)) {
       this.elapsed = 0;
       this.view = null;
       return;

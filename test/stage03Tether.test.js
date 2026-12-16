@@ -114,7 +114,7 @@ test('fast falls are followed sooner while the camera remains smooth', () => {
 
 for (const focus of ['front', 'behind'])
   test(
-    'holds the current view without camera retargeting during countdown and pull: ' + focus,
+    'preserves horizontal view and only follows downward during countdown and pull: ' + focus,
     () => {
       const s = separated(focus);
       let held = null,
@@ -126,9 +126,10 @@ for (const focus of ['front', 'behind'])
         s.update(1 / 120, [{}, {}]);
         if (s.tether.view) {
           held ??= { ...s.tether.view };
-          assert.deepEqual(s.tether.view, held);
+          assert.equal(s.tether.view.x, held.x);
+          assert.ok(s.camera.y >= before - 1e-8, 'held view never turns upward');
           assert.equal(s.camera.x, held.x);
-          assert.equal(s.camera.y, held.y);
+          assert.equal(s.camera.y, s.tether.view.y);
         }
         if (s.tether.pull && !wasPulling) starts++;
         if (wasPulling && !s.tether.pull) completed = true;
@@ -147,3 +148,42 @@ for (const focus of ['front', 'behind'])
       assert.ok(s.camera.point(s.players[0]).y < 660);
     },
   );
+
+test('a landing laggard stays fully visible even when the countdown began with only their head showing', () => {
+  const s = separated('behind');
+  s.camera.y = 2250;
+  s.tether.view = { x: s.camera.x, y: 2250 };
+  s.tether.elapsed = 2.8;
+  assert.ok(s.camera.point(s.players[1]).y + s.players[1].h > 660);
+  let previous = s.camera.y;
+  for (let i = 0; i < 120; i++) {
+    s.update(1 / 120, [{}, {}]);
+    assert.ok(s.camera.y >= previous - 1e-8);
+    assert.ok(s.camera.y - previous < 2200 / 120 + 0.1);
+    previous = s.camera.y;
+  }
+  const p = s.camera.point(s.players[1]);
+  assert.ok(p.y >= 0 && p.y + p.h <= 620, 'full character and at least 40 pixels of landing room');
+  assert.equal(s.camera.x, 1320);
+  assert.ok(s.tether.pull);
+});
+
+test('falling toward the bottom floor during countdown keeps the whole character in view', () => {
+  const s = separated();
+  stand(s.players[1], 920, 2300);
+  s.players[1].grounded = false;
+  s.camera.y = 2015;
+  let largestBottom = 0,
+    previous = s.camera.y;
+  for (let i = 0; i < 240; i++) {
+    s.update(1 / 120, [{}, {}]);
+    const p = s.camera.point(s.players[1]);
+    largestBottom = Math.max(largestBottom, p.y + p.h);
+    assert.ok(s.camera.y >= previous - 1e-8);
+    previous = s.camera.y;
+  }
+  assert.ok(largestBottom <= 660, 'falling body never drops below the view');
+  assert.equal(s.players[1].y + s.players[1].h, WORLD.ground);
+  const p = s.camera.point(s.players[1]);
+  assert.ok(p.y + p.h <= 620, 'landing leaves room beneath the feet');
+});

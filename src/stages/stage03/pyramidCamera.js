@@ -103,6 +103,21 @@ export class PyramidCamera {
       this.velocityX = nextX.velocity;
     }
   }
+  followBelow(dt, player, view) {
+    // Preserve the held view horizontally and never turn upward toward the leader.
+    // Leave room beneath the laggard's feet, including anticipation during a fall.
+    const target = Math.max(
+      view.y,
+      Math.min(this.limits().bottom, player.y + player.h - 250 + Math.max(0, player.vy) * 0.14),
+    );
+    const next = damp(view.y, target, Math.max(0, this.velocityY), dt, 0.1, 2200);
+    this.x = view.x;
+    this.y = Math.max(view.y, Math.min(target, next.value));
+    this.velocityX = 0;
+    this.velocityY = this.y < target ? Math.max(0, next.velocity) : 0;
+    this.fallFollow = 0;
+    view.y = this.y;
+  }
   edgeHints(players) {
     return players.flatMap((p) => {
       const q = this.point(p);

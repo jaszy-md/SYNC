@@ -3,6 +3,10 @@ const offscreen = (p, c) => {
   const q = c.point(p);
   return q.x + q.w <= 0 || q.x >= 1200 || q.y + q.h <= 0 || q.y >= 660;
 };
+const safelyVisible = (p, c) => {
+  const q = c.point(p);
+  return q.x >= 20 && q.x + q.w <= 1180 && q.y >= 70 && q.y + q.h <= 620;
+};
 // Pull only the leading player back to a visible, supported position at the laggard.
 export class PyramidTether {
   elapsed = 0;
@@ -62,7 +66,12 @@ export class PyramidTether {
     // normal camera catch up rather than starting another return animation.
     const [a, b] = s.players;
     const reunited = Math.abs(a.y + a.h - b.y - b.h) < 280 && Math.abs(a.x - b.x) < 400;
-    if (!hidden.some(Boolean) || (hidden.every(Boolean) && reunited)) {
+    // Once started, keep the same separation episode until both characters are
+    // comfortably visible. A single visible pixel must not switch camera mode.
+    const backTogether = this.view
+      ? s.players.every((p) => safelyVisible(p, s.camera))
+      : !hidden.some(Boolean);
+    if (backTogether || (hidden.every(Boolean) && reunited)) {
       this.elapsed = 0;
       this.view = null;
       return;

@@ -254,6 +254,31 @@ try {
     })()`);
     await new Promise((r) => setTimeout(r, 150));
   }
+  if (mode === '--tether-edge-jump') {
+    const result = await evaluate(`(async()=>{
+      const s=window.previewStage;s.devSkip('lower');
+      const {PLATFORMS}=await import('/src/stages/stage03/foundationLayout.js');const beam=PLATFORMS[7];
+      s.players.forEach((p,id)=>Object.assign(p,{x:beam.x+30+id*50,y:beam.y-p.h,vx:0,vy:0,grounded:true}));
+      s.camera.setScene('interior',s.players);
+      for(let i=0;i<240;i++)s.update(1/120,[{move:s.players[0].x>850?-1:0},{}]);
+      if(s.players[0].y+s.players[0].h!==2600)throw Error('Player 1 did not land');
+      let previous=s.camera.y,wasPulling=false,wasHeld=false,pulls=0,episodes=0;
+      for(let i=0;i<660;i++){
+        s.update(1/120,[{},{jump:i===0,move:i<120&&s.players[1].x<PLATFORMS[8].x+30?1:0}]);
+        if(s.tether.view&&!wasHeld)episodes++;
+        if(s.tether.view&&s.camera.y<previous-.00001)throw Error('Camera reversed after edge jump');
+        if(s.tether.pull&&!wasPulling){pulls++;if(s.tether.pull.id!==1)throw Error('Wrong player returned');}
+        wasPulling=!!s.tether.pull;wasHeld=!!s.tether.view;previous=s.camera.y;
+      }
+      const feet=s.players.map(p=>p.y+p.h);
+      if(pulls!==1||episodes!==1||feet.some(y=>y!==2600))throw Error(JSON.stringify({pulls,episodes,feet}));
+      window.previewPaused=true;return {pulls,episodes,feet,upwardCameraReversals:0};
+    })()`);
+    console.log(JSON.stringify(result));
+    await mkdir(shotsDir, { recursive: true });
+    await writeFile(join(shotsDir, name + '.json'), JSON.stringify(result, null, 2) + '\n');
+    await new Promise((r) => setTimeout(r, 150));
+  }
   if (mode === '--foundation-fall') {
     await evaluate(`(()=>{
       const s=window.previewStage;s.devSkip('lower');

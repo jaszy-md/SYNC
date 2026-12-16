@@ -187,3 +187,68 @@ test('falling toward the bottom floor during countdown keeps the whole character
   const p = s.camera.point(s.players[1]);
   assert.ok(p.y + p.h <= 620, 'landing leaves room beneath the feet');
 });
+
+test('after one player drops, the other jumping at the screen edge cannot restart the countdown or shake the camera', () => {
+  const s = new Stage3(CHARACTERS.slice(0, 2));
+  s.devSkip('lower');
+  stand(s.players[0], 920, WORLD.ground);
+  const beam = PLATFORMS[7];
+  stand(s.players[1], beam.x + 40, beam.y);
+  s.camera.focus = 0;
+  s.camera.setScene('interior', [s.players[0], s.players[0]]);
+  let separation = false,
+    wasPulling = false,
+    returns = 0,
+    last = s.camera.y;
+  for (let i = 0; i < 120 * 9; i++) {
+    s.update(1 / 120, [{}, { jump: i === 0 }]);
+    separation ||= !!s.tether.view;
+    if (separation)
+      assert.ok(
+        s.camera.y >= last - 1e-6,
+        'camera cannot turn back upward after separation starts',
+      );
+    if (s.tether.pull && !wasPulling) {
+      returns++;
+      assert.equal(s.tether.pull.id, 1, 'upper player returns to lower player');
+    }
+    wasPulling = !!s.tether.pull;
+    last = s.camera.y;
+  }
+  assert.equal(separation, true);
+  assert.equal(returns, 1);
+  assert.equal(s.players[1].y + s.players[1].h, WORLD.ground);
+});
+
+test('real falling inputs followed by the other player jumping up cause one return without upward camera shake', () => {
+  const s = new Stage3(CHARACTERS.slice(0, 2));
+  s.devSkip('lower');
+  const beam = PLATFORMS[7];
+  stand(s.players[0], beam.x + 30, beam.y);
+  stand(s.players[1], beam.x + 80, beam.y);
+  s.camera.setScene('interior', s.players);
+  for (let i = 0; i < 240; i++) s.update(1 / 120, [{ move: s.players[0].x > 850 ? -1 : 0 }, {}]);
+  assert.equal(s.players[0].y + s.players[0].h, WORLD.ground);
+  assert.equal(s.players[1].y + s.players[1].h, beam.y);
+  let started = false,
+    previous = s.camera.y,
+    pulls = 0,
+    wasPulling = false;
+  for (let i = 0; i < 1080; i++) {
+    s.update(1 / 120, [
+      {},
+      { jump: i === 0, move: i < 120 && s.players[1].x < PLATFORMS[8].x + 30 ? 1 : 0 },
+    ]);
+    started ||= !!s.tether.view;
+    if (started && s.tether.view)
+      assert.ok(s.camera.y >= previous - 1e-6, 'held view never reverses after a jump');
+    if (s.tether.pull && !wasPulling) {
+      pulls++;
+      assert.equal(s.tether.pull.id, 1);
+    }
+    wasPulling = !!s.tether.pull;
+    previous = s.camera.y;
+  }
+  assert.equal(pulls, 1);
+  assert.equal(s.players[1].y + s.players[1].h, WORLD.ground);
+});

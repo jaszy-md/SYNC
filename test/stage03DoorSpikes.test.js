@@ -38,7 +38,7 @@ test('the landing and the rest of the ground are safe; invulnerability prevents 
   Object.assign(p, { x: 1820, y: 2336 - p.h, grounded: true });
   tick(s, 40);
   assert.equal(s.health[0].value, 4);
-  Object.assign(p, { x: 1800, y: 2600 - p.h, grounded: true });
+  Object.assign(p, { x: 1400, y: 2600 - p.h, grounded: true });
   tick(s, 40);
   assert.equal(s.health[0].value, 4);
   Object.assign(p, { x: 1870, y: 2600 - p.h, grounded: true });
@@ -77,4 +77,32 @@ test('hidden spikes are inactive outside the completed Anubis route and lower af
   assert.equal(s.health[0].value, 3);
   tick(s, 360);
   assert.equal(s.doorSpikes.remaining, 0);
+});
+
+test('the entire ground below the stairs triggers tall spikes and the victim cries out', () => {
+  for (const x of [1480, 1600, 1750, 1870]) {
+    const s = stage(),
+      p = s.players[0];
+    Object.assign(p, { x, y: 2600 - p.h, grounded: true });
+    tick(s, 1);
+    assert.equal(s.health[0].value, 3);
+    assert.equal(s.talk.id, 0);
+    assert.equal(s.talk.text, 'Auuuuu!');
+  }
+  assert.ok(DOOR_SPIKES.height >= 56);
+});
+test('the trap renders absolutely nothing before activation and after retracting', () => {
+  const s = stage();
+  const untouched = new Proxy(
+    {},
+    {
+      get() {
+        throw Error('Hidden trap tried to draw');
+      },
+    },
+  );
+  assert.doesNotThrow(() => s.doorSpikes.draw(untouched));
+  s.doorSpikes.remaining = 0.1;
+  s.doorSpikes.update(0.2, s);
+  assert.doesNotThrow(() => s.doorSpikes.draw(untouched));
 });

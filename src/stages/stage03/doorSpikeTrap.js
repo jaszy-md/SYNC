@@ -1,7 +1,13 @@
 import { WORLD } from './foundationLayout.js';
+import { ANUBIS } from './anubisConfig.js';
 import { getPlayerSpriteBounds } from '../../entities/player/playerRenderer.js';
 
-export const DOOR_SPIKES = { x: 1850, y: WORLD.ground, w: 58, height: 29 };
+export const DOOR_SPIKES = {
+  x: ANUBIS.steps[0].x,
+  y: WORLD.ground,
+  w: 1908 - ANUBIS.steps[0].x,
+  height: 58,
+};
 
 // Implements the existing local respawn presentation interface; no shared sprite changes.
 export class SpikeDeath {
@@ -67,34 +73,36 @@ export class DoorSpikeTrap {
         continue;
       this.remaining = 2;
       s.hurt(p.id, { spikeDeath: true });
+      s.say(p.id, 'Auuuuu!');
       // The final health point may reset the whole stage after the animation.
     }
   }
   draw(ctx) {
+    if (this.remaining <= 0) return;
     const r = DOOR_SPIKES;
     ctx.save();
-    ctx.fillStyle = '#292821';
-    for (let i = 0; i < 4; i++) ctx.fillRect(r.x + 3 + i * 14, r.y - 1, 10, 3);
+    const count = Math.ceil(r.w / 28),
+      spacing = r.w / count;
     const height =
       r.height * Math.min(1, Math.max(0, this.remaining / 0.22), (2 - this.remaining) / 0.07);
     if (height > 0)
-      for (let i = 0; i < 4; i++) {
-        const x = r.x + 2 + i * 14;
+      for (let i = 0; i < count; i++) {
+        const x = r.x + i * spacing;
         ctx.fillStyle = '#b6b3a0';
         ctx.strokeStyle = '#393b36';
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(x, r.y);
-        ctx.lineTo(x + 6, r.y - height);
-        ctx.lineTo(x + 12, r.y);
+        ctx.lineTo(x + spacing / 2, r.y - height);
+        ctx.lineTo(x + spacing, r.y);
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
         ctx.fillStyle = '#e6dbc1';
         ctx.beginPath();
         ctx.moveTo(x, r.y);
-        ctx.lineTo(x + 6, r.y - height);
-        ctx.lineTo(x + 5, r.y);
+        ctx.lineTo(x + spacing / 2, r.y - height);
+        ctx.lineTo(x + spacing * 0.4, r.y);
         ctx.closePath();
         ctx.fill();
       }

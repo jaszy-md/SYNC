@@ -57,8 +57,10 @@ De gedeelde schemerkleur uit pyramidPalette.js wordt ook over het metselwerk en 
 
 ## Spikeval onder de bovendeur
 
-`doorSpikeTrap.js` bevat de verborgen drukval op de grond rechts van het deurplatform (x 1850–1908). Deze is actief na Task 1. Bij landen of betreden schieten vier spikes omhoog. Eén bestaand healthblokje gaat direct af; de speler staat kort stil, knippert rood en krijgt kruisogen. Deze presentatie gebruikt uitsluitend Stage 03 en de bestaande lokale respawninterface.
+`doorSpikeTrap.js` bevat de verborgen drukval over de hele grondstrook onder de trap (x 1460–1908). Deze is actief na Task 1. Voor activatie zijn er geen sleuven of andere zichtbare markeringen. Bij landen of betreden schiet een aaneengesloten rij spikes van 58 pixels hoog omhoog en zegt het geraakte character “Auuuuu!”. Eén bestaand healthblokje gaat direct af; de speler staat kort stil, knippert rood en krijgt kruisogen. Deze presentatie gebruikt uitsluitend Stage 03 en de bestaande lokale respawninterface.
 
 Na de doodsanimatie wordt een vrije, ondersteunde positie naast de partner gezocht, inclusief de nieuwe stenen treden. Als de partner ook respawnt of er geen veilige plek is, geldt het bestaande checkpoint. Daarna volgt de bestaande lokale portal-/beschermingsanimatie. Bij het laatste healthblokje volgt na de doodsanimatie de bestaande volledige reset, met behoud van sessiediamanten. Spikes trekken weer in en immuniteit voorkomt herhaalde schade.
 
 Vier nieuwe tests controleren valdetectie, éénmalige schade, veilige landing, nabij de partner respawnen, immuniteit, laatste-healthreset en diamantbehoud. Alle twintig gerichte trap-, Anubis- en presentatietests slagen; ESLint en productiebuild ook. Echte browseropnames: [doodsanimatie](revision-03/01-spike-death.png) en [terug bij de partner](revision-03/02-partner-respawn.png). Reproduceerbaar via `--anubis-spikes` en `--anubis-spikes-return` in de bestaande screenshottool.
+
+De verbrede, volledig verborgen val is vastgelegd in [grote spikes met pijnkreet](revision-03/03-wide-spikes-and-cry.png). Alle zestien gerichte Anubis-/spiketests en lint slagen na deze aanpassing.

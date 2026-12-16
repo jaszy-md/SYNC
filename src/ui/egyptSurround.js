@@ -1,14 +1,16 @@
 import { PYRAMID_STONE as STONE } from '../stages/stage03/pyramidPalette.js';
-import { CROWN } from '../stages/stage03/foundationLayout.js';
-import { drawPyramidSky } from '../stages/stage03/pyramidSky.js';
+import { CROWN, WORLD } from '../stages/stage03/foundationLayout.js';
+import { drawPyramidSky, drawPyramidSand } from '../stages/stage03/pyramidSky.js';
 // A single triangular silhouette outside the playfield, with no separate roof.
 export function surroundGeometry(rect, viewportHeight, cameraY) {
   const scale = rect.width / 1200;
   const tip = { x: rect.left + rect.width / 2, y: rect.top + (330 + CROWN.tip - cameraY) * scale };
-  const baseY = Math.max(viewportHeight + 180, rect.top + rect.height + 180);
+  const groundY = rect.top + (330 + WORLD.ground + 22 - cameraY) * scale;
+  const baseY = Math.min(groundY, Math.max(viewportHeight + 180, rect.top + rect.height + 180));
   const half = (baseY - tip.y) * CROWN.slope;
   return {
     tip,
+    groundY,
     left: { x: tip.x - half, y: baseY },
     right: { x: tip.x + half, y: baseY },
   };
@@ -54,6 +56,7 @@ function drawSurround(ctx, width, height, rect, cameraY) {
   ctx.lineTo(p.tip.x, p.tip.y);
   ctx.lineTo(p.right.x, p.right.y);
   ctx.stroke();
+  drawPyramidSand(ctx, { x: 0, y: 0, w: width, h: height }, p.groundY, scale);
 }
 // Bound only to Stage 03. Painting happens on the same frame and interpolated camera
 // as the game canvas, rather than in a second animation loop.

@@ -238,19 +238,7 @@ export function drawAnubisPanel(ctx, p, stage, frame) {
   ctx.ellipse(480, 335, 189, 256, 0, Math.PI, 0);
   ctx.stroke();
   ctx.restore();
-  for (const x of [300, 627]) {
-    panel(ctx, x, 96, 33, 270);
-    for (let i = 0; i < 5; i++)
-      stage.assets.glyph(
-        ctx,
-        x + 16,
-        127 + i * 49,
-        ['ankh', 'eye', 'scarab', 'wave', 'sun'][i],
-        '#b48b4b',
-        21,
-      );
-  }
-  stage.assets.anubis(ctx, 480, 391, 225, 314, p.balance.state === 'sync' ? 1 : 0);
+  stage.assets.anubis(ctx, 480, 391, 210, 314, true);
   panel(ctx, 245, -65, 470, 55);
   text(ctx, 'THE SCALES OF ANUBIS', 480, -30, 29, '#ffe0a2');
   for (const id of [0, 1]) {

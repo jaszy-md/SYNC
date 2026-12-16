@@ -1,3 +1,4 @@
+import { drawAnubisPhoto } from './anubisPhoto.js';
 // Replace these drawing functions through Stage3's assets option without changing puzzle state.
 const paths = new Map();
 function path(ctx, d, fill, stroke = '#4b301a', width = 1.5) {
@@ -261,4 +262,4 @@ export function drawScaleItem(ctx, kind, x, y, size = 68, glow = false) {
   }
   ctx.restore();
 }
-export const anubisAssets = { scaleItem: drawScaleItem, anubis: drawAnubis };
+export const anubisAssets = { scaleItem: drawScaleItem, anubis: drawAnubisPhoto };

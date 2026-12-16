@@ -133,7 +133,10 @@ function updateSimulation() {
     stage.players.forEach((player) => {
       player.inputMethod = input.methodFor(player.id);
     });
-    if (stage.crafting?.busy && stage.crafting.owner !== null) {
+    if (stage.crafting?.busy && stage.crafting.owners) {
+      for (const owner of stage.crafting.owners)
+        actions[owner].crafting = input.sampleCrafting(owner);
+    } else if (stage.crafting?.busy && stage.crafting.owner !== null) {
       const owner = stage.crafting.owner;
       actions[owner].crafting = input.sampleCrafting(owner);
     }

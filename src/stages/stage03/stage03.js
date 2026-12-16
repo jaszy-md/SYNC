@@ -1,3 +1,5 @@
+import { ScalesOfAnubis } from './scalesOfAnubis.js';
+import { ANUBIS } from './anubisConfig.js';
 import { PyramidTether } from './pyramidTether.js';
 import { PyramidDoorTransition, ENTRY_PARKING, EXIT_PARKING } from './pyramidDoorTransition.js';
 import { EGYPT_POWERS } from './egyptPowers.js';
@@ -33,11 +35,19 @@ export class Stage3 {
     characters,
     _random,
     session = createSessionState(),
-    { routes = STAGE3_ROUTES, assets, powerDefinitions = EGYPT_POWERS, platforms = [] } = {},
+    {
+      routes = STAGE3_ROUTES,
+      assets,
+      powerDefinitions = EGYPT_POWERS,
+      platforms = [],
+      scalesEnabled = true,
+    } = {},
   ) {
     this.session = session;
     this.routes = routes;
     this.platforms = [...platforms];
+    this.scalesEnabled = scalesEnabled;
+    this.scales = scalesEnabled ? new ScalesOfAnubis() : null;
     this.assets = { ...egyptAssets, ...assets };
     this.motion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
     this.players = characters.map(
@@ -135,6 +145,10 @@ export class Stage3 {
       this.health[id].invulnerable = Math.max(0, this.health[id].invulnerable - dt);
       this.respawns[id]?.update(dt * 2);
     }
+    if (this.panel?.visible) {
+      this.scales.update(dt, this, inputs);
+      return;
+    }
     if (this.talkQueue.length && this.time >= this.talkUntil) this.say(...this.talkQueue.shift());
     this.energy.update(dt, this);
     if (this.energy.locked)
@@ -157,7 +171,12 @@ export class Stage3 {
       );
       return;
     }
+    if (this.scene === 'interior' && this.scales) {
+      this.scales.update(dt, this, inputs);
+      if (this.panel?.visible) return;
+    }
     this.solids = foundationSolids(this.entrance, this.scene, this.platforms);
+    if (this.scene === 'interior' && this.scales) this.solids.push(...this.scales.solids);
     for (const p of this.players) {
       if (!this.respawns[p.id]?.active && !this.tether.locked(p.id)) {
         p.update(inputs[p.id], dt, this.solids, WORLD.width);
@@ -258,6 +277,7 @@ export class Stage3 {
       new Stage3(characters, undefined, this.session, {
         routes: this.routes,
         platforms: this.platforms,
+        scalesEnabled: this.scalesEnabled,
         assets: this.assets,
         powerDefinitions: this.powers.definitions,
       }),
@@ -321,6 +341,8 @@ export class Stage3 {
       : 'Houd samen de hendel en het kettingwiel vast om het stenen blok omhoog te tillen.';
   }
   interactionTargets(id) {
+    if (this.scene === 'interior' && this.scales && !this.scales.done)
+      return [E.gate, ANUBIS.interaction];
     return this.entrance.done ? [E.gate] : [id === 0 ? E.lever : E.wheel];
   }
   startAutoplay() {
@@ -406,5 +428,6 @@ export class Stage3 {
       frame.players.map((p) => frame.camera.point(p)),
     );
     this.doorTransition?.draw(ctx, !!this.motion?.matches);
+    this.panel?.draw(ctx, this);
   }
 }

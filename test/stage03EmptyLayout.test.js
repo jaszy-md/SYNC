@@ -31,7 +31,8 @@ test('the empty layout retains powers, co-op entrance, session and autoplay with
   assert.ok(s.players.every((p) => p.y + p.h === WORLD.ground));
   assert.equal(s.session.gems.green, true);
   assert.equal(s.complete, false);
-  assert.deepEqual(s.taskTimes, {});
+  assert.ok(Number.isFinite(s.taskTimes[1]));
+  assert.equal(s.scales.done, true);
   assert.doesNotMatch(s.getHintMessage(), /Spring via/);
 });
 

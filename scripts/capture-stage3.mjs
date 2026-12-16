@@ -294,6 +294,17 @@ try {
     await writeFile(join(shotsDir, name + '.json'), JSON.stringify(result, null, 2) + '\n');
     await new Promise((r) => setTimeout(r, 150));
   }
+  if (mode?.startsWith('--anubis-')) {
+    await evaluate(`(()=>{
+      const s=window.previewStage;s.devSkip('lower');
+      s.players.forEach((p,id)=>Object.assign(p,{x:1295+id*65,y:2600-p.h,vx:0,vy:0,grounded:true}));
+      s.update(1/120,[{interact:true},{}]);
+      if(!s.panel?.visible)throw Error('Anubis panel not opened');
+      for(let i=0;i<60;i++)s.update(1/120,[{},{}]);
+      window.previewPaused=true;
+    })()`);
+    await new Promise((r) => setTimeout(r, 150));
+  }
   if (mode === '--foundation-fall') {
     await evaluate(`(()=>{
       const s=window.previewStage;s.devSkip('lower');

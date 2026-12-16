@@ -1,3 +1,4 @@
+import { ANUBIS } from './anubisConfig.js';
 import { ENTRANCE as E, PLATFORMS, WORLD } from './foundationLayout.js';
 // Uses ordinary movement/jump inputs, including real collisions and landing checks.
 export class FoundationAutoplay {
@@ -41,6 +42,13 @@ export class FoundationAutoplay {
     if (s.scene !== 'interior') {
       this.label = 'Samen door de ingang';
       const ready = [0, 1].map((id) => walk(id, E.gate.x + 5 + id * 36));
+      if (ready.every(Boolean)) a[0].interact = true;
+      return a;
+    }
+    if (s.scales && !s.scales.done) {
+      this.label = 'De weegschaal van Anubis';
+      if (s.panel?.visible) return s.panel.autoplayActions();
+      const ready = [0, 1].map((id) => walk(id, ANUBIS.interaction.x + 35 + id * 65));
       if (ready.every(Boolean)) a[0].interact = true;
       return a;
     }

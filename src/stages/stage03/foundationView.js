@@ -1,3 +1,4 @@
+import { drawAnubisWorld } from './scalesOfAnubis.js';
 import { drawPyramidSky } from './pyramidSky.js';
 import { drawDoorway } from './pyramidDoorway.js';
 import { PYRAMID_STONE as STONE } from './pyramidPalette.js';
@@ -124,6 +125,7 @@ function drawInterior(ctx, s) {
     s.assets.sandstone(ctx, x, E.gate.y, 12, E.gate.h);
   const header = E.innerHeader;
   s.assets.sandstone(ctx, header.x, header.y, header.w, header.h, true);
+  drawAnubisWorld(ctx, s);
   ctx.restore();
 }
 function drawExterior(ctx, s) {

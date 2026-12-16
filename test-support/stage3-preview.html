@@ -24,17 +24,26 @@
       import { CHARACTERS } from '/src/entities/player/characters.js';
       import { preloadCharacterSprites } from '/src/entities/player/characterAssets.js';
       import { PLATFORMS } from '/src/stages/stage03/foundationLayout.js';
+      import { bindCraftingInput } from '/src/ui/craftingInput.js';
       import { InputManager } from '/src/core/input.js';
       await preloadCharacterSprites(CHARACTERS.slice(0, 2));
       const params = new URLSearchParams(location.search);
       const stage = new Stage3(CHARACTERS.slice(0, 2), undefined, undefined, {
         platforms: params.get('testBeams') === '1' ? PLATFORMS : [],
+        scalesEnabled: params.get('testBeams') !== '1',
       });
       window.previewStage = stage;
       if (params.get('room')) stage.enterRoom?.(params.get('room'));
       const canvas = document.querySelector('canvas'),
         ctx = canvas.getContext('2d');
       const input = new InputManager(window, () => true);
+      window.previewInput = input;
+      bindCraftingInput(
+        canvas,
+        () => stage,
+        () => !window.previewPaused,
+        () => input.pressed.delete('Escape'),
+      );
       let last = performance.now(),
         accumulator = 0;
       function frame(now) {
@@ -42,6 +51,8 @@
         accumulator += Math.min(0.05, (now - last) / 1000);
         last = now;
         const actions = input.sample(stage.weaponOwner);
+        if (stage.panel?.visible)
+          for (const id of stage.panel.owners) actions[id].crafting = input.sampleCrafting(id);
         while (accumulator >= 1 / 120) {
           if (!window.previewPaused) stage.update(1 / 120, actions);
           accumulator -= 1 / 120;
@@ -49,6 +60,11 @@
             a.jump = false;
             a.interact = false;
             a.shoot = false;
+            if (a.crafting) {
+              a.crafting.primary = false;
+              a.crafting.cancel = false;
+              a.crafting.close = false;
+            }
           });
         }
         input.endFrame();

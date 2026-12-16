@@ -1,47 +1,42 @@
-# Stage 03 · Ancient Egypt
+# Stage 03 · Ancient Egypt — basisversie
 
-Start met `npm run stage3`. `npm run stage3:diamond` neemt de blauwe en groene diamant mee als testvoortgang. Characters, controllers en diamanten gebruiken de bestaande sessie. Deze Stage 03-revisie wijzigt de implementaties van Stage 01/02 niet.
+Start met `npm run stage3`. `npm run stage3:diamond` neemt eerdere diamanten mee als testvoortgang. Deze revisie vervangt uitsluitend de actieve Stage 03-inhoud. Stage 01/02 en gedeelde besturing, characterselectie en gameplaycomponenten zijn niet gewijzigd.
 
-## Speelroute en samenwerking
+## Actieve inhoud
 
-Eén doorlopende wereld van 1200 × 3160 wereldpixels verbindt de entree, stijgschacht, grafkamer, verborgen tombe en kroonkamer. De camera volgt beide spelers en zoomt uit wanneer zij verschillende hoogtes bereiken. Normale gebiedswisselingen verplaatsen spelers niet: trappen, liften, luiken en de terugweg bestaan fysiek.
+- Sahara met duinen, stof, piramides en een ingang op grondniveau; geen donker onderblok.
+- Egyptische krachtsteen met twee verschillende energiebanen, deeltjes, aura en praatwolkjes. De straal- en ontvangstanimatie en timing worden ongewijzigd uit Stage 02 hergebruikt via een Stage 03-adapter. De introductie gebeurt één keer per poging en blijft na een lokale respawn behouden.
+- Aanpasbare rollen **Ancient Knowledge** en **Mechanical Strength**. Namen, symbolen, ontvangstregels, skills en weaknesses staan centraal in `src/stages/stage03/egyptPowers.js`. De skillspagina gebruikt dezelfde descriptors. De huidige toepassing beperkt zich tot de entree; verdere krachten en puzzels kunnen later afzonderlijk worden ontworpen.
+- Eenvoudig gezamenlijk openingsmechanisme: speler A houdt de hendel vast; speler B draait het kettingwiel. Samen tillen zij het stenen blok geleidelijk op. De borging houdt de gedeeltelijke opening vast wanneer iemand loslaat. Kettingen, katrollen, stof en het bestaande steengeluid geven feedback. Dit is een introductie en levert geen task-completion op.
+- Spelers lopen daadwerkelijk door de opening. Een vloeiende doorsnede onthult het interieur; hun wereldposities veranderen niet door deze presentatie.
+- Eén doorlopende wereld van 3300 × 2760 wereldpixels, vijf vloerhoogtes en vier beloopbare stenen trappen. De schuine buitenmuren vernauwen naar de top. De lege ruimten bevatten slechts enkele pilaren, fakkels en ornamenten.
+- De camera volgt beide spelers omhoog en omlaag, zoomt bij afstand uit en blijft binnen wereldgrenzen. Achtergrond en architectuur gebruiken vaste wereldcoördinaten.
+- Tussenscherm en skillspagina hebben een eigen Egyptische Canvas-/SVG-achtergrond. De bestaande opbouw en binnenkom-animatie van de characters blijven behouden.
 
-| Onderdeel                         | Samenwerking                                                                                                                                                                                                                                                                                                                                                                                        |
-| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Task 1 · The Forgotten Mechanism  | Ancient Knowledge ontcijfert de oogsteen. Mechanical Strength draagt drie onderdelen naar de werkbank. In een afzonderlijk puzzelpaneel leest A per onderdeel de plaats en oriëntatie; B verplaatst en draait. Daarna activeert A de werkbank terwijl B de hendel vasthoudt. Kettingen/tandwielen tillen de poort op. Loop daadwerkelijk door de opening.                                           |
-| Stijgschacht                      | B heft A omhoog. A neemt boven de bediening over, laat de lift terugkomen en haalt B op.                                                                                                                                                                                                                                                                                                            |
-| Task 2 · The Curse of the Pharaoh | B verzamelt scarabee, Ankh en Oog, verschuift een sarcofaag en houdt de bewegende muur tegen. A vindt de staf en bindt de railzaag tijdelijk. B opent de oversteek zodat A de hoge aanwijzing kan lezen. De scarabee houdt de langzaam naderende mummie op afstand. Samen herstellen zij de altaarringen; een stafschot met gelijktijdige verankering breekt de vloek en opent de trap naar de top. |
-| Secret · The Hidden Tomb          | Een subtiel reliëf, zware vloersteen en stafschot openen een luik wanneer beiden aanwezig zijn. Beide spelers vallen fysiek naar beneden. A bindt de horizontale zaag; B houdt het brugmechanisme vast. Alleen een geactiveerde kooi én de gelijktijdige handelingen geven de derde diamant. Een gezamenlijke lift brengt beiden omhoog; hersteltrappen voorkomen opsluiting.                       |
-| The Gate Between Worlds           | De gewone portal blijft na beide verplichte tasks beschikbaar. Met drie diamanten ontcijferen/vullen spelers afzonderlijk de plaatsen en richten de ringen. A laadt de kern met de staf terwijl B verankert. Diamanten blijven bewaard.                                                                                                                                                             |
+## Bewust niet actief
 
-## Rollen en bediening
+De vorige reguliere tasks, secret task, vallen, relikwieën, mummie, stafopname, diamantpuzzel, eindkamer en portals worden niet meer geïnstantieerd, bijgewerkt of getekend door `Stage3`. Hun herbruikbare modules/assets zijn bewaard. Er worden geen nieuwe tasks, diamanten of uitgangen toegekend door de basisverkenning.
 
-- **Ancient Knowledge:** leest tekens en gebruikt de magische staf; draagt geen zware onderdelen.
-- **Mechanical Strength:** draagt onderdelen/relikwieën, verschuift stenen en ondersteunt fysieke constructies; gebruikt geen magie.
-- De bestaande beweging, sprong, bukactie en controllerindeling blijven behouden. Staffschoten: F bij WASD, rechter Ctrl bij pijltjes, westknop/rechter trigger op controllers. De gewapende speler gebruikt LB/L1/L voor interactie.
-- Puzzelpanelen: A kiest links/rechts en ontcijfert met interactie. B gebruikt stick/pijlen of muis; A/E/Enter of muisklik pakt/plaatst; B/Q/Backspace draait. Escape/Start sluit veilig. Een gedragen onderdeel keert terug bij sluiten of een fout. De wereld pauzeert tijdens het paneel.
-- **Autoplay** in het pauzemenu begint opnieuw met behoud van characters/diamanten en voert beide rollen via normale bewegings-, puzzel- en schietinputs uit. Stoppen geeft de besturing terug op de huidige plek. Fouten kunnen health kosten.
+`foundationLayout.js` reserveert alleen ontwerpruimte voor Anubis, een tweede task, traps, een verborgen kamer en uitgangen. Dit zijn namen voor toekomstige uitbreiding, zonder objecten of gameplay. De hoogste verdieping is voorlopig het einde van de verkenning; de stage wordt daar niet als voltooid gemarkeerd.
 
-## Gevaren en herstel
+## Besturing, herstel en ontwikkelpunten
 
-Zagen blijven draaien en schadelijk wanneer een echt projectiel hun verplaatsing zeven seconden bindt. Een aflopende lichtcirkel toont de resterende tijd. Er zijn uitschuivende spikes, aangekondigde vallende stenen, een tegen te houden muur, een instortende trede en het verborgen vloerluik. Een stafschot op de vloerrune geeft tijdelijk bescherming tegen spikes. De langzaam bewegende mummie verdwijnt terug in de sarcofaag nadat de vloek is opgeheven.
+Bewegen, springen, bukken en interactie gebruiken de bestaande toetsen en controllers. De trappen worden met normale beweging belopen; springen is niet nodig. De korte ontvangstanimatie bij de krachtsteen blokkeert beweging volgens het bestaande Stage 02-patroon. Een fallback voorkomt dat een speler de krachttoekenning definitief kan missen.
 
-Een treffer kost één van vier healthpunten en gebruikt de bestaande portalrespawn met tijdelijke immuniteit. Een gedragen entreeonderdeel wordt vrijgegeven voor een nieuwe poging. Bij nul health worden puzzels, panelen, projectielen en dialoog gewist; de gedeelde diamantstatus blijft behouden. Fysieke vallen en checkpointrespawns zijn verschillende gebeurtenissen.
+De bestaande vier healthpunten, portalrespawn, tijdelijke immuniteit en volledige reset blijven beschikbaar. Gezamenlijk bereikte verdiepingen leveren veilige checkpoints op. Verzamelde sessiediamanten en gekozen characters blijven bij een reset behouden. De bestaande task-banner en diamantstatus-/beloningshooks blijven beschikbaar voor later.
 
-## Modules en integratie
+Autoplay in het pauzemenu toont uitsluitend deze basis: krachten ontvangen, entree openen en beide spelers via normale inputs naar boven laten lopen. Stoppen geeft de besturing terug. Er worden geen taken geforceerd of spelers geteleporteerd. De tests lopen dezelfde route daarna ook terug omlaag.
 
-Gameplay staat in `src/stages/stage03/`: `stage03Layout` bevat wereldgeometrie; `pyramidCamera` de gezamenlijke camera; `entrancePuzzle`, `pyramidPuzzles` en `diamondChamber` de puzzelstatus; `egyptPuzzlePanel` de interactieve werkbank; `sunStaff` projectielen; `pyramidTraps` gevaren; `stage03View`, `ancientAtmosphere` en `egyptAssets` tekenen de wereld. `stage03Autoplay` gebruikt `pyramidNavigator` voor demonstratiebesturing via de bestaande physics. De renderer-assets kunnen via de `assets`-optie van Stage3 worden vervangen zonder puzzellogica te wijzigen.
+De bestaande ontwikkelshortcuts blijven compatibel: `counterweight` verwijst nu naar de eerste verdieping, `solar` naar het middendeel, `secret` naar de begane grond en `chamber` naar de bovenste verdieping. Deze expliciete ontwikkelpunten zijn geen normale levelovergangen.
 
-Gekoppelde UI: Stage 03-briefing/controlsteksten, `egyptIntroScreen`, `egyptEndingScreen`, `egyptTheme.css`, `transitionVideo` en de Stage 03-eindschermkoppeling in `ui.js`. De intro hergebruikt de crew-overgang met een eigen zonsondergang, duinen en piramides. Task-popups gebruiken het bestaande component. Geen nieuwe dependencies.
+## Bestanden
 
-`stage03Transitions.js` configureert `regular` (Level 2) en `alternate` (Level 5). De host kan `enter({level, route, gems})` en `alternate.videoSrc` leveren. Zonder hostkoppeling blijft de eindweergave bruikbaar. `videoSrc: null`, een ontbrekend bestand of afspeelfout toont een fallback; geblokkeerde autoplay geeft videobediening. Er is geen externe URL of vervangende video verzonnen.
+- `foundationLayout.js`: geometrie, traptreden, schuine wanden en gereserveerde ontwerpruimte.
+- `foundationView.js`, `foundationEntranceView.js`: Sahara, sobere architectuur en openingsmechanisme.
+- `entranceMechanism.js`: gezamenlijke introductie zonder task-completion.
+- `egyptPowers.js`, `egyptEnergy.js`: configureerbare rollen en adapter voor de bestaande energie-animatie.
+- `pyramidCamera.js`, `foundationAutoplay.js`, `stage03.js`: camera, basisverkenning en actieve stage.
+- `egyptMenuBackdrop.js`, `assets/egypt-surround.svg`: eigen Egyptische presentatie.
+- Gekoppelde UI: alleen Egyptische branches in intro, briefing, controls en `egyptTheme.css`.
 
-De geheime route bevat een elf seconden durende transformatie met de gevraagde drie dialoogregels, vervorming, kleurwisseling, vervaging en deeltjes. De reguliere route toont **LEVEL 1 COMPLETED** met drie geanimeerde stagevinkjes, verzamelde diamanten en de werkelijk gekozen characters. `levelCompleteView(config, gems)` is herbruikbaar. Reduced-motion schakelt schermtrillingen en decoratieve eindschermanimaties uit.
-
-## Validatie en portfolio
-
-Gerichte tests controleren rolbeperkingen, individuele plaatsingen/draaien, fout/herstel, gelijktijdige bediening, projectielen, blijvend zaaggevaar, camera, fysiek vallen, geheime lift, health/reset, beide portals, video en sessiebehoud. Volledige autoplaytests spelen beide eindroutes via normale inputs uit. Alle bestaande testbestanden worden meegenomen in de regressierun. Browsercontroles controleren crew-intro, skills, keyboard, diamanten, pauze/hervatten en autoplay starten/stoppen. Concrete resultaten en echte opnames: [revisie 3](revision3/README.md).
-
-Fysieke controllerhardware en twee echte spelers zijn nog nodig voor gebruikerstesten van timing, begrijpelijkheid, ontdekbaarheid en moeilijkheid. Automatische simulatie en browsercontroles zijn geen gebruikerstesten. De definitieve Level 5-video en beide externe levelkoppelingen blijven open integratiepunten.
-
-Nieuwe echte ontwikkelopnames: [revision3/screenshots](revision3/screenshots). Eerdere opnames blijven behouden. De revisiedocumentatie onderscheidt gespeelde checkpoints van ontwikkelfixtures. `scripts/capture-stage3.mjs` overschrijft geen bestaande beelden; configureer `STAGE3_CHROME`, `STAGE3_PREVIEW_URL`, `STAGE3_APP_URL` en `STAGE3_SCREENSHOT_DIR` waar nodig.
+Geen nieuwe dependencies en geen wijzigingen aan de CI-configuratie. Bestaande puzzelmodules en oudere screenshots blijven bewaard. De nieuwe opnames en validatie staan in [revisie 4](revision4/README.md).

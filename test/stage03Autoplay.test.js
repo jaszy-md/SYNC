@@ -2,7 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Stage3 } from '../src/stages/stage03/stage03.js';
 import { CHARACTERS } from '../src/entities/player/characters.js';
-import { LEVELS, TOUR, WORLD } from '../src/stages/stage03/foundationLayout.js';
+import {
+  LEVELS,
+  TOUR,
+  WORLD,
+  leftWall,
+  rightWall,
+} from '../src/stages/stage03/foundationLayout.js';
 import { pauseView } from '../src/ui/screens/pauseScreen.js';
 const DT = 1 / 120;
 for (const previousGems of [false, true])
@@ -53,12 +59,23 @@ for (const previousGems of [false, true])
     for (const goal of [...TOUR].reverse().concat([{ x: 920, y: WORLD.ground }])) {
       let done = false;
       for (let frame = 0; frame < 120 * 12; frame++) {
-        const inputs = s.players.map((p, id) => ({
-          move:
-            Math.abs(p.x - (goal.x + id * (goal.offset ?? 30))) > 2
-              ? Math.sign(goal.x + id * (goal.offset ?? 30) - p.x)
-              : 0,
-        }));
+        const inputs = s.players.map((p, id) => {
+          let target = goal.x + id * (goal.offset ?? 30);
+          // Overlapping beams require walking fully off the support before steering
+          // toward the lower beam, just as a player would do manually.
+          const support =
+            p.grounded &&
+            p.y + p.h < goal.y - 1 &&
+            TOUR.find((b) => Math.abs(p.y + p.h - b.y) < 1 && p.x < b.x + b.w && p.x + p.w > b.x);
+          if (support && target + p.w > support.x && target < support.x + support.w) {
+            const exits = [support.x - p.w - 3, support.x + support.w + 3].filter(
+              (x) => x >= leftWall(p.y) + 8 && x + p.w <= rightWall(p.y) - 8,
+            );
+            exits.sort((a, b) => Math.abs(a - target) - Math.abs(b - target));
+            target = exits[0] ?? target;
+          }
+          return { move: Math.abs(p.x - target) > 2 ? Math.sign(target - p.x) : 0 };
+        });
         s.update(DT, inputs);
         done = s.players.every(
           (p, id) =>

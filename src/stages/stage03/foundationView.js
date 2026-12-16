@@ -103,13 +103,6 @@ function drawInterior(ctx, s) {
   ctx.closePath();
   ctx.clip();
   masonry(ctx, s, STONE.face, STONE.joints);
-  ctx.fillStyle = STONE.shadow;
-  ctx.beginPath();
-  ctx.moveTo(INTERIOR.center, CROWN.tip);
-  ctx.lineTo(INTERIOR.center + outerHalfWidth(bottom) * 0.22, bottom);
-  ctx.lineTo(INTERIOR.center + outerHalfWidth(bottom), bottom);
-  ctx.closePath();
-  ctx.fill();
   for (const p of PLATFORMS) {
     ctx.fillStyle = '#0c191a55';
     ctx.fillRect(p.x + 5, p.y + p.h, p.w, 5);

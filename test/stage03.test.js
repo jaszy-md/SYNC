@@ -106,7 +106,7 @@ test('full-height floors keep broad playable rooms while the pyramid tapers to a
   assert.equal(widths[1], widths[0]);
   assert.equal(widths[2], widths[0]);
   assert.equal(widths[3], widths[0]);
-  assert.equal(widths.at(-1), 1176);
+  assert.ok(widths.at(-1) > 480 && widths.at(-1) < 500);
   assert.ok(CROWN.tip < LEVELS.at(-1));
   assert.equal(leftWall(CROWN.tip), INTERIOR.center);
   assert.equal(rightWall(CROWN.tip), INTERIOR.center);

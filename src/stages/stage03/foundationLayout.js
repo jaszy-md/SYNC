@@ -8,7 +8,7 @@ export const LEVELS = Array.from(
   (_, i) => WORLD.ground - i * INTERIOR.floorHeight,
 );
 // Rendering and collisions share one fixed world-space pyramid, including its apex.
-export const CROWN = { tip: -420, slope: 1.85 };
+export const CROWN = { tip: -420, slope: 0.64 };
 export const outerHalfWidth = (y) => Math.max(0, (y - CROWN.tip) * CROWN.slope);
 export const interiorHalfWidth = (y) => Math.min(588, outerHalfWidth(y));
 export const leftWall = (y) => INTERIOR.center - interiorHalfWidth(y);
@@ -32,10 +32,16 @@ export const PLATFORMS = Array.from({ length: (INTERIOR.floors - 1) * 10 }, (_, 
     cycle = step % 8,
     col = cycle <= 4 ? cycle : 8 - cycle,
     y = WORLD.ground - step * 66;
+  // Keep enough room beside each beam to step off and descend inside the sloping walls.
   const width = 140;
   const x = Math.max(
-    leftWall(y - 56) + 16,
-    Math.min(INTERIOR.center - 410 + col * 170, rightWall(y - 56) - width - 16),
+    leftWall(y - 56) + 64,
+    Math.min(
+      step === (INTERIOR.floors - 1) * 10
+        ? INTERIOR.center - width / 2
+        : INTERIOR.center - 410 + col * 170,
+      rightWall(y - 56) - width - 64,
+    ),
   );
   return {
     ...rect(x, y, width, 10),

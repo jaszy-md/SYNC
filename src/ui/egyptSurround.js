@@ -25,13 +25,6 @@ function drawSurround(ctx, width, height, rect, cameraY) {
   ctx.clip();
   ctx.fillStyle = STONE.face;
   ctx.fillRect(0, 0, width, height);
-  ctx.fillStyle = STONE.shadow;
-  ctx.beginPath();
-  ctx.moveTo(p.tip.x, p.tip.y);
-  ctx.lineTo(p.tip.x + (p.right.x - p.tip.x) * 0.22, p.right.y);
-  ctx.lineTo(p.right.x, p.right.y);
-  ctx.closePath();
-  ctx.fill();
   const scale = rect.width / 1200,
     row = 48 * scale,
     col = 96 * scale,

@@ -7,10 +7,14 @@ export const LEVELS = Array.from(
   { length: INTERIOR.floors },
   (_, i) => WORLD.ground - i * INTERIOR.floorHeight,
 );
-// One straight profile all the way to its virtual tip. No separate roof slope.
-const wallSlope = 156 / (WORLD.ground - LEVELS.at(-1));
-export const CROWN = { tip: WORLD.ground - 576 / wallSlope };
-export const interiorHalfWidth = (y) => Math.max(0, (y - CROWN.tip) * wallSlope);
+// Broad lower floors; a gentle, continuous bend only near the upper floor.
+const taperStart = LEVELS[3],
+  taperSpan = taperStart - WORLD.top;
+export const CROWN = { tip: WORLD.top - (518 * taperSpan) / 140 };
+export const interiorHalfWidth = (y) => {
+  const t = Math.max(0, (taperStart - y) / taperSpan);
+  return Math.max(0, t <= 1 ? 588 - 70 * t * t : 518 - 140 * (t - 1));
+};
 export const leftWall = (y) => INTERIOR.center - interiorHalfWidth(y);
 export const rightWall = (y) => INTERIOR.center + interiorHalfWidth(y);
 export const exteriorLeftWall = (y) =>
@@ -59,7 +63,7 @@ export function foundationSolids(entrance, scene = 'exterior') {
     ENTRANCE.roof,
     {
       ...rect(
-        scene === 'interior' ? ENTRANCE.gate.x + ENTRANCE.gate.w : ENTRANCE.gate.x,
+        scene === 'interior' ? ENTRANCE.gate.x - 10 : ENTRANCE.gate.x + ENTRANCE.gate.w - 2,
         WORLD.ground - 200,
         12,
         200,

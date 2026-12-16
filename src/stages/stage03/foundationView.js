@@ -1,3 +1,5 @@
+import { drawDoorway } from './pyramidDoorway.js';
+import { PYRAMID_STONE as STONE } from './pyramidPalette.js';
 import { drawEntrance } from './foundationEntranceView.js';
 import { drawPowerStone } from './egyptEnergy.js';
 import {
@@ -82,7 +84,7 @@ function masonry(ctx, s, color, line) {
   }
 }
 function drawInterior(ctx, s) {
-  masonry(ctx, s, '#514b3b', '#77654944');
+  masonry(ctx, s, STONE.face, STONE.joints);
   const top = s.camera.y - 350,
     bottom = s.camera.y + 350;
   ctx.save();
@@ -95,7 +97,7 @@ function drawInterior(ctx, s) {
   ctx.lineTo(rightWall(top), top);
   ctx.closePath();
   ctx.clip();
-  masonry(ctx, s, '#29332f', '#b99b6230');
+  masonry(ctx, s, STONE.face, STONE.joints);
   for (const p of PLATFORMS) {
     ctx.fillStyle = '#0c191a55';
     ctx.fillRect(p.x + 5, p.y + p.h, p.w, 5);
@@ -114,8 +116,8 @@ function drawInterior(ctx, s) {
     true,
   );
   ctx.restore();
-  ctx.strokeStyle = '#a99162';
-  ctx.lineWidth = 12;
+  ctx.strokeStyle = STONE.edge;
+  ctx.lineWidth = 3;
   ctx.beginPath();
   for (const wall of [leftWall, rightWall]) {
     ctx.moveTo(wall(top), top);
@@ -123,10 +125,10 @@ function drawInterior(ctx, s) {
     ctx.lineTo(wall(bottom), bottom);
   }
   ctx.stroke();
-  ctx.fillStyle = '#091719';
-  ctx.fillRect(E.gate.x + 10, E.gate.y + 10, 100, E.gate.h - 10);
-  for (const x of [E.gate.x, E.gate.x + 104]) s.assets.sandstone(ctx, x, E.gate.y, 12, E.gate.h);
-  s.assets.sandstone(ctx, E.gate.x - 6, E.gate.y - 10, 134, 18, true);
+  drawDoorway(ctx, s, E.gate);
+  for (const x of [E.gate.x - 12, E.gate.x + E.gate.w])
+    s.assets.sandstone(ctx, x, E.gate.y, 12, E.gate.h);
+  s.assets.sandstone(ctx, E.gate.x - 16, E.gate.y - 10, E.gate.w + 32, 18, true);
 }
 function drawExterior(ctx, s) {
   drawSahara(ctx);

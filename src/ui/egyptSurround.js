@@ -1,3 +1,4 @@
+import { PYRAMID_STONE as STONE } from '../stages/stage03/pyramidPalette.js';
 import { WORLD, LEVELS } from '../stages/stage03/foundationLayout.js';
 const clamp = (n) => Math.max(0, Math.min(1, n));
 // A single triangular silhouette outside the playfield, with no separate roof.
@@ -30,9 +31,9 @@ function drawSurround(ctx, width, height, rect, cameraY) {
   ctx.lineTo(p.left.x, p.left.y);
   ctx.closePath();
   ctx.clip();
-  ctx.fillStyle = '#8c7953';
+  ctx.fillStyle = STONE.face;
   ctx.fillRect(0, 0, width, height);
-  ctx.fillStyle = '#594e3c66';
+  ctx.fillStyle = STONE.shadow;
   ctx.beginPath();
   ctx.moveTo(p.tip.x, p.tip.y);
   ctx.lineTo(p.tip.x + (p.right.x - p.tip.x) * 0.22, p.right.y);
@@ -44,7 +45,7 @@ function drawSurround(ctx, width, height, rect, cameraY) {
     col = 96 * scale,
     origin = rect.top + (330 - cameraY) * scale;
   const first = Math.floor(-origin / row) - 1;
-  ctx.strokeStyle = '#4b433666';
+  ctx.strokeStyle = STONE.joints;
   ctx.lineWidth = 1;
   for (let i = first; origin + i * row < height + row; i++) {
     const y = origin + i * row;
@@ -52,7 +53,7 @@ function drawSurround(ctx, width, height, rect, cameraY) {
     ctx.moveTo(0, y);
     ctx.lineTo(width, y);
     ctx.stroke();
-    for (let x = -col; x < width + col; x += col) {
+    for (let x = ((rect.left - 720 * scale) % col) - col; x < width + col; x += col) {
       const offset = ((i % 2) * col) / 2;
       ctx.beginPath();
       ctx.moveTo(x + offset, y);

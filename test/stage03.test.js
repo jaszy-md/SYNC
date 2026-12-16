@@ -93,24 +93,25 @@ test('the opened door remains an interaction point; walking right never enters t
   assert.equal(s.scene, 'exterior');
   assert.equal(s.inside[0], false);
   assert.equal(s.doorTransition, null);
-  assert.ok(s.players[0].x + s.players[0].w <= E.gate.x + 0.001);
+  assert.ok(s.players[0].x + s.players[0].w <= E.gate.x + E.gate.w - 1.999);
+  assert.equal(s.atDoor(s.players[0]), true);
 });
 
 test('full-height floors keep broad playable rooms while the pyramid tapers to a tip above the view', () => {
   for (let i = 1; i < LEVELS.length; i++) assert.equal(LEVELS[i - 1] - LEVELS[i], 660);
   assert.equal(INTERIOR.floorHeight, 660);
   const widths = LEVELS.map((y) => rightWall(y) - leftWall(y));
-  assert.ok(Math.abs(widths[0] - 1152) < 1e-8);
-  assert.ok(Math.abs(widths.at(-1) - 840) < 1e-8);
-  for (let i = 1; i < widths.length; i++) {
-    assert.ok(widths[i] < widths[i - 1]);
-    assert.ok(widths[i - 1] - widths[i] <= 80);
-  }
-  const heights = [WORLD.ground, LEVELS.at(-1), WORLD.top];
-  const slopes = heights
-    .slice(1)
-    .map((y, i) => (leftWall(y) - leftWall(heights[i])) / (y - heights[i]));
-  assert.ok(Math.abs(slopes[0] - slopes[1]) < 1e-9, 'wall slope never changes into a roof');
+  assert.equal(widths[0], 1176);
+  assert.equal(widths[1], widths[0]);
+  assert.equal(widths[2], widths[0]);
+  assert.equal(widths[3], widths[0]);
+  assert.ok(widths.at(-1) > 1100 && widths.at(-1) < widths[0]);
+  const epsilon = 0.01,
+    bend = LEVELS[3];
+  assert.ok(
+    Math.abs(leftWall(bend + epsilon) - leftWall(bend - epsilon)) < 0.001,
+    'upper taper starts without a roof kink',
+  );
   assert.ok(CROWN.tip < WORLD.top);
   assert.equal(leftWall(CROWN.tip), INTERIOR.center);
   assert.equal(rightWall(CROWN.tip), INTERIOR.center);
@@ -305,7 +306,7 @@ test('stone fallback prevents missed abilities and power descriptors survive a r
   assert.equal(s.players[0].character, CHARACTERS[0]);
 });
 
-test('both players interact at the open door and only arrive inside under full cover', () => {
+test('a single interaction opens the passage when both players stand in front of the door', () => {
   const s = make();
   s.powers.granted = true;
   s.energy.state = 'done';
@@ -314,10 +315,11 @@ test('both players interact at the open door and only arrive inside under full c
   stand(s, 0, 700, WORLD.ground);
   stand(s, 1, 730, WORLD.ground);
   s.update(DT, [{ interact: true }, {}]);
-  assert.equal(s.doorReady[0], true);
-  assert.equal(s.doorTransition, null);
-  tick(s, 0.2, () => [{ move: 1 }, {}]);
-  assert.equal(s.players[0].x, 700);
+  assert.equal(s.doorTransition, null, 'interacting to the left of the door does nothing');
+  stand(s, 0, 765, WORLD.ground);
+  s.update(DT, [{ interact: true }, {}]);
+  assert.equal(s.doorTransition, null, 'the partner must also be at the door');
+  stand(s, 1, 801, WORLD.ground);
   s.update(DT, [{}, { interact: true }]);
   assert.equal(s.doorTransition.phase, 'darken');
   const outside = s.players.map((p) => [p.x, p.y]);
@@ -333,7 +335,6 @@ test('both players interact at the open door and only arrive inside under full c
   assert.equal(s.camera.scale, 1);
   assert.ok(s.players.every((p) => p.y + p.h === WORLD.ground));
   assert.ok(Math.abs(s.players[0].x - s.players[1].x) >= 36);
-  assert.deepEqual(s.doorReady, [false, false]);
   const inside = s.players.map((p) => [p.x, p.y]);
   tick(s, 0.6);
   assert.equal(s.doorTransition.phase, 'reveal');
@@ -352,8 +353,8 @@ test('the exit also requires interaction and preserves powers and diamonds', () 
   tick(s, 2, () => [{ move: -1 }, { move: -1 }]);
   assert.equal(s.scene, 'interior');
   assert.equal(s.doorTransition, null);
-  stand(s, 0, 885, WORLD.ground);
-  stand(s, 1, 845, WORLD.ground);
+  stand(s, 0, 765, WORLD.ground);
+  stand(s, 1, 801, WORLD.ground);
   s.update(DT, [{ interact: true }, { interact: true }]);
   tick(s, 2);
   assert.equal(s.scene, 'exterior');

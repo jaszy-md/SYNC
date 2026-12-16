@@ -48,7 +48,6 @@ export class Stage3 {
     this.inside = [false, false];
     this.scene = 'exterior';
     this.doorTransition = null;
-    this.doorReady = [false, false];
     this.time = 0;
     this.room = 'exterior';
     this.complete = false;
@@ -147,29 +146,26 @@ export class Stage3 {
         shoot: false,
       }));
     if (this.powers.granted) this.entrance.update(dt, this, inputs);
-    if (this.entrance.done) {
-      for (const p of this.players) {
-        const near = p.grounded && inReach(p, E.gate, 70) && !this.respawns[p.id]?.active;
-        if (!near) this.doorReady[p.id] = false;
-        else if (inputs[p.id].interact) this.doorReady[p.id] = !this.doorReady[p.id];
-      }
+    if (
+      this.entrance.done &&
+      this.players.every((p) => this.atDoor(p)) &&
+      inputs.some((a) => a.interact)
+    ) {
+      this.doorTransition = new PyramidDoorTransition(
+        this.scene === 'exterior' ? 'interior' : 'exterior',
+      );
+      return;
     }
     this.solids = foundationSolids(this.entrance, this.scene);
     for (const p of this.players) {
       if (!this.respawns[p.id]?.active) {
-        let action = inputs[p.id];
-        if (this.doorReady[p.id]) action = { ...action, move: 0, jump: false };
-        p.update(action, dt, this.solids, WORLD.width);
+        p.update(inputs[p.id], dt, this.solids, WORLD.width);
         if (this.inside[p.id]) resolvePyramidWalls(p);
       }
       if (p.y > WORLD.height && this.hurt(p.id)) return;
     }
-    if (this.doorReady.every(Boolean))
-      this.doorTransition = new PyramidDoorTransition(
-        this.scene === 'exterior' ? 'interior' : 'exterior',
-      );
     if (this.inside.every(Boolean)) {
-      if (this.checkpoints[0].x < E.insideX)
+      if (this.checkpoints[0].x < E.gate.x)
         this.checkpoints = [
           { x: ENTRY_PARKING[0], y: WORLD.ground },
           { x: ENTRY_PARKING[1], y: WORLD.ground },
@@ -192,13 +188,23 @@ export class Stage3 {
     }
     this.camera.update(dt, this.players, inputs);
   }
+  atDoor(p) {
+    return (
+      p.grounded &&
+      !this.respawns[p.id]?.active &&
+      p.x >= E.gate.x + 2 &&
+      p.x + p.w <= E.gate.x + E.gate.w - 2 &&
+      Math.abs(p.y + p.h - WORLD.ground) < 3
+    );
+  }
   arriveThroughDoor(target) {
     const slots = target === 'interior' ? ENTRY_PARKING : EXIT_PARKING;
     this.players.forEach((p, id) =>
       Object.assign(p, { x: slots[id], y: WORLD.ground - p.h, vx: 0, vy: 0, grounded: true }),
     );
     this.inside = [target === 'interior', target === 'interior'];
-    this.doorReady = [false, false];
+    this.checkpoints = slots.map((x) => ({ x, y: WORLD.ground }));
+    this.checkpointLevel = 0;
     this.solids = foundationSolids(this.entrance, target);
   }
   say(id, text) {
@@ -231,7 +237,7 @@ export class Stage3 {
     const p = this.players[id],
       cp = this.checkpoints[id];
     Object.assign(p, { x: cp.x, y: cp.y - p.h, vx: 0, vy: 0, grounded: true });
-    this.inside[id] = cp.x > E.gate.x + E.gate.w + 2;
+    this.inside[id] = this.scene === 'interior';
     h.invulnerable = 2;
     this.respawns[id] = new PortalOpening({ local: true });
     return false;
@@ -270,7 +276,6 @@ export class Stage3 {
     this.scene = this.inside[0] ? 'interior' : 'exterior';
     this.room = this.scene;
     this.doorTransition = null;
-    this.doorReady = [false, false];
     this.camera = new PyramidCamera(this.players, {
       width: WORLD.width,
       top: WORLD.top,
@@ -293,7 +298,7 @@ export class Stage3 {
     if (!this.powers.granted)
       return 'Benader de Egyptische krachtsteen. Zijn energie wekt jullie eigen kennis en kracht.';
     if (this.entrance.done && this.scene === 'exterior')
-      return 'Bevestig allebei bij de geopende deur met jullie interactieknop om samen naar binnen te gaan.';
+      return 'Ga samen voor de opening staan en gebruik de interactieknop om naar binnen te gaan.';
     return this.entrance.done
       ? 'Spring via de losse balken omhoog. Iedere verdieping is één speelveld hoog. De kamers zijn voorlopig leeg.'
       : 'Houd samen de hendel en het kettingwiel vast om het stenen blok omhoog te tillen.';
@@ -321,7 +326,6 @@ export class Stage3 {
         : this.opening?.active
           ? this.opening.playerOpacity
           : 1;
-      if (this.scene === 'exterior' && this.doorReady[p.id]) ctx.globalAlpha *= 0.45;
       p.draw(ctx);
       ctx.restore();
       this.respawns[p.id]?.draw(ctx, [p]);
@@ -332,13 +336,11 @@ export class Stage3 {
       this,
       this.players.flatMap((p) =>
         this.interactionTargets(p.id)
-          .filter((r) => inReach(p, r, r === E.gate ? 70 : 30))
+          .filter((r) => (r === E.gate ? this.atDoor(p) : inReach(p, r, 30)))
           .map((object) => ({
             player: p,
             object,
-            binding: this.doorReady[p.id]
-              ? { label: '✓' }
-              : (bindings[p.id] ?? { label: p.id ? 'Enter' : 'E' }),
+            binding: bindings[p.id] ?? { label: p.id ? 'Enter' : 'E' },
           })),
       ),
     );

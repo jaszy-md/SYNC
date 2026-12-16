@@ -1,16 +1,11 @@
+import { drawDoorway } from './pyramidDoorway.js';
 import { ENTRANCE as E } from './foundationLayout.js';
 export function drawEntrance(ctx, s) {
   const a = s.assets,
     e = s.entrance,
     t = s.motion?.matches ? 0 : s.time;
   const gate = { ...E.gate, y: E.gate.y - e.progress * (E.gate.h + 18) };
-  ctx.fillStyle = '#182a2c';
-  ctx.fillRect(E.gate.x - 10, E.gate.y, 112, E.gate.h);
-  const shade = ctx.createLinearGradient(E.gate.x, 0, E.insideX, 0);
-  shade.addColorStop(0, '#1b262b');
-  shade.addColorStop(1, '#36443a');
-  ctx.fillStyle = shade;
-  ctx.fillRect(E.gate.x, E.gate.y, E.insideX - E.gate.x, E.gate.h);
+  drawDoorway(ctx, s, E.gate);
   for (const x of [735, 842]) {
     a.sandstone(ctx, x, 2468, 17, 132, true);
     a.glyph(ctx, x + 8, 2506, 'ankh', '#987c43', 14);
@@ -19,15 +14,6 @@ export function drawEntrance(ctx, s) {
   ctx.fillStyle = '#33646a';
   ctx.fillRect(690, 2457, 170, 6);
   a.sandstone(ctx, gate.x, gate.y, gate.w, gate.h);
-  if (e.done)
-    for (let id = 0; id < 2; id++) {
-      ctx.strokeStyle = id ? '#ffd18d' : '#80e4ee';
-      ctx.fillStyle = s.doorReady[id] ? ctx.strokeStyle : '#182a2c';
-      ctx.beginPath();
-      ctx.arc(E.gate.x + 22 + id * 28, E.gate.y + 22, 6, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-    }
   a.glyph(ctx, gate.x + gate.w / 2, gate.y + 48, 'eye', e.done ? '#8ce9ca' : '#e3c88a', 36);
   ctx.save();
   ctx.strokeStyle = '#514c38';

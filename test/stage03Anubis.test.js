@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { AnubisBalance } from '../src/stages/stage03/anubisBalance.js';
-import { SCALE_ITEMS, balancedSelections } from '../src/stages/stage03/anubisConfig.js';
+import { SCALE_ITEMS, ANUBIS, balancedSelections } from '../src/stages/stage03/anubisConfig.js';
 import { Stage3 } from '../src/stages/stage03/stage03.js';
 import { CHARACTERS } from '../src/entities/player/characters.js';
 const tick = (model, n = 600) => {
@@ -91,4 +91,124 @@ test('both grounded players must approach Anubis; completion is once-only and ra
   s.reset();
   assert.equal(s.scales.done, false);
   assert.equal(s.panel, null);
+});
+import { AnubisPanel } from '../src/stages/stage03/anubisPanel.js';
+import { scaleHome, scalePan } from '../src/stages/stage03/anubisConfig.js';
+import { InputManager } from '../src/core/input.js';
+
+test('both panels can pick and place in the same frame and cancelling one never clears the partner', () => {
+  const p = new AnubisPanel(() => {});
+  p.open();
+  p.update(1 / 120, {}, [{ crafting: { primary: true } }, { crafting: { primary: true } }]);
+  assert.equal(p.balance.held[0].item.owner, 0);
+  assert.equal(p.balance.held[1].item.owner, 1);
+  p.cancelPointer(0);
+  assert.equal(p.balance.held[0], null);
+  assert.ok(p.balance.held[1]);
+  p.cursors[0] = scaleHome(0, 0);
+  p.update(1 / 120, {}, [{ crafting: { primary: true } }, {}]);
+  p.cursors = [scalePan(0, p.balance.angle), scalePan(1, p.balance.angle)];
+  p.update(1 / 120, {}, [{ crafting: { primary: true } }, { crafting: { primary: true } }]);
+  assert.deepEqual(p.balance.weights, [1, 2]);
+  for (let i = 0; i < 120; i++) p.update(1 / 120, {}, [{}, {}]);
+  const pos = p.positions[0][0];
+  p.pointerDown(pos);
+  p.update(1 / 120, {}, [{}, {}]);
+  assert.equal(p.balance.held[0].item.id, 'feather');
+  assert.deepEqual(p.balance.weights, [0, 2]);
+  p.pointerDown(scaleHome(0, 0));
+  p.update(1 / 120, {}, [{}, {}]);
+  assert.deepEqual(p.balance.weights, [0, 2]);
+  p.close();
+  p.open();
+  assert.deepEqual(p.balance.weights, [0, 2]);
+});
+test('independent keyboard layouts and two gamepad button edges feed the existing input path', (t) => {
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  const pads = [0, 1].map((index) => ({
+    index,
+    id: index ? 'Sony DualSense' : 'Xbox Controller',
+    connected: true,
+    axes: [0, 0],
+    buttons: Array.from({ length: 17 }, () => ({ pressed: false })),
+  }));
+  Object.defineProperty(globalThis, 'navigator', {
+    configurable: true,
+    value: { getGamepads: () => pads },
+  });
+  t.after(() => {
+    if (descriptor) Object.defineProperty(globalThis, 'navigator', descriptor);
+    else delete globalThis.navigator;
+  });
+  const target = new EventTarget(),
+    input = new InputManager(target),
+    p = new AnubisPanel(() => {});
+  p.open();
+  input.pads();
+  input.assignments = [0, 1];
+  const step = () =>
+    p.update(
+      1 / 120,
+      {},
+      [0, 1].map((id) => ({ crafting: input.sampleCrafting(id) })),
+    );
+  step();
+  pads.forEach((pad) => (pad.buttons[0].pressed = true));
+  step();
+  assert.ok(p.balance.held.every(Boolean));
+  step();
+  assert.ok(p.balance.held.every(Boolean), 'holding primary must not place on a second tick');
+  pads[0].buttons[1].pressed = true;
+  step();
+  assert.equal(p.balance.held[0], null);
+  assert.ok(p.balance.held[1]);
+  assert.equal(p.methods[0].controllerId, 'Xbox Controller');
+  assert.equal(p.methods[1].controllerId, 'Sony DualSense');
+  p.cancelPointer();
+  input.assignments = [null, null];
+  input.pressed.add('KeyE');
+  input.pressed.add('Enter');
+  step();
+  assert.ok(p.balance.held.every(Boolean));
+  input.endFrame();
+  step();
+  assert.ok(p.balance.held.every(Boolean));
+});
+test('autoplay resumes a partly changed puzzle by removing extra items using normal panel inputs', () => {
+  const s = new Stage3(CHARACTERS.slice(0, 2));
+  s.devSkip('lower');
+  s.players.forEach((p, id) => Object.assign(p, { x: 1295 + id * 65 }));
+  s.update(1 / 120, [{ interact: true }, {}]);
+  const p = s.panel;
+  put(p.balance, 0, 5);
+  put(p.balance, 1, 1);
+  p.balance.pick(0, 4);
+  const before = s.players.map((p) => [p.x, p.y]);
+  s.startAutoplay();
+  assert.deepEqual(
+    s.players.map((p) => [p.x, p.y]),
+    before,
+  );
+  for (let i = 0; i < 120 * 60 && s.autoplay.active; i++) s.update(1 / 120, []);
+  assert.equal(s.scales.done, true);
+  assert.equal(s.autoplay.active, false);
+  assert.ok(Number.isFinite(s.taskTimes[1]));
+});
+test('the closed gate blocks walking and the completed task opens a genuinely walkable passage', () => {
+  const s = new Stage3(CHARACTERS.slice(0, 2));
+  s.devSkip('lower');
+  const p = s.players[0];
+  Object.assign(p, { x: ANUBIS.gate.x - 40 });
+  for (let i = 0; i < 60; i++) s.update(1 / 120, [{ move: 1 }, {}]);
+  assert.ok(p.x + p.w <= ANUBIS.gate.x + 0.001);
+  s.players.forEach((p, id) => Object.assign(p, { x: 1295 + id * 65, grounded: true }));
+  s.update(1 / 120, [{ interact: true }, {}]);
+  put(s.panel.balance, 0, 0);
+  put(s.panel.balance, 0, 2);
+  put(s.panel.balance, 1, 3);
+  for (let i = 0; i < 120 * 8; i++) s.update(1 / 120, [{}, {}]);
+  Object.assign(p, { x: ANUBIS.gate.x - 40 });
+  for (let i = 0; i < 120; i++) s.update(1 / 120, [{ move: 1 }, {}]);
+  assert.ok(p.x > ANUBIS.gate.x + ANUBIS.gate.w);
+  assert.equal(s.complete, false);
 });

@@ -1,7 +1,7 @@
 export const ANUBIS = Object.freeze({
   interaction: { x: 1270, y: 2520, w: 160, h: 80 },
   statue: { x: 1210, y: 2600 },
-  gate: { x: 1740, y: 2380, w: 48, h: 220 },
+  gate: { x: 1740, y: 2380, w: 84, h: 220 },
   stableTime: 1.15,
   syncTime: 2.8,
 });

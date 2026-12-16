@@ -320,10 +320,91 @@ try {
         }
         if(!reached)throw Error('SYNC not reached through real panel controls');s.stopAutoplay();
       }
+      if('${mode}'==='--anubis-world'){
+        s.startAutoplay();for(let i=0;i<120*40&&s.scales.gateProgress<1;i++)s.update(1/120,[]);
+        if(!s.scales.done||s.scales.gateProgress<1||!Number.isFinite(s.taskTimes[1]))throw Error('World reward did not complete');
+        s.stopAutoplay();for(let i=0;i<35;i++)s.update(1/120,[{},{}]);
+      }
       window.previewPaused=true;
     })()`);
     await new Promise((r) => setTimeout(r, 150));
   }
+  if (mode === '--anubis-inputs') {
+    await evaluate('window.previewPaused=false;window.previewInput.assignments=[null,null]');
+    const key = async (code, key, type = 'keyDown') =>
+      cdp('Input.dispatchKeyEvent', { type, code, key });
+    await key('KeyE', 'e');
+    await key('Enter', 'Enter');
+    await waitFor('window.previewStage.panel.balance.held.every(Boolean)');
+    await key('KeyE', 'e', 'keyUp');
+    await key('Enter', 'Enter', 'keyUp');
+    await evaluate(`(()=>{
+      const p=window.previewStage.panel;p.cancelPointer();p.cursors=[{x:70,y:145},{x:760,y:145}];
+      window.anubisPads=[0,1].map(index=>({index,id:index?'Sony DualSense':'Xbox Controller',connected:true,axes:[0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))}));
+      Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>window.anubisPads});window.previewInput.assignments=[0,1];
+    })()`);
+    await new Promise((r) => setTimeout(r, 80));
+    await evaluate('window.anubisPads.forEach(p=>p.buttons[0].pressed=true)');
+    await waitFor('window.previewStage.panel.balance.held.every(Boolean)');
+    await evaluate('window.anubisPads.forEach(p=>p.buttons[0].pressed=false)');
+    const screenPoint = async (x, y) =>
+      evaluate(
+        `(async()=>{const {benchFrame}=await import('/src/stages/stage02/crafting/craftingConfig.js');const c=document.querySelector('canvas'),r=c.getBoundingClientRect(),f=benchFrame(c);return {x:r.left+(f.x+${x}*f.scale)*r.width/c.width,y:r.top+(f.y+${y}*f.scale)*r.height/c.height};})()`,
+      );
+    const click = async (x, y, button = 'left') => {
+      const point = await screenPoint(x, y);
+      await cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', ...point });
+      await cdp('Input.dispatchMouseEvent', {
+        type: 'mousePressed',
+        ...point,
+        button,
+        clickCount: 1,
+      });
+      await cdp('Input.dispatchMouseEvent', {
+        type: 'mouseReleased',
+        ...point,
+        button,
+        clickCount: 1,
+      });
+      await new Promise((r) => setTimeout(r, 80));
+    };
+    await click(70, 145, 'right');
+    if (
+      !(await evaluate(
+        '!window.previewStage.panel.balance.held[0]&&!!window.previewStage.panel.balance.held[1]',
+      ))
+    )
+      throw Error('Mouse cancel affected the partner');
+    await click(200, 145);
+    if (
+      !(await evaluate(
+        "window.previewStage.panel.balance.held[0]?.item.id==='pebble'&&!!window.previewStage.panel.balance.held[1]",
+      ))
+    )
+      throw Error('Mouse pickup failed');
+    await click(345, 315);
+    if (
+      !(await evaluate(
+        'window.previewStage.panel.balance.weights[0]===4&&!!window.previewStage.panel.balance.held[1]',
+      ))
+    )
+      throw Error('Independent mouse placement failed');
+    await evaluate('window.anubisPads[1].buttons[1].pressed=true');
+    await new Promise((r) => setTimeout(r, 80));
+    await evaluate('window.anubisPads[1].buttons[9].pressed=true');
+    await waitFor('!window.previewStage.panel.visible');
+    await evaluate('window.previewInput.assignments=[null,null];window.previewInput.clear()');
+    await key('KeyE', 'e');
+    await waitFor('window.previewStage.panel.visible');
+    await key('KeyE', 'e', 'keyUp');
+    if (!(await evaluate('window.previewStage.panel.balance.weights[0]===4')))
+      throw Error('Reopening lost puzzle progress');
+    await evaluate('window.previewPaused=true');
+    console.log(
+      'Anubis inputs passed: keyboards, simulated controllers, mouse, independent cancel and reopening.',
+    );
+  }
+
   if (mode === '--foundation-fall') {
     await evaluate(`(()=>{
       const s=window.previewStage;s.devSkip('lower');

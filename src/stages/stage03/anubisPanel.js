@@ -1,4 +1,4 @@
-import { benchFrame } from '../stage02/crafting/craftingConfig.js';
+import { benchFrame, CLOSE, contains } from '../stage02/crafting/craftingConfig.js';
 import { CRAFT_UI } from '../stage02/crafting/visualConfig.js';
 import { AnubisBalance } from './anubisBalance.js';
 import { SCALE_ITEMS, ANUBIS, scaleHome, scalePan, balancedSelections } from './anubisConfig.js';
@@ -74,7 +74,7 @@ export class AnubisPanel {
     };
   }
   pointerDown(p) {
-    if (p.x >= 884 && p.x <= 920 && p.y >= 36 && p.y <= 72) {
+    if (contains(p, CLOSE)) {
       this.close();
       return;
     }
@@ -154,13 +154,23 @@ export class AnubisPanel {
   }
   autoplayActions() {
     return this.owners.map((id) => {
+      if (this.balance.state !== 'playing') return {};
       const list = this.solution?.[id] ?? [],
-        next = list.find((i) => !this.balance.items[id][i].placed);
-      if (this.balance.state !== 'playing' || next === undefined) return {};
-      const held = this.balance.held[id];
-      const target = held ? scalePan(id, this.balance.angle) : scaleHome(id, next),
-        p = this.cursors[id];
-      const d = Math.hypot(target.x - p.x, target.y - p.y);
+        held = this.balance.held[id];
+      const extra = this.balance.items[id].find(
+        (item) => item.placed && !list.includes(item.index),
+      );
+      const next = list.find((i) => !this.balance.items[id][i].placed);
+      let target;
+      if (held)
+        target = list.includes(held.item.index)
+          ? scalePan(id, this.balance.angle)
+          : scaleHome(id, held.item.index);
+      else if (extra) target = this.positions[id][extra.index];
+      else if (next !== undefined) target = scaleHome(id, next);
+      else return {};
+      const p = this.cursors[id],
+        d = Math.hypot(target.x - p.x, target.y - p.y);
       return {
         crafting: {
           x: d > 5 ? (target.x - p.x) / d : 0,

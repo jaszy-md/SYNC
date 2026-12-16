@@ -28,8 +28,7 @@ import { drawTaskBanner, taskLabel } from '../../ui/components/taskBanner.js';
 import { PortalOpening } from '../stage01/portalOpening.js';
 import { gateSounds } from '../stage02/gate/gateAudio.js';
 
-// Active foundation only. Puzzle, staff, trap, diamond and ending modules remain reusable,
-// but are deliberately not instantiated or updated by this stage revision.
+// Stage 03 foundation with its first cooperative Anubis task. Other puzzle modules stay inactive.
 export class Stage3 {
   id = 3;
   constructor(
@@ -335,6 +334,10 @@ export class Stage3 {
       return 'Benader de Egyptische krachtsteen. Zijn energie wekt jullie eigen kennis en kracht.';
     if (this.entrance.done && this.scene === 'exterior')
       return 'Ga samen voor de opening staan en gebruik de interactieknop om naar binnen te gaan.';
+    if (this.scene === 'interior' && this.scales)
+      return this.scales.done
+        ? 'Anubis laat jullie door. De stenen doorgang is vrij.'
+        : 'Benader samen de weegschaal bij Anubis. Ieder bedient een eigen schaal.';
     return this.entrance.done
       ? this.platforms.length
         ? 'Spring via de losse balken omhoog. Iedere verdieping is één speelveld hoog.'

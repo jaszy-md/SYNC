@@ -1,3 +1,4 @@
+import { drawHealthPortrait } from '../../ui/components/healthPortrait.js';
 import { scaleHome, scalePan } from './anubisConfig.js';
 import { drawCloseButton, bevelRect } from '../stage02/crafting/craftingChrome.js';
 import { controllerButtons } from '../../core/input.js';
@@ -255,7 +256,23 @@ export function drawAnubisPanel(ctx, p, stage, frame) {
   for (const id of [0, 1]) {
     const x = id ? 685 : 25;
     panel(ctx, x, 39, 250, 42);
-    text(ctx, 'SPELER ' + (id + 1), x + 125, 67, 20, id ? '#efd7a7' : '#b0dce1');
+    const cx = x + 125,
+      cy = 2;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, 26, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.translate(cx - 24, cy - 24);
+    ctx.scale(2, 2);
+    drawHealthPortrait(ctx, stage.players[id].character, 0, 0);
+    ctx.restore();
+    ctx.strokeStyle = id ? '#e6c576' : '#9bdae0';
+    ctx.lineWidth = 2.3;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 26, 0, Math.PI * 2);
+    ctx.stroke();
+    text(ctx, 'SPELER ' + (id + 1), cx, 60, 17, id ? '#efd7a7' : '#b0dce1');
+    text(ctx, stage.players[id].character.name, cx, 76, 11, '#c7c1a8');
     panel(ctx, x, 89, 250, 326);
     for (let row = 1; row <= 3; row++) {
       ctx.fillStyle = grad(ctx, x, 89 + row * 106, 9, ['#d5a252', '#79502b']);
@@ -342,7 +359,8 @@ export function drawAnubisPanel(ctx, p, stage, frame) {
   ctx.fillStyle = '#f0d48a';
   ctx.fillRect(438, 414, 84 * Math.min(1, p.balance.stable / 1.15), 5);
   text(ctx, 'Vind samen de balans', 480, 476, 19);
-  drawCloseButton(ctx, { cursor: p.cursors[p.pointerOwner], age: p.age, closePressedAt: null });
+  if (p.balance.state === 'playing')
+    drawCloseButton(ctx, { cursor: p.cursors[p.pointerOwner], age: p.age, closePressedAt: null });
   if (p.balance.state === 'sync') drawSync(ctx, p);
   ctx.restore();
 }

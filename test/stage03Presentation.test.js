@@ -85,3 +85,25 @@ test('surround is a single straight triangle outside the game window at every ca
     assert.ok(Number.isFinite(slope) && slope > 0);
   }
 });
+
+test('the apex becomes visible above the room only at the end of the climb', () => {
+  for (const rect of [
+    { left: 230, top: 120, width: 1200, height: 660 },
+    { left: 40, top: 86, width: 900, height: 495 },
+    { left: 20, top: 72, width: 720, height: 396 },
+  ]) {
+    assert.ok(surroundGeometry(rect, 920, 1000).tip.y < 0);
+    for (const y of [-48, -163, -370]) {
+      const p = surroundGeometry(rect, 920, y);
+      assert.ok(p.tip.y >= 12 && p.tip.y < rect.top);
+      assert.equal(p.tip.x, rect.left + rect.width / 2);
+    }
+    let previous = surroundGeometry(rect, 920, 420).tip.y;
+    for (let y = 419; y >= -48; y--) {
+      const next = surroundGeometry(rect, 920, y).tip.y;
+      assert.ok(next >= previous - 1e-8, 'the apex enters continuously');
+      assert.ok(next - previous < 10, 'no sudden reveal');
+      previous = next;
+    }
+  }
+});

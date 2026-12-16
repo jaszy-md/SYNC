@@ -6,8 +6,15 @@ export function surroundGeometry(rect, viewportHeight, cameraY) {
   const progress = clamp((WORLD.ground - 330 - cameraY) / (WORLD.ground - LEVELS.at(-1)));
   const upperHalf = rect.width * (0.6 - 0.12 * progress),
     lowerHalf = rect.width * (0.95 - 0.12 * progress);
-  const slope = (lowerHalf - upperHalf) / rect.height;
-  const tip = { x: rect.left + rect.width / 2, y: rect.top - upperHalf / slope };
+  const originalSlope = (lowerHalf - upperHalf) / rect.height;
+  // Reveal the apex during the last floor, entirely in the surrounding background.
+  // The room, camera scale and collision geometry keep their existing dimensions.
+  const ascent = clamp((LEVELS[3] - 200 - cameraY) / (LEVELS[3] - 200 - LEVELS.at(-1) - 20));
+  const reveal = ascent * ascent * (3 - 2 * ascent);
+  const hiddenTip = rect.top - upperHalf / originalSlope;
+  const visibleTip = Math.max(12, Math.min(42, rect.top * 0.22));
+  const tip = { x: rect.left + rect.width / 2, y: hiddenTip + (visibleTip - hiddenTip) * reveal };
+  const slope = lowerHalf / (rect.top + rect.height - tip.y);
   const baseY = Math.max(viewportHeight + 180, rect.top + rect.height + 180),
     half = (baseY - tip.y) * slope;
   return {

@@ -211,3 +211,50 @@ test('reusable Egyptian puzzle panels still accept decoded, separately rotated p
   }
   assert.ok(FLOORS.length > 5);
 });
+
+test('Egyptian stone grants each configured power once with the shared beam timing and releases controls', () => {
+  const s = make();
+  stand(s, 0, 320, WORLD.ground);
+  stand(s, 1, 385, WORLD.ground);
+  s.update(DT, [{}, {}]);
+  assert.equal(s.energy.state, 'channel');
+  assert.equal(s.powers.granted, false);
+  const x = s.players[0].x;
+  tick(s, 1.5, () => [{ move: 1 }, {}]);
+  assert.equal(s.players[0].x, x);
+  assert.equal(s.powers.granted, false);
+  tick(s, 0.6);
+  assert.equal(s.powers.granted, true);
+  assert.equal(s.players[0].egyptPower, 'ancient-knowledge');
+  assert.equal(s.players[1].egyptPower, 'mechanical-strength');
+  assert.equal(s.players[0].abilities.jumpSpeed, 500);
+  tick(s, 3);
+  assert.equal(s.energy.state, 'done');
+  s.update(DT, [{ move: 1 }, {}]);
+  assert.ok(s.players[0].x > x);
+  const power = s.players[0].egyptPower;
+  s.hurt(0);
+  tick(s, 2.1);
+  assert.equal(s.energy.state, 'done');
+  assert.equal(s.players[0].egyptPower, power);
+});
+test('stone fallback prevents missed abilities and power descriptors survive a reset without changing characters', () => {
+  const defs = [
+    { id: 'future-knowledge', role: 'Reader', symbol: 'eye', color: '#5fdcff', receptionLine: 'A' },
+    {
+      id: 'future-strength',
+      role: 'Carrier',
+      symbol: 'ankh',
+      color: '#ffb347',
+      receptionLine: 'B',
+    },
+  ];
+  const s = new Stage3(CHARACTERS.slice(0, 2), undefined, undefined, { powerDefinitions: defs });
+  tick(s, 5.1);
+  assert.equal(s.powers.granted, true);
+  assert.equal(s.players[0].egyptPower, defs[0].id);
+  s.reset();
+  assert.equal(s.powers.definitions, defs);
+  assert.equal(s.powers.granted, false);
+  assert.equal(s.players[0].character, CHARACTERS[0]);
+});

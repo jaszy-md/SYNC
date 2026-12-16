@@ -1,0 +1,10 @@
+<svg id="egypt-surround" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 1000">
+<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#263249"/><stop offset=".62" stop-color="#bb805b"/><stop offset="1" stop-color="#ead19c"/></linearGradient><linearGradient id="sand" x2="0" y2="1"><stop stop-color="#c6a16c"/><stop offset="1" stop-color="#775e40"/></linearGradient><pattern id="blocks" width="88" height="42" patternUnits="userSpaceOnUse"><path d="M0 0H88M44 0V42M0 42H88" fill="none" stroke="#705331" stroke-opacity=".35"/></pattern></defs>
+<path fill="url(#sky)" d="M0 0h1800v1000H0z"/><circle cx="450" cy="320" r="100" fill="#ffdfa2" opacity=".8"/>
+<path d="M200 810 650 210 1100 810" fill="#c09b63"/><path d="M650 210 790 810H1100" fill="#96713f"/><path d="M200 810 650 210 1100 810" fill="url(#blocks)"/>
+<path d="m880 810 390-510 390 510" fill="#ad8c5a"/><path d="m1270 300 110 510h280" fill="#7f633e"/>
+<path d="M0 780Q250 690 520 790T1100 800T1800 730V1000H0" fill="#c9aa76"/><path d="M0 870Q480 760 940 860T1800 850V1000H0" fill="url(#sand)"/>
+<g stroke="#dbc28c" stroke-width="3" fill="#6b6046"><path d="M1450 870v-300l28-38 28 38v300zm-26-300h108v22h-108z"/><path d="M150 940V710l24-30 24 30v230z"/></g>
+<g stroke="#e8cf91" stroke-width="3" fill="none"><ellipse cx="1478" cy="650" rx="17" ry="8"/><path d="m1480 660-7 12m-5 36h20m-10-10v36"/><circle cx="174" cy="758" r="10"/><path d="M174 770v34m-12-20h24"/></g>
+<g fill="#f1d59b" opacity=".3"><path d="M120 820h45v2h-45zm580 42h40v2h-40zm380 65h62v2h-62zm250-60h35v2h-35zm-950-30h50v2h-50z"/></g>
+</svg>

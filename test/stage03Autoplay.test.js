@@ -68,7 +68,7 @@ test('stopping autoplay gives movement back without resetting the foundation', (
   const s = new Stage3(CHARACTERS.slice(0, 2));
   s.startAutoplay();
   s.opening.update(10);
-  for (let i = 0; i < 120; i++) s.update(DT, []);
+  for (let i = 0; i < 120 * 5; i++) s.update(DT, []);
   const x = s.players[0].x,
     t = s.time;
   s.stopAutoplay();

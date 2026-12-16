@@ -1,3 +1,5 @@
+import { EGYPT_POWERS } from './egyptPowers.js';
+import { EgyptEnergy, drawEgyptEnergy } from './egyptEnergy.js';
 import { Player } from '../../entities/player/createPlayer.js';
 import { createSessionState } from '../../core/gameState.js';
 import {
@@ -30,7 +32,7 @@ export class Stage3 {
     characters,
     _random,
     session = createSessionState(),
-    { routes = STAGE3_ROUTES, assets } = {},
+    { routes = STAGE3_ROUTES, assets, powerDefinitions = EGYPT_POWERS } = {},
   ) {
     this.session = session;
     this.routes = routes;
@@ -58,9 +60,15 @@ export class Stage3 {
     this.talk = null;
     this.talkQueue = [];
     this.talkUntil = 0;
+    this.powers = { granted: false, definitions: powerDefinitions };
+    this.energy = new EgyptEnergy();
     this.entrance = new EntranceMechanism();
     this.solids = foundationSolids(this.entrance);
-    this.camera = new PyramidCamera(this.players);
+    this.camera = new PyramidCamera(this.players, {
+      width: WORLD.width,
+      top: WORLD.top,
+      bottom: WORLD.ground + 120,
+    });
     this.checkpointLevel = 0;
     this.checkpoints = [
       { x: 120, y: WORLD.ground },
@@ -88,7 +96,17 @@ export class Stage3 {
       this.respawns[id]?.update(dt * 2);
     }
     if (this.talkQueue.length && this.time >= this.talkUntil) this.say(...this.talkQueue.shift());
-    this.entrance.update(dt, this, inputs);
+    this.energy.update(dt, this);
+    if (this.energy.locked)
+      inputs = inputs.map((a) => ({
+        ...a,
+        move: 0,
+        jump: false,
+        interact: false,
+        interactHeld: false,
+        shoot: false,
+      }));
+    if (this.powers.granted) this.entrance.update(dt, this, inputs);
     this.solids = foundationSolids(this.entrance);
     for (const p of this.players) {
       if (!this.respawns[p.id]?.active) {
@@ -167,7 +185,11 @@ export class Stage3 {
     const characters = this.players.map((p) => p.character);
     Object.assign(
       this,
-      new Stage3(characters, undefined, this.session, { routes: this.routes, assets: this.assets }),
+      new Stage3(characters, undefined, this.session, {
+        routes: this.routes,
+        assets: this.assets,
+        powerDefinitions: this.powers.definitions,
+      }),
     );
     this.opening = new PortalOpening();
   }
@@ -177,11 +199,11 @@ export class Stage3 {
       exterior: [120, WORLD.ground],
       lower: [920, 2600],
       middle: [1100, 2080],
-      upper: [1860, 1560],
+      upper: [2000, 1560],
       counterweight: [1800, 2340],
       solar: [1100, 2080],
       secret: [920, 2600],
-      chamber: [1860, 1560],
+      chamber: [2000, 1560],
     };
     const point = points[room];
     if (!point) throw new Error('Unknown pyramid area');
@@ -192,17 +214,25 @@ export class Stage3 {
     this.inside = [x > E.insideX, x > E.insideX];
     this.room = this.inside[0] ? 'interior' : 'exterior';
     this.interiorOpacity = this.inside[0] ? 1 : 0;
-    this.camera = new PyramidCamera(this.players);
+    this.camera = new PyramidCamera(this.players, {
+      width: WORLD.width,
+      top: WORLD.top,
+      bottom: WORLD.ground + 120,
+    });
   }
   devSkip(room) {
     this.enterRoom(room);
     if (room !== 'exterior') {
+      this.energy.state = 'done';
+      this.energy.grant(this);
       this.entrance.progress = 1;
       this.entrance.done = true;
       this.solids = foundationSolids(this.entrance);
     }
   }
   getHintMessage() {
+    if (!this.powers.granted)
+      return 'Benader de Egyptische krachtsteen. Zijn energie wekt jullie eigen kennis en kracht.';
     return this.entrance.done
       ? 'Verken de doorlopende piramide via de stenen trappen. De kamers zijn voorlopig leeg.'
       : 'Houd samen de hendel en het kettingwiel vast om het stenen blok omhoog te tillen.';
@@ -232,6 +262,7 @@ export class Stage3 {
       ctx.restore();
       this.respawns[p.id]?.draw(ctx, [p]);
     }
+    drawEgyptEnergy(ctx, this);
     drawControlHints(
       ctx,
       this,

@@ -1,6 +1,6 @@
 import { levelCompleteView, secretEndingView } from './egyptEndingScreen.js';
 import { completeView, animateJungleIntro } from './completeScreen.js';
-import { drawExterior } from '../../stages/stage03/stage03View.js';
+import { drawEgyptBackdrop } from '../../stages/stage03/egyptMenuBackdrop.js';
 
 export function egyptIntroView() {
   return completeView()
@@ -14,7 +14,7 @@ export function egyptIntroView() {
 export function animateEgyptIntro(scene, crew, characters, app) {
   return animateJungleIntro(scene, crew, characters, app, {
     buttonId: '#start-stage-3',
-    background: (ctx, _w, _h, time) => drawExterior(ctx, time),
+    background: drawEgyptBackdrop,
   });
 }
 export function destinationView(destination) {

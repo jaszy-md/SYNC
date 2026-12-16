@@ -21,7 +21,7 @@ export class PyramidCamera {
     const k = 1 - Math.exp(-dt * 5);
     this.scale = Math.min(fit, this.scale + (fit - this.scale) * k);
     this.x += ((left + right) / 2 - this.x) * k;
-    this.y += ((top + bottom) / 2 - 55 - this.y) * k;
+    this.y += ((top + bottom) / 2 - 85 - this.y) * k;
     const hx = 550 / this.scale,
       hy = 285 / this.scale;
     this.x = Math.max(right - hx, Math.min(left + hx, this.x));

@@ -111,3 +111,33 @@
     animation: none;
   }
 }
+/* Stage 03 only: both its transition and Team Up page own the Egyptian surround. */
+#app.egypt-session {
+  position: relative;
+  isolation: isolate;
+  z-index: 1;
+}
+#app.egypt-session::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, #1d27323d, #171e29aa),
+    url('../stages/stage03/assets/egypt-surround.svg') center/cover no-repeat #79674b;
+}
+.egypt-session .briefing-sheet[data-stage='3'] {
+  background:
+    linear-gradient(110deg, #1b2b30f2, #302c24e0),
+    url('../stages/stage03/assets/egypt-surround.svg') center/cover;
+  border-color: #b19b69;
+}
+.egypt-session .briefing-sheet[data-stage='3'] .briefing-player {
+  background: #172a2fe3;
+  border-color: #9f8c5d;
+}
+.egypt-session .briefing-stage-tag,
+.egypt-session .briefing-heading .eyebrow {
+  color: #ebcf91;
+}

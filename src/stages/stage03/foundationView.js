@@ -1,13 +1,8 @@
-import {
-  WORLD,
-  PYRAMID as P,
-  STAIRS,
-  ENTRANCE as E,
-  leftWall,
-  rightWall,
-} from './foundationLayout.js';
+import { drawEntrance } from './foundationEntranceView.js';
+import { drawPowerStone } from './egyptEnergy.js';
+import { WORLD, PYRAMID as P, STAIRS, FLOORS, leftWall, rightWall } from './foundationLayout.js';
 import { polygon } from './egyptAssets.js';
-export function drawSahara(ctx, s) {
+export function drawSahara(ctx) {
   const g = ctx.createLinearGradient(0, 950, 0, WORLD.ground);
   g.addColorStop(0, '#28364a');
   g.addColorStop(0.58, '#b67e63');
@@ -131,18 +126,50 @@ export function drawFoundation(ctx, s) {
       ctx.stroke();
     }
   }
-  for (const r of s.solids) {
-    if (
-      r.id ||
-      r.y === E.gate.y - s.entrance.progress * (E.gate.h + 18) ||
-      r === E.roof ||
-      r.y === WORLD.ground
-    )
-      continue;
-    s.assets.sandstone(ctx, r.x, r.y, r.w, r.h, true);
+  // Sparse, fixed world-space architecture; all future puzzle rooms remain empty.
+  for (const floor of FLOORS.filter((r) => !r.surfaceY && r.w > 180)) {
+    const xs =
+      floor.y === WORLD.ground
+        ? [1450, 2430]
+        : [floor.x + 70, ...(floor.w > 700 ? [floor.x + floor.w - 80] : [])];
+    for (const x of xs) {
+      const y = floor.y;
+      s.assets.sandstone(ctx, x - 14, y - 185, 28, 185);
+      s.assets.sandstone(ctx, x - 24, y - 185, 48, 15, true);
+      s.assets.sandstone(ctx, x - 21, y - 15, 42, 15, true);
+      ctx.fillStyle = '#477373';
+      ctx.fillRect(x - 19, y - 168, 38, 7);
+      ctx.fillRect(x - 18, y - 25, 36, 6);
+      s.assets.glyph(ctx, x, y - 125, 'ankh', '#c6ab70', 17);
+      s.assets.torch(ctx, x + 50, y - 105, s.motion?.matches ? 0 : s.time + x);
+    }
+    if (floor.y !== WORLD.ground && floor.w > 450) {
+      const x = floor.x + floor.w * 0.5;
+      ctx.fillStyle = '#182a2e66';
+      ctx.fillRect(x - 85, floor.y - 176, 170, 95);
+      for (let i = 0; i < 5; i++)
+        s.assets.glyph(
+          ctx,
+          x - 60 + i * 30,
+          floor.y - 130,
+          ['eye', 'wave', 'sun', 'ankh', 'scarab'][i],
+          '#9c915f',
+          19,
+        );
+    }
+  }
+  for (let i = 0; i < 60; i++) {
+    const y = 1450 + ((i * 137) % 1100),
+      x = leftWall(y) + 65 + ((i * 173) % Math.max(1, rightWall(y) - leftWall(y) - 130));
+    ctx.fillStyle = '#e2d29b33';
+    ctx.fillRect(x, y, 1, 1);
+  }
+  for (const r of FLOORS) {
+    if (r.y !== WORLD.ground) s.assets.sandstone(ctx, r.x, r.y, r.w, r.h, true);
   }
   for (const stair of STAIRS) drawStairs(ctx, s, stair);
   ctx.restore();
+  drawPowerStone(ctx, s);
   // The base is continuous sandstone, buried naturally in Sahara sand.
   s.assets.sandstone(ctx, P.left, WORLD.ground, P.right - P.left, 22, true);
   ctx.strokeStyle = '#d5b77d';
@@ -153,16 +180,7 @@ export function drawFoundation(ctx, s) {
   ctx.lineTo(P.center, P.tip);
   ctx.lineTo(P.right, P.ground);
   ctx.stroke();
-  s.assets.sandstone(ctx, E.roof.x, E.roof.y, E.roof.w, E.roof.h, true);
-  const gate = { ...E.gate, y: E.gate.y - s.entrance.progress * (E.gate.h + 18) };
-  s.assets.sandstone(ctx, gate.x, gate.y, gate.w, gate.h);
-  s.assets.glyph(ctx, gate.x + gate.w / 2, gate.y + 48, 'eye', '#e3c88a', 36);
-  // Placeholder controls are replaced with the mechanical presentation in the next pass.
-  for (const [id, r] of [E.lever, E.wheel].entries()) {
-    ctx.fillStyle = s.entrance.activePlayers[id] ? '#83d8c6' : '#987d4b';
-    ctx.fillRect(r.x, r.y + 15, r.w, r.h - 15);
-    s.assets.glyph(ctx, r.x + r.w / 2, r.y + 30, id ? 'sun' : 'ankh');
-  }
+  drawEntrance(ctx, s);
   ctx.fillStyle = '#e3c28e';
   ctx.fillRect(-100, WORLD.ground + 22, WORLD.width + 200, 250);
   for (let i = 0; i < 100; i++) {

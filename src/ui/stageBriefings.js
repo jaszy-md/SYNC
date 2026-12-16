@@ -1,3 +1,4 @@
+import { EGYPT_POWERS } from '../stages/stage03/egyptPowers.js';
 // Presentation data only. Player abilities, weapon permissions and puzzles stay
 // owned by their existing gameplay modules. Add future stage briefings here.
 export const STAGE_BRIEFINGS = {
@@ -84,43 +85,9 @@ export const STAGE_BRIEFINGS = {
     id: 3,
     label: 'STAGE 03',
     name: 'ANCIENT EGYPT',
-    subtitle: 'Veranker oude machines. Leid het licht naar de top.',
-    teamwork: 'Wissel de bediening over: niemand bereikt de top alleen.',
-    players: [
-      {
-        role: 'Ancient Knowledge',
-        skill: {
-          icon: 'shoot',
-          title: 'ZONNESTAF',
-          description: [
-            'Ontcijfert verborgen symbolen en puzzelaanwijzingen.',
-            'Activeert de staf, magische targets en tijdelijke zaagbindingen.',
-          ],
-        },
-        weakness: {
-          icon: 'warning',
-          title: 'GEEN ZWARE ARMKRACHT',
-          description:
-            'Heeft de andere speler nodig om zware onderdelen en sarcofagen te verplaatsen.',
-        },
-      },
-      {
-        role: 'Mechanical Strength',
-        skill: {
-          icon: 'link',
-          title: 'OUDE MACHINES BEDIENEN',
-          description: [
-            'Draagt onderdelen, schuift sarcofagen en neemt liftbediening over.',
-            'Verankert altaar, terugweg en het mechanisme tussen werelden.',
-          ],
-        },
-        weakness: {
-          icon: 'warning',
-          title: 'GEEN MAGISCHE KENNIS',
-          description: 'Kan de verborgen tekens niet ontcijferen en de zonnestaf niet activeren.',
-        },
-      },
-    ],
+    subtitle: 'Ontvang jullie eigen krachten bij de Egyptische steen.',
+    teamwork: 'Gebruik kennis en kracht samen om de ingang te openen.',
+    players: EGYPT_POWERS.map(({ role, skill, weakness }) => ({ role, skill, weakness })),
   },
 };
 

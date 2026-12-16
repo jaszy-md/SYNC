@@ -1,9 +1,9 @@
 // Active Stage 03 foundation. Previous puzzle layouts stay in stage03Layout.js for reuse.
-export const WORLD = { width: 3000, height: 2760, ground: 2600, top: 900 };
+export const WORLD = { width: 3300, height: 2760, ground: 2600, top: 900 };
 export const PYRAMID = {
   left: 580,
-  right: 2780,
-  center: 1680,
+  right: 3100,
+  center: 1840,
   tip: 1150,
   ground: WORLD.ground,
   wall: 22,
@@ -53,11 +53,8 @@ const oneWay = (r) => ({ ...r, surfaceY: () => r.y, slope: 0 });
 export const FLOORS = [rect(0, WORLD.ground, WORLD.width, WORLD.height - WORLD.ground)];
 STAIRS.forEach((s, i) => {
   const y = LEVELS[i + 1],
-    lo = leftWall(y - 60) + 34,
     hi = rightWall(y - 60) - 34;
-  const gapLo = Math.min(s.x0, s.x1) - 20,
-    gapHi = Math.max(s.x0, s.x1) + 20;
-  if (gapLo - lo > 30) FLOORS.push(rect(lo, y, gapLo - lo));
+  const gapHi = Math.max(s.x0, s.x1) + 20;
   if (hi - gapHi > 30) FLOORS.push(rect(gapHi, y, hi - gapHi));
   FLOORS.push(oneWay(rect(s.x1 - 30, y, 60)));
 });
@@ -78,7 +75,7 @@ export const TOUR = [
       { x: s.x1 + dir * 10, y: s.y, offset: -dir * 20 },
     ];
   }),
-  { x: 1870, y: 1560, offset: 20 },
+  { x: 2000, y: 1560, offset: 35 },
 ];
 export function foundationSolids(entrance) {
   return [

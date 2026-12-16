@@ -5,6 +5,23 @@ export class FoundationAutoplay {
   label = 'Samen de ingang openen';
   indices = [0, 0];
   airborne = [false, false];
+  constructor(stage) {
+    if (stage)
+      this.indices = stage.players.map((p) => {
+        const feet = p.y + p.h;
+        if (p.grounded)
+          return (
+            PLATFORMS.findIndex(
+              (b) => Math.abs(feet - b.y) < 1 && p.x < b.x + b.w && p.x + p.w > b.x,
+            ) + 1
+          );
+        this.airborne[p.id] = true;
+        return Math.max(
+          0,
+          PLATFORMS.findLastIndex((b) => b.y >= feet),
+        );
+      });
+  }
   get waypoint() {
     return Math.min(...this.indices);
   }
@@ -30,6 +47,16 @@ export class FoundationAutoplay {
     for (let id = 0; id < 2; id++) {
       const p = s.players[id],
         feet = p.y + p.h;
+      if (s.tether?.locked(id)) continue;
+      if (p.grounded) {
+        const support = PLATFORMS.findIndex(
+          (b) => Math.abs(feet - b.y) < 1 && p.x < b.x + b.w && p.x + p.w > b.x,
+        );
+        if (this.indices[id] > support + 1) {
+          this.indices[id] = support + 1;
+          this.airborne[id] = false;
+        }
+      }
       let target = PLATFORMS[this.indices[id]];
       if (!target) continue;
       const previous = this.indices[id] === 0 ? null : PLATFORMS[this.indices[id] - 1];

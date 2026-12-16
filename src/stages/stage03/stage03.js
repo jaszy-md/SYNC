@@ -317,8 +317,7 @@ export class Stage3 {
     return this.entrance.done ? [E.gate] : [id === 0 ? E.lever : E.wheel];
   }
   startAutoplay() {
-    this.reset();
-    this.autoplay = new FoundationAutoplay();
+    if (!this.autoplay?.active) this.autoplay = new FoundationAutoplay(this);
   }
   stopAutoplay() {
     this.autoplay = null;

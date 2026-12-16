@@ -1,41 +1,74 @@
-import { ENTRANCE as E, TOUR } from './foundationLayout.js';
-// Demonstrates only the foundation; it cannot complete removed tasks or award diamonds.
+import { ENTRANCE as E, PLATFORMS, WORLD } from './foundationLayout.js';
+// Uses ordinary movement/jump inputs, including real collisions and landing checks.
 export class FoundationAutoplay {
   active = true;
   label = 'Samen de ingang openen';
-  waypoint = 0;
-  reached = [false, false];
+  indices = [0, 0];
+  airborne = [false, false];
+  get waypoint() {
+    return Math.min(...this.indices);
+  }
   sample(s) {
     const a = [{ move: 0 }, { move: 0 }];
-    const move = (id, x, y) => {
+    const walk = (id, x) => {
       const p = s.players[id];
       a[id].move = Math.abs(p.x - x) > 2 ? Math.sign(x - p.x) : 0;
-      return a[id].move === 0 && p.grounded && Math.abs(p.y + p.h - y) < 3;
+      return a[id].move === 0 && p.grounded;
     };
     if (!s.entrance.done) {
       for (const [id, r] of [E.lever, E.wheel].entries())
-        if (move(id, r.x, 2600)) a[id].interactHeld = true;
+        if (walk(id, r.x)) a[id].interactHeld = true;
       return a;
     }
     if (s.scene !== 'interior') {
       this.label = 'Samen door de ingang';
-      move(0, E.insideX + 25, 2600);
-      move(1, E.insideX + 5, 2600);
+      walk(0, E.insideX + 25);
+      walk(1, E.insideX + 5);
       return a;
     }
-    this.label = 'De lege piramide verkennen';
-    const target = TOUR[this.waypoint];
-    if (!target) {
+    this.label = 'Springend de verticale basis testen';
+    for (let id = 0; id < 2; id++) {
+      const p = s.players[id],
+        feet = p.y + p.h;
+      let target = PLATFORMS[this.indices[id]];
+      if (!target) continue;
+      const previous = this.indices[id] === 0 ? null : PLATFORMS[this.indices[id] - 1];
+      const dir = previous ? Math.sign(target.x - previous.x) : 1;
+      const landing = dir > 0 ? target.x + 30 + id * 40 : target.x + target.w - p.w - 30 - id * 40;
+      if (p.grounded && Math.abs(feet - target.y) < 1) {
+        this.airborne[id] = false;
+        if (walk(id, landing)) this.indices[id]++;
+        continue;
+      }
+      if (!p.grounded) {
+        this.airborne[id] = true;
+        a[id].move = Math.abs(p.x - landing) > 2 ? Math.sign(landing - p.x) : 0;
+        continue;
+      }
+      if (this.airborne[id]) {
+        const support = PLATFORMS.findIndex(
+          (b) => Math.abs(feet - b.y) < 1 && p.x < b.x + b.w && p.x + p.w > b.x,
+        );
+        this.indices[id] = support + 1;
+        this.airborne[id] = false;
+        continue;
+      }
+      const launch = previous
+        ? dir > 0
+          ? Math.min(previous.x + previous.w - 12, target.x - p.w - 4)
+          : Math.max(previous.x - p.w + 12, target.x + target.w + 4)
+        : target.x - 80;
+      if (walk(id, launch)) {
+        a[id].jump = true;
+        a[id].move = dir;
+        this.airborne[id] = true;
+      }
+    }
+    if (this.indices.every((i) => i === PLATFORMS.length)) {
       this.active = false;
-      this.label = 'Top bereikt · basisverkenning klaar';
-      return a;
+      this.label = 'Top bereikt · testklim klaar';
     }
-    for (let id = 0; id < 2; id++)
-      this.reached[id] = move(id, target.x + id * (target.offset ?? 30), target.y);
-    if (this.reached.every(Boolean)) {
-      this.waypoint++;
-      this.reached = [false, false];
-    }
+    if (s.players.some((p) => p.y > WORLD.height)) this.label = 'Testklim herstellen';
     return a;
   }
 }

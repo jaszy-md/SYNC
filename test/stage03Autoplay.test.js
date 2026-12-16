@@ -2,17 +2,18 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Stage3 } from '../src/stages/stage03/stage03.js';
 import { CHARACTERS } from '../src/entities/player/characters.js';
-import { LEVELS, TOUR } from '../src/stages/stage03/foundationLayout.js';
+import { LEVELS, TOUR, WORLD } from '../src/stages/stage03/foundationLayout.js';
 import { pauseView } from '../src/ui/screens/pauseScreen.js';
 const DT = 1 / 120;
 for (const previousGems of [false, true])
-  test(`foundation tour walks both characters from Sahara to top with preserved diamonds (${previousGems})`, () => {
+  test(`foundation tour jumps both characters from Sahara to top with preserved diamonds (${previousGems})`, () => {
     const s = new Stage3(CHARACTERS.slice(2, 4)),
       session = s.session;
     session.gems = { blue: previousGems, green: previousGems, gold: previousGems };
     s.startAutoplay();
     s.opening.update(10);
     const visited = [new Set(), new Set()];
+    const beams = [new Set(), new Set()];
     let y = s.camera.y;
     s.enterRoom = () => {
       throw new Error('Normal traversal must not teleport');
@@ -21,7 +22,14 @@ for (const previousGems of [false, true])
       const before = s.players.map((p) => p.y);
       s.update(DT, []);
       s.players.forEach((p, id) => {
-        assert.ok(Math.abs(p.y - before[id]) <= 9, 'stairs walk one small riser at a time');
+        assert.ok(
+          Math.abs(p.y - before[id]) <= 9,
+          'ordinary physics never teleports between floors',
+        );
+        if (p.grounded)
+          TOUR.forEach((beam, i) => {
+            if (Math.abs(p.y + p.h - beam.y) < 1) beams[id].add(i);
+          });
         if (p.grounded)
           LEVELS.forEach((fy, j) => {
             if (Math.abs(p.y + p.h - fy) < 1) visited[id].add(j);
@@ -33,6 +41,7 @@ for (const previousGems of [false, true])
     assert.ok(s.inside.every(Boolean));
     assert.ok(s.camera.y < y);
     for (const floors of visited) assert.equal(floors.size, LEVELS.length);
+    for (const landed of beams) assert.equal(landed.size, TOUR.length);
     assert.equal(s.session, session);
     assert.deepEqual(session.gems, { blue: previousGems, green: previousGems, gold: previousGems });
     assert.deepEqual(s.taskTimes, {});
@@ -40,8 +49,8 @@ for (const previousGems of [false, true])
     assert.equal(s.destination, null);
     assert.ok(s.health.every((h) => h.value === 4));
     assert.equal(s.players[0].character, CHARACTERS[2]);
-    // Walk the same physical stairs back down with ordinary directional inputs.
-    for (const goal of [...TOUR].reverse()) {
+    // Descend through the same solid beams with normal directional input.
+    for (const goal of [...TOUR].reverse().concat([{ x: 920, y: WORLD.ground }])) {
       let done = false;
       for (let frame = 0; frame < 120 * 12; frame++) {
         const inputs = s.players.map((p, id) => ({

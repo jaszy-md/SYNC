@@ -1,3 +1,4 @@
+import { moveBody } from '../src/core/physics/movement.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Stage3 } from '../src/stages/stage03/stage03.js';
@@ -6,8 +7,9 @@ import { CHARACTERS } from '../src/entities/player/characters.js';
 import {
   ENTRANCE as E,
   WORLD,
-  PYRAMID,
-  STAIRS,
+  INTERIOR,
+  LEVELS,
+  PLATFORMS,
   FLOORS,
   leftWall,
   rightWall,
@@ -92,46 +94,68 @@ test('closed stone blocks the entry, open entrance can be walked through without
   assert.equal(s.players[0].y + s.players[0].h, WORLD.ground);
   assert.equal(s.scene, 'exterior', 'the first player waits in the doorway for the partner');
 });
-test('pyramid outline narrows consistently and stairs use small walkable risers with matching top heights', () => {
-  assert.equal(leftWall(WORLD.ground), PYRAMID.left);
-  assert.equal(rightWall(WORLD.ground), PYRAMID.right);
-  assert.equal(leftWall(PYRAMID.tip), PYRAMID.center);
-  for (const stair of STAIRS) {
-    assert.ok(stair.rise <= 8);
-    assert.equal(stair.surfaceY(stair.x0), stair.bottom);
-    assert.equal(stair.surfaceY(stair.x1), stair.y);
-    assert.ok(stair.y < stair.bottom);
+test('each floor is one full playfield high and only narrow side strips imply the pyramid', () => {
+  for (let i = 1; i < LEVELS.length; i++) assert.equal(LEVELS[i - 1] - LEVELS[i], 660);
+  assert.equal(INTERIOR.floorHeight, 660);
+  for (const y of LEVELS) {
+    assert.ok(leftWall(y) - INTERIOR.left < 90);
+    assert.ok(INTERIOR.right - rightWall(y) < 90);
+    assert.ok(rightWall(y) - leftWall(y) > 1000);
   }
-  assert.ok(leftWall(1500) > leftWall(2300));
-  assert.ok(rightWall(1500) < rightWall(2300));
+  assert.equal(PLATFORMS.length, 40);
+  assert.ok(PLATFORMS.every((p) => !p.surfaceY && p.h === 10));
 });
+test('floating beams have predictable top, underside and side collisions', () => {
+  const s = make(),
+    beam = PLATFORMS[0];
+  s.devSkip('lower');
+  stand(s, 0, beam.x + 40, beam.y - 30);
+  tick(s, 0.4);
+  assert.equal(s.players[0].y + s.players[0].h, beam.y);
+  tick(s, 1);
+  assert.equal(s.players[0].y + s.players[0].h, beam.y);
+  const under = {
+    x: beam.x + 40,
+    y: beam.y + beam.h + 1,
+    w: 28,
+    h: 56,
+    vx: 0,
+    vy: -500,
+    grounded: false,
+  };
+  moveBody(under, DT, [beam]);
+  assert.equal(under.y, beam.y + beam.h);
+  assert.equal(under.vy, 0);
+  const side = { x: beam.x - 30, y: beam.y - 20, w: 28, h: 56, vx: 500, vy: 0, grounded: false };
+  moveBody(side, DT, [beam]);
+  assert.equal(side.x + side.w, beam.x);
+});
+
 test('sloping wall collision corrects horizontal movement without teleporting between floors', () => {
-  const p = { x: 1000, y: 1700, w: 28, h: 56, vx: -240 };
+  const p = { x: 700, y: 1700, w: 28, h: 56, vx: -240 };
   const y = p.y;
   resolvePyramidWalls(p);
-  assert.equal(p.x, leftWall(y) + PYRAMID.wall);
+  assert.equal(p.x, leftWall(y) + 8);
   assert.equal(p.y, y);
   assert.equal(p.vx, 0);
   p.x = 2500;
   p.vx = 240;
   resolvePyramidWalls(p);
-  assert.equal(p.x + p.w, rightWall(y) - PYRAMID.wall);
+  assert.equal(p.x + p.w, rightWall(y) - 8);
   assert.equal(p.vx, 0);
 });
-test('a fall from a stairwell is physical and reaches a lower floor without health loss or checkpoint warp', () => {
+test('walking off a beam falls normally even when the partner is far below', () => {
   const s = make();
-  s.devSkip('middle');
-  stand(s, 0, 1260, 2080);
-  s.inside[0] = true;
-  const start = s.players[0].y;
-  s.update(DT, [{}, {}]);
-  assert.ok(s.players[0].y > start);
-  assert.ok(s.players[0].y - start < 1);
-  tick(s, 1);
-  assert.ok(s.players[0].y + s.players[0].h > 2080);
+  s.devSkip('upper');
+  stand(s, 1, 950, WORLD.ground);
+  const y = s.players[0].y;
+  tick(s, 1.3, () => [{ move: -1 }, {}]);
+  assert.ok(s.players[0].y > y + 50);
   assert.equal(s.health[0].value, 4);
   assert.equal(s.respawns[0], null);
+  assert.equal(s.camera.scale, 1);
 });
+
 test('camera follows up and down at fixed character size; distant falls get an edge indicator', () => {
   const s = make(),
     outsideY = s.camera.y;
@@ -215,7 +239,7 @@ test('reusable Egyptian puzzle panels still accept decoded, separately rotated p
     assert.equal(solved, 1);
     assert.equal(q.solved, true);
   }
-  assert.ok(FLOORS.length > 5);
+  assert.equal(FLOORS.length, LEVELS.length);
 });
 
 test('Egyptian stone grants each configured power once with the shared beam timing and releases controls', () => {
@@ -322,22 +346,18 @@ test('returning through the doorway transitions back to the Sahara without losin
   assert.equal(s.session.gems.blue, true);
   assert.equal(s.camera.scale, 1);
 });
-test('a leading player waits on the stairs instead of forcing the game to shrink', () => {
+test('interior camera scrolls vertically, keeps horizontal framing fixed and never filters controls', () => {
   const s = make();
-  s.startAutoplay();
-  s.opening.update(10);
-  for (let i = 0; i < 120 * 20; i++) {
-    s.update(DT, []);
-    if (s.scene === 'interior' && !s.doorTransition) break;
-  }
-  s.stopAutoplay();
-  tick(s, 12, () => [{ move: 1 }, {}]);
+  s.devSkip('upper');
+  const x = s.camera.x,
+    high = s.camera.y;
+  stand(s, 1, 950, WORLD.ground);
+  tick(s, 1, () => [{ move: -1 }, {}]);
+  assert.ok(s.players[0].x < PLATFORMS.at(-1).x + 30);
+  assert.equal(s.camera.focus, 0);
+  assert.equal(s.camera.x, x);
   assert.equal(s.camera.scale, 1);
-  assert.ok(s.players[1].y - s.players[0].y < 420);
-  assert.equal(s.camera.edgeHints(s.players).length, 0);
-  const leading = s.players[0].y;
-  tick(s, 4, () => [{}, { move: 1 }]);
-  tick(s, 3, () => [{ move: 1 }, { move: 1 }]);
-  assert.ok(s.players[0].y < leading);
-  assert.equal(s.camera.scale, 1);
+  tick(s, 3, () => [{ move: -1 }, {}]);
+  assert.ok(s.camera.y > high);
+  assert.equal(s.camera.x, INTERIOR.center);
 });

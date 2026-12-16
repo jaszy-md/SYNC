@@ -8,6 +8,7 @@ import {
   ENTRANCE as E,
   LEVELS,
   FLOORS,
+  PLATFORMS,
   foundationSolids,
   resolvePyramidWalls,
 } from './foundationLayout.js';
@@ -117,12 +118,7 @@ export class Stage3 {
     this.solids = foundationSolids(this.entrance);
     for (const p of this.players) {
       if (!this.respawns[p.id]?.active) {
-        let action = this.camera.constrainInput(
-          p,
-          this.players[1 - p.id],
-          inputs[p.id],
-          this.solids,
-        );
+        let action = inputs[p.id];
         const waiting = this.scene === 'exterior' ? this.inside[p.id] : !this.inside[p.id];
         if (waiting) {
           const slot = (this.scene === 'exterior' ? ENTRY_PARKING : EXIT_PARKING)[p.id];
@@ -176,7 +172,7 @@ export class Stage3 {
       this.rewardFlight.t += dt / 1.5;
       if (this.rewardFlight.t >= 1) this.rewardFlight = null;
     }
-    this.camera.update(dt, this.players);
+    this.camera.update(dt, this.players, inputs);
   }
   say(id, text) {
     this.talk = { id, text };
@@ -230,12 +226,12 @@ export class Stage3 {
     const points = {
       exterior: [120, WORLD.ground],
       lower: [920, 2600],
-      middle: [1100, 2080],
-      upper: [2000, 1560],
-      counterweight: [1800, 2340],
-      solar: [1100, 2080],
+      middle: [PLATFORMS[19].x + 40, LEVELS[2]],
+      upper: [PLATFORMS.at(-1).x + 30, LEVELS.at(-1)],
+      counterweight: [PLATFORMS[9].x + 30, LEVELS[1]],
+      solar: [PLATFORMS[19].x + 30, LEVELS[2]],
       secret: [920, 2600],
-      chamber: [2000, 1560],
+      chamber: [PLATFORMS.at(-1).x + 30, LEVELS.at(-1)],
     };
     const point = points[room];
     if (!point) throw new Error('Unknown pyramid area');
@@ -268,7 +264,7 @@ export class Stage3 {
     if (!this.powers.granted)
       return 'Benader de Egyptische krachtsteen. Zijn energie wekt jullie eigen kennis en kracht.';
     return this.entrance.done
-      ? 'Verken de doorlopende piramide via de stenen trappen. De kamers zijn voorlopig leeg.'
+      ? 'Spring via de losse balken omhoog. Iedere verdieping is één speelveld hoog. De kamers zijn voorlopig leeg.'
       : 'Houd samen de hendel en het kettingwiel vast om het stenen blok omhoog te tillen.';
   }
   interactionTargets(id) {

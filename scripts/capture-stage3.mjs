@@ -113,7 +113,13 @@ try {
     ].includes(mode)
   ) {
     await evaluate(
-      `(()=>{const s=window.previewStage;s.startAutoplay();for(let i=0;i<120*90;i++){if(s.opening?.active)s.opening.update(1/120);else s.update(1/120,[]);const feet=s.players.map(p=>p.y+p.h);const ready='${mode}'==='--door-reveal'?s.doorTransition?.phase==='reveal'&&s.doorTransition.elapsed>.95:'${mode}'==='--foundation-power'?s.energy.state==='channel'&&s.energy.elapsed>2.0:'${mode}'==='--foundation-entry'?s.entrance.progress>.55:'${mode}'==='--foundation-lower'?s.scene==='interior'&&!s.doorTransition&&feet.every(y=>y>2500):'${mode}'==='--foundation-climb'?s.autoplay.waypoint===6&&feet.every(y=>y<2010&&y>1880):!s.autoplay.active;if(ready){s.stopAutoplay();if('${mode}'==='--foundation-lower')for(let j=0;j<150;j++)s.update(1/120,[{},{}]);window.previewPaused=true;return;}}throw new Error('Foundation checkpoint not reached');})()`,
+      `(()=>{const s=window.previewStage;s.startAutoplay();for(let i=0;i<120*90;i++){if(s.opening?.active)s.opening.update(1/120);else s.update(1/120,[]);const feet=s.players.map(p=>p.y+p.h);const ready='${mode}'==='--door-reveal'?s.doorTransition?.phase==='reveal'&&s.doorTransition.elapsed>.95:'${mode}'==='--foundation-power'?s.energy.state==='channel'&&s.energy.elapsed>2.0:'${mode}'==='--foundation-entry'?s.entrance.progress>.55:'${mode}'==='--foundation-lower'?s.scene==='interior'&&!s.doorTransition&&feet.every(y=>y>2500):'${mode}'==='--foundation-climb'?s.scene==='interior'&&feet.every(y=>y<1700&&y>1550):!s.autoplay.active;if(ready){s.stopAutoplay();if('${mode}'==='--foundation-lower')for(let j=0;j<150;j++)s.update(1/120,[{},{}]);window.previewPaused=true;return;}}throw new Error('Foundation checkpoint not reached');})()`,
+    );
+    await new Promise((r) => setTimeout(r, 150));
+  }
+  if (mode === '--foundation-descend') {
+    await evaluate(
+      `(async()=>{const s=window.previewStage;s.startAutoplay();for(let i=0;i<120*100&&s.autoplay.active;i++){if(s.opening?.active)s.opening.update(1/120);else s.update(1/120,[]);}if(s.autoplay.active)throw new Error('Top not reached');s.stopAutoplay();const {PLATFORMS}=await import('/src/stages/stage03/foundationLayout.js');for(const goal of [...PLATFORMS].reverse()){let landed=false;for(let i=0;i<120*12;i++){const a=s.players.map((p,id)=>({move:Math.abs(p.x-goal.x-id*30)>2?Math.sign(goal.x+id*30-p.x):0}));s.update(1/120,a);landed=s.players.every((p,id)=>Math.abs(p.x-goal.x-id*30)<3&&p.grounded&&Math.abs(p.y+p.h-goal.y)<1);if(landed)break;}if(!landed)throw new Error('Descent blocked at '+goal.id);if(goal.y>=1280){window.previewPaused=true;return;}}throw new Error('Descent checkpoint missing');})()`,
     );
     await new Promise((r) => setTimeout(r, 150));
   }

@@ -1,8 +1,10 @@
-// A shared, fixed-size view: player distance never shrinks the game.
+import { INTERIOR } from './foundationLayout.js';
+// A fixed-scale, vertically scrolling playfield. Camera code never alters input.
 export class PyramidCamera {
-  constructor(players, bounds = { width: 3300, top: 900, bottom: 2720 }) {
+  constructor(players, bounds = { width: 3300, top: -700, bottom: 2720 }) {
     this.bounds = bounds;
     this.scene = 'exterior';
+    this.focus = 0;
     this.x = 600;
     this.y = players[0].y - 180;
     this.scale = 1;
@@ -12,51 +14,35 @@ export class PyramidCamera {
     this.scene = scene;
     this.update(10, players);
   }
-  update(dt, players) {
+  update(dt, players, inputs = []) {
+    const active = inputs.map((a, id) => ({ a, id })).filter(({ a }) => a?.jump || a?.move);
+    if (active.length === 1) this.focus = active[0].id;
+    else for (const { a, id } of active) if (a.jump) this.focus = id;
     const left = Math.min(...players.map((p) => p.x)),
       right = Math.max(...players.map((p) => p.x + p.w));
     const top = Math.min(...players.map((p) => p.y)),
       bottom = Math.max(...players.map((p) => p.y + p.h));
-    const k = 1 - Math.exp(-dt * 5),
-      look = this.scene === 'interior' ? 130 : 0;
-    let targetX = (left + right) / 2 + look,
-      targetY = (top + bottom) / 2 - 85;
-    // Following an actual fall is preferable to zooming the entire level out.
-    if (bottom - top > 530) {
-      const lower = players.reduce((a, b) => (a.y > b.y ? a : b));
-      targetY = lower.y + lower.h / 2 - 85;
+    const k = 1 - Math.exp(-dt * 5);
+    let anchor = (top + bottom) / 2;
+    if (bottom - top > 510) {
+      const p = players[this.focus];
+      anchor = p.y + p.h / 2;
     }
-    this.x += (targetX - this.x) * k;
+    // A vertical dead zone absorbs individual hop arcs; scrolling follows progress.
+    let targetY = this.y;
+    if (anchor < this.y - 20) targetY = anchor + 20;
+    else if (anchor > this.y + 160) targetY = anchor - 160;
     this.y += (targetY - this.y) * k;
-    if (right - left <= 1100) this.x = Math.max(right - 550, Math.min(left + 550, this.x));
-    if (bottom - top <= 550) this.y = Math.max(bottom - 285, Math.min(top + 285, this.y));
-    const b = this.bounds,
-      lowerBound = b.bottom - (this.scene === 'interior' ? 60 : 0);
-    this.x = Math.max(600, Math.min(b.width - 600, this.x));
-    this.y = Math.max(b.top + 330, Math.min(lowerBound - 330, this.y));
-  }
-  // Wait for the partner at the shared view's edge while walking up/down stairs.
-  // Gravity remains untouched, so a fall is always physical.
-  constrainInput(player, partner, input, solids) {
-    let move = input.move ?? 0,
-      jump = input.jump;
-    if (Math.abs(player.x - partner.x) > 990 && Math.sign(move) === Math.sign(player.x - partner.x))
-      move = 0;
-    const gap = player.y - partner.y;
-    if (gap < -400) jump = false;
-    if (Math.abs(gap) > 400 && move && player.grounded) {
-      const cx = player.x + player.w / 2,
-        feet = player.y + player.h;
-      const stair = solids.find(
-        (r) =>
-          r.id && r.surfaceY && cx >= r.x && cx <= r.x + r.w && Math.abs(feet - r.surfaceY(cx)) < 2,
-      );
-      if (stair) {
-        const rise = stair.surfaceY(cx + move * 8) - feet;
-        if (rise * gap > 0) move = 0;
-      }
+    if (this.scene === 'interior') this.x = INTERIOR.center;
+    else {
+      this.x += ((left + right) / 2 - this.x) * k;
+      if (right - left <= 1100) this.x = Math.max(right - 550, Math.min(left + 550, this.x));
+      this.x = Math.max(600, Math.min(this.bounds.width - 600, this.x));
     }
-    return { ...input, move, jump };
+    this.y = Math.max(
+      this.bounds.top + 330,
+      Math.min(this.bounds.bottom - (this.scene === 'interior' ? 60 : 0) - 330, this.y),
+    );
   }
   edgeHints(players) {
     return players.flatMap((p) => {
@@ -73,8 +59,7 @@ export class PyramidCamera {
     });
   }
   apply(ctx) {
-    ctx.translate(600, 330);
-    ctx.translate(-this.x, -this.y);
+    ctx.translate(600 - this.x, 330 - this.y);
   }
   point(p) {
     return { ...p, x: 600 + p.x - this.x, y: 330 + p.y - this.y, w: p.w ?? 0, h: p.h ?? 0 };

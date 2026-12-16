@@ -3,11 +3,12 @@ import { drawPowerStone } from './egyptEnergy.js';
 import {
   WORLD,
   PYRAMID as P,
-  STAIRS,
-  FLOORS,
+  PLATFORMS,
+  LEVELS,
   ENTRANCE as E,
   leftWall,
   rightWall,
+  exteriorLeftWall,
 } from './foundationLayout.js';
 import { polygon } from './egyptAssets.js';
 export function drawSahara(ctx) {
@@ -60,48 +61,6 @@ function triangle(ctx) {
   ctx.lineTo(P.right, P.ground);
   ctx.closePath();
 }
-function drawStairs(ctx, s, r) {
-  const dir = Math.sign(r.x1 - r.x0),
-    pts = [
-      [r.x0 - dir * 30, r.bottom],
-      [r.x0, r.bottom],
-    ];
-  for (let i = 1; i <= r.steps; i++) {
-    const x = r.x0 + ((r.x1 - r.x0) * i) / r.steps;
-    pts.push([x, r.bottom - (i - 1) * r.rise], [x, r.bottom - i * r.rise]);
-  }
-  pts.push(
-    [r.x1 + dir * 30, r.y],
-    [r.x1 + dir * 30, r.bottom + 18],
-    [r.x0 - dir * 30, r.bottom + 18],
-  );
-  polygon(ctx, pts, '#aa8e59', '#e4c78c');
-  ctx.save();
-  ctx.beginPath();
-  pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
-  ctx.closePath();
-  ctx.clip();
-  ctx.strokeStyle = '#6d583e88';
-  ctx.lineWidth = 1;
-  for (let y = r.y + 22; y < r.bottom + 20; y += 24) {
-    ctx.beginPath();
-    ctx.moveTo(r.x, y);
-    ctx.lineTo(r.x + r.w, y);
-    ctx.stroke();
-  }
-  ctx.restore();
-  ctx.strokeStyle = '#efd49e';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  for (let i = 0; i < r.steps; i++) {
-    const x = r.x0 + ((r.x1 - r.x0) * i) / r.steps,
-      n = r.x0 + ((r.x1 - r.x0) * (i + 1)) / r.steps,
-      y = r.bottom - i * r.rise;
-    ctx.moveTo(x, y);
-    ctx.lineTo(n, y);
-  }
-  ctx.stroke();
-}
 function masonry(ctx, s, color, line) {
   const left = Math.floor((s.camera.x - 620) / 96) * 96,
     top = Math.floor((s.camera.y - 350) / 48) * 48;
@@ -124,56 +83,47 @@ function masonry(ctx, s, color, line) {
   }
 }
 function drawInterior(ctx, s) {
-  // Surrounding rock fills the view; the diagonal edges are inside walls, not a
-  // miniature pyramid floating against the Sahara. Everything stays in world space.
   masonry(ctx, s, '#514b3b', '#77654944');
+  const top = s.camera.y - 350,
+    bottom = s.camera.y + 350;
   ctx.save();
-  triangle(ctx);
+  ctx.beginPath();
+  ctx.moveTo(leftWall(top), top);
+  ctx.lineTo(rightWall(top), top);
+  ctx.lineTo(rightWall(bottom), bottom);
+  ctx.lineTo(leftWall(bottom), bottom);
+  ctx.closePath();
   ctx.clip();
   masonry(ctx, s, '#29332f', '#b99b6230');
-  // Sparse, fixed world-space architecture; all future puzzle rooms remain empty.
-  for (const floor of FLOORS.filter((r) => !r.surfaceY && r.w > 180)) {
-    const xs =
-      floor.y === WORLD.ground
-        ? [1450, 2430]
-        : [floor.x + 70, ...(floor.w > 700 ? [floor.x + floor.w - 80] : [])];
-    for (const x of xs) {
-      const y = floor.y;
-      s.assets.sandstone(ctx, x - 14, y - 185, 28, 185);
-      s.assets.sandstone(ctx, x - 24, y - 185, 48, 15, true);
-      s.assets.sandstone(ctx, x - 21, y - 15, 42, 15, true);
-      ctx.fillStyle = '#477373';
-      ctx.fillRect(x - 19, y - 168, 38, 7);
-      ctx.fillRect(x - 18, y - 25, 36, 6);
-      s.assets.glyph(ctx, x, y - 125, 'ankh', '#c6ab70', 17);
-      s.assets.torch(ctx, x + 50, y - 105, s.motion?.matches ? 0 : s.time + x);
-    }
-    if (floor.y !== WORLD.ground && floor.w > 450) {
-      const x = floor.x + floor.w * 0.5;
-      ctx.fillStyle = '#182a2e66';
-      ctx.fillRect(x - 85, floor.y - 176, 170, 95);
-      for (let i = 0; i < 5; i++)
-        s.assets.glyph(
-          ctx,
-          x - 60 + i * 30,
-          floor.y - 130,
-          ['eye', 'wave', 'sun', 'ankh', 'scarab'][i],
-          '#9c915f',
-          19,
-        );
+  // Architectural bays are a full 660-pixel playfield high. They never collide.
+  for (const [i, y] of LEVELS.entries()) {
+    const lx = leftWall(y) + 78,
+      rx = rightWall(y) - 78;
+    ctx.strokeStyle = '#bd9e5e44';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(lx, y - 640);
+    ctx.lineTo(rx, y - 640);
+    ctx.stroke();
+    for (const x of [lx + 20, rx - 20]) {
+      ctx.fillStyle = '#18272288';
+      ctx.fillRect(x - 25, y - 610, 50, 590);
+      s.assets.sandstone(ctx, x - 10, y - 580, 20, 550);
+      s.assets.sandstone(ctx, x - 20, y - 580, 40, 12, true);
+      s.assets.sandstone(ctx, x - 20, y - 32, 40, 12, true);
+      s.assets.glyph(ctx, x, y - 470, ['eye', 'wave', 'sun', 'ankh', 'scarab'][i], '#b29d66', 23);
+      s.assets.torch(ctx, x + (x < 1320 ? 45 : -45), y - 290, s.motion?.matches ? 0 : s.time + x);
     }
   }
-  for (let i = 0; i < 60; i++) {
-    const y = 1450 + ((i * 137) % 1100),
-      x = leftWall(y) + 65 + ((i * 173) % Math.max(1, rightWall(y) - leftWall(y) - 130));
-    ctx.fillStyle = '#e2d29b33';
-    ctx.fillRect(x, y, 1, 1);
+  for (const p of PLATFORMS) {
+    ctx.fillStyle = '#0c191a55';
+    ctx.fillRect(p.x + 5, p.y + p.h, p.w, 5);
+    s.assets.sandstone(ctx, p.x, p.y, p.w, p.h, true);
+    ctx.fillStyle = '#557d70';
+    ctx.fillRect(p.x + 6, p.y + p.h - 5, p.w - 12, 3);
+    ctx.fillStyle = '#efd79f';
+    ctx.fillRect(p.x, p.y, p.w, 2);
   }
-  for (const r of FLOORS) {
-    if (r.y !== WORLD.ground) s.assets.sandstone(ctx, r.x, r.y, r.w, r.h, true);
-  }
-  for (const stair of STAIRS) drawStairs(ctx, s, stair);
-
   s.assets.sandstone(
     ctx,
     P.left,
@@ -183,14 +133,14 @@ function drawInterior(ctx, s) {
     true,
   );
   ctx.restore();
-  ctx.lineWidth = P.wall * 2;
   ctx.strokeStyle = '#a99162';
+  ctx.lineWidth = 12;
   ctx.beginPath();
-  ctx.moveTo(P.left, P.ground);
-  ctx.lineTo(P.center, P.tip);
-  ctx.lineTo(P.right, P.ground);
+  ctx.moveTo(leftWall(top), top);
+  ctx.lineTo(leftWall(bottom), bottom);
+  ctx.moveTo(rightWall(top), top);
+  ctx.lineTo(rightWall(bottom), bottom);
   ctx.stroke();
-  // The door is now behind the players, in the dark entry corridor.
   ctx.fillStyle = '#091719';
   ctx.fillRect(E.gate.x + 10, E.gate.y + 10, 100, E.gate.h - 10);
   for (const x of [E.gate.x, E.gate.x + 104]) s.assets.sandstone(ctx, x, E.gate.y, 12, E.gate.h);
@@ -218,7 +168,7 @@ function drawExterior(ctx, s) {
   ctx.lineWidth = P.wall * 2;
   ctx.lineJoin = 'round';
   ctx.beginPath();
-  ctx.moveTo(leftWall(2470), 2470);
+  ctx.moveTo(exteriorLeftWall(2470), 2470);
   ctx.lineTo(P.center, P.tip);
   ctx.lineTo(P.right, P.ground);
   ctx.stroke();

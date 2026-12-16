@@ -35,6 +35,7 @@
       let last = performance.now(),
         accumulator = 0;
       function frame(now) {
+        window.previewFrameTime = now;
         accumulator += Math.min(0.05, (now - last) / 1000);
         last = now;
         const actions = input.sample(stage.weaponOwner);
@@ -48,6 +49,7 @@
           });
         }
         input.endFrame();
+        stage.setRenderFraction(window.previewPaused ? 1 : accumulator / (1 / 120));
         if (!window.previewEnding) stage.draw(ctx, false, [{ label: 'E' }, { label: 'Enter' }]);
         requestAnimationFrame(frame);
       }

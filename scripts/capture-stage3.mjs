@@ -80,8 +80,8 @@ try {
     throw new Error(`Timed out: ${expression}`);
   };
   await cdp('Emulation.setDeviceMetricsOverride', {
-    width: 1200,
-    height: 660,
+    width: Number(process.env.STAGE3_SCREENSHOT_WIDTH ?? 1200),
+    height: Number(process.env.STAGE3_SCREENSHOT_HEIGHT ?? 660),
     deviceScaleFactor: 1,
     mobile: false,
   });
@@ -106,6 +106,7 @@ try {
     [
       '--foundation-entry',
       '--door-reveal',
+      '--door-ready',
       '--foundation-power',
       '--foundation-lower',
       '--foundation-climb',
@@ -113,9 +114,35 @@ try {
     ].includes(mode)
   ) {
     await evaluate(
-      `(()=>{const s=window.previewStage;s.startAutoplay();for(let i=0;i<120*90;i++){if(s.opening?.active)s.opening.update(1/120);else s.update(1/120,[]);const feet=s.players.map(p=>p.y+p.h);const ready='${mode}'==='--door-reveal'?s.doorTransition?.phase==='reveal'&&s.doorTransition.elapsed>.95:'${mode}'==='--foundation-power'?s.energy.state==='channel'&&s.energy.elapsed>2.0:'${mode}'==='--foundation-entry'?s.entrance.progress>.55:'${mode}'==='--foundation-lower'?s.scene==='interior'&&!s.doorTransition&&feet.every(y=>y>2500):'${mode}'==='--foundation-climb'?s.scene==='interior'&&feet.every(y=>y<1700&&y>1550):!s.autoplay.active;if(ready){s.stopAutoplay();if('${mode}'==='--foundation-lower')for(let j=0;j<150;j++)s.update(1/120,[{},{}]);window.previewPaused=true;return;}}throw new Error('Foundation checkpoint not reached');})()`,
+      `(()=>{const s=window.previewStage;s.startAutoplay();for(let i=0;i<120*90;i++){if(s.opening?.active)s.opening.update(1/120);else s.update(1/120,[]);const feet=s.players.map(p=>p.y+p.h);const ready='${mode}'==='--door-ready'?s.doorReady.some(Boolean)&&!s.doorTransition:'${mode}'==='--door-reveal'?s.doorTransition?.phase==='reveal'&&s.doorTransition.elapsed>.95:'${mode}'==='--foundation-power'?s.energy.state==='channel'&&s.energy.elapsed>2.0:'${mode}'==='--foundation-entry'?s.entrance.progress>.55:'${mode}'==='--foundation-lower'?s.scene==='interior'&&!s.doorTransition&&feet.every(y=>y>2500):'${mode}'==='--foundation-climb'?s.scene==='interior'&&feet.every(y=>y<1700&&y>1550):!s.autoplay.active;if(ready){s.stopAutoplay();if('${mode}'==='--foundation-lower')for(let j=0;j<150;j++)s.update(1/120,[{},{}]);window.previewPaused=true;return;}}throw new Error('Foundation checkpoint not reached');})()`,
     );
     await new Promise((r) => setTimeout(r, 150));
+  }
+  if (mode === '--foundation-motion') {
+    const metrics = await evaluate(
+      `(async()=>{
+        const s=window.previewStage;
+        s.devSkip('middle');
+        const {FoundationAutoplay}=await import('/src/stages/stage03/foundationAutoplay.js');
+        s.autoplay=new FoundationAutoplay();s.autoplay.indices=[20,20];
+        const update=s.update.bind(s), samples=[];let elapsed=0;
+        s.update=(dt,actions)=>{elapsed+=dt;if(elapsed>8){s.stopAutoplay();actions=[{move:1},{move:1}];}update(dt,actions);};
+        s.presentFrame=f=>samples.push({t:window.previewFrameTime,y:f.camera.y});
+        await new Promise(resolve=>setTimeout(resolve,14500));
+        window.previewPaused=true;s.presentFrame=null;s.update=update;
+        let up=0,down=0,maxSpeed=0;
+        for(let i=1;i<samples.length;i++){
+          const dy=samples[i].y-samples[i-1].y,dt=(samples[i].t-samples[i-1].t)/1000;
+          up+=Math.max(0,-dy);down+=Math.max(0,dy);
+          if(dt>.002)maxSpeed=Math.max(maxSpeed,Math.abs(dy)/dt);
+        }
+        if(up<100||down<100||maxSpeed>1400)throw new Error(JSON.stringify({up,down,maxSpeed}));
+        return {frames:samples.length,ascent:up,descent:down,maxCameraSpeed:maxSpeed};
+      })()`,
+    );
+    console.log(JSON.stringify(metrics));
+    await mkdir(shotsDir, { recursive: true });
+    await writeFile(join(shotsDir, name + '.json'), JSON.stringify(metrics, null, 2) + '\n');
   }
   if (mode === '--foundation-descend') {
     await evaluate(
@@ -159,10 +186,10 @@ try {
     );
     await new Promise((r) => setTimeout(r, 150));
   }
-  if (mode === '--egypt-intro' || mode === '--egypt-skills') {
+  if (['--egypt-intro', '--egypt-skills'].includes(mode)) {
     await cdp('Page.navigate', { url: process.env.STAGE3_APP_URL ?? 'http://127.0.0.1:5181/' });
     await waitFor("!!document.getElementById('start-stage-3')");
-    if (mode === '--egypt-skills') {
+    if (mode !== '--egypt-intro') {
       await evaluate("document.getElementById('start-stage-3').click()");
       await waitFor('!!document.querySelector(\'[data-stage="3"]\')');
       if (
@@ -173,6 +200,14 @@ try {
         throw new Error('Egypt skills surround missing');
     }
     await new Promise((r) => setTimeout(r, 2200));
+  }
+  if (mode === '--egypt-interior-frame') {
+    await cdp('Page.navigate', { url: process.env.STAGE3_APP_URL ?? 'http://127.0.0.1:5181/' });
+    await waitFor("document.getElementById('game').hidden === false");
+    await waitFor(
+      "!!document.getElementById('egypt-pyramid-surround') && !document.getElementById('egypt-pyramid-surround').hidden",
+    );
+    await new Promise((r) => setTimeout(r, 2400));
   }
   if (mode === '--verify') {
     for (const next of ['exterior', 'counterweight', 'solar', 'secret', 'chamber']) {

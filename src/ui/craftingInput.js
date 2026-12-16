@@ -33,7 +33,7 @@ export function bindCraftingInput(canvas, getStage, isPlaying, clearInput, targe
     consume(event);
     if (event.isPrimary === false) return;
     if (event.button === 2) {
-      craft.cancelPointer();
+      craft.cancelPointer(craft.pointerOwner);
       return;
     }
     if (event.button !== 0) return;

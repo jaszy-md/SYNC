@@ -306,6 +306,20 @@ try {
         for(let i=0;i<60;i++)s.update(1/120,[{},{}]);
         if(!s.panel.balance.held[0])throw Error('Object not picked up');
       }
+      if('${mode}'==='--anubis-tilt'){
+        s.panel.pointerDown({x:200,y:357});s.update(1/120,[{},{}]);
+        s.panel.pointerDown({x:345,y:315});s.update(1/120,[{},{}]);
+        for(let i=0;i<70;i++)s.update(1/120,[{},{}]);
+        if(!(s.panel.balance.angle<-.1))throw Error('Scale did not tilt');
+      }
+      if('${mode}'==='--anubis-sync'){
+        s.startAutoplay();let reached=false;
+        for(let i=0;i<120*30;i++){
+          s.update(1/120,[]);
+          if(s.panel.balance.state==='sync'&&s.panel.balance.syncAge>1.3){reached=true;break;}
+        }
+        if(!reached)throw Error('SYNC not reached through real panel controls');s.stopAutoplay();
+      }
       window.previewPaused=true;
     })()`);
     await new Promise((r) => setTimeout(r, 150));

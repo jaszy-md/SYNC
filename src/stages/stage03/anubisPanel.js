@@ -17,6 +17,7 @@ export class AnubisPanel {
       { x: 760, y: 145 },
     ];
     this.methods = [null, null];
+    this.impacts = [];
     this.pending = [];
     this.age = 0;
     this.openAge = 0;
@@ -44,9 +45,25 @@ export class AnubisPanel {
       this.visible = false;
     }
   }
-  cancelPointer() {
-    for (const id of this.owners) this.balance.cancel(id);
-    this.pending = [];
+  cancelPointer(owner) {
+    const ids = owner === undefined ? this.owners : [owner];
+    for (const id of ids) this.balance.cancel(id);
+    this.pending = this.pending.filter((id) => !ids.includes(id));
+  }
+  itemAt(id, c = this.cursors[id]) {
+    return this.balance.items[id]
+      .filter(
+        (item) =>
+          Math.hypot(
+            c.x - this.positions[id][item.index].x,
+            c.y - this.positions[id][item.index].y,
+          ) < (item.placed ? 20 : 38),
+      )
+      .sort(
+        (a, b) =>
+          Math.hypot(c.x - this.positions[id][a.index].x, c.y - this.positions[id][a.index].y) -
+          Math.hypot(c.x - this.positions[id][b.index].x, c.y - this.positions[id][b.index].y),
+      )[0];
   }
   pointerMove(p) {
     const id = p.x < 480 ? 0 : 1;
@@ -76,17 +93,17 @@ export class AnubisPanel {
         return;
       }
     } else {
-      const item = this.balance.items[id].find((item, i) => {
-        const p = this.positions[id][i];
-        return Math.hypot(c.x - p.x, c.y - p.y) < 38;
-      });
+      const item = this.itemAt(id);
       if (!item || !this.balance.pick(id, item.index)) return;
     }
+    this.impacts.push({ owner: id, x: c.x, y: c.y, age: 0 });
+    this.balance.velocity += (id ? 1 : -1) * 0.025;
     gateSounds.stone(0.07);
   }
   update(dt, _stage, actions) {
     this.age += dt;
     this.openAge += dt;
+    this.impacts = this.impacts.filter((v) => (v.age += dt) < 0.55);
     const was = this.balance.state;
     for (const id of this.owners) {
       const c = actions[id]?.crafting ?? {};

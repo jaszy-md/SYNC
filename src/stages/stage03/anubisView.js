@@ -149,6 +149,63 @@ function bindings(method, id) {
   const layout = method?.layout ?? id;
   return `${layout ? 'Pijlen' : 'WASD'} · bewegen    ${layout ? 'Enter' : 'E'} · oppakken / plaatsen`;
 }
+function drawSync(ctx, p) {
+  const t = p.balance.syncAge,
+    reach = Math.min(1, t / 0.85),
+    focus = { x: 480, y: 142 };
+  ctx.save();
+  for (const id of [0, 1]) {
+    const from = { x: id ? 810 : 150, y: 244 };
+    const end = { x: from.x + (focus.x - from.x) * reach, y: from.y + (focus.y - from.y) * reach };
+    const beam = ctx.createLinearGradient(from.x, from.y, end.x, end.y);
+    beam.addColorStop(0, id ? '#edbd5b' : '#8fcbd5');
+    beam.addColorStop(1, '#fff0b0');
+    ctx.strokeStyle = beam;
+    ctx.shadowColor = id ? '#edbd5b' : '#8fcbd5';
+    ctx.shadowBlur = 15;
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.moveTo(from.x, from.y);
+    ctx.quadraticCurveTo((from.x + end.x) / 2, from.y - 110, end.x, end.y);
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = '#fff3c9';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    for (let i = 0; i < 11; i++) {
+      const a = ((t * 0.65 + i * 0.093) % 1) * reach;
+      const x = from.x + (focus.x - from.x) * a,
+        y = from.y + (focus.y - from.y) * a - Math.sin(a * Math.PI) * 58;
+      ctx.fillStyle = i % 2 ? '#fff5ce' : '#efd077';
+      ctx.fillRect(x - 1, y - 1, 2.4, 2.4);
+    }
+    ctx.fillStyle = id ? '#edd187' : '#b8e3dd';
+    ctx.shadowColor = ctx.fillStyle;
+    ctx.shadowBlur = 7;
+    text(ctx, 'IN BALANS', id ? 810 : 150, 441, 17, id ? '#edd187' : '#b8e3dd');
+  }
+  if (t > 0.65) {
+    const a = Math.min(1, (t - 0.65) / 0.3);
+    ctx.globalAlpha *= a;
+    const halo = ctx.createRadialGradient(480, 237, 8, 480, 237, 125);
+    halo.addColorStop(0, '#ffecb14d');
+    halo.addColorStop(1, '#ffdf8100');
+    ctx.fillStyle = halo;
+    ctx.fillRect(350, 140, 260, 195);
+    ctx.shadowColor = '#f9d782';
+    ctx.shadowBlur = 17;
+    ctx.strokeStyle = '#765728';
+    ctx.lineWidth = 4;
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 70px Georgia';
+    ctx.strokeText('SYNC', 480, 253);
+    ctx.fillStyle = '#ffedb2';
+    ctx.fillText('SYNC', 480, 253);
+    ctx.shadowBlur = 0;
+    text(ctx, 'SAMEN IN EVENWICHT', 480, 278, 12, '#e7d49e');
+  }
+  ctx.restore();
+}
 export function drawAnubisPanel(ctx, p, stage, frame) {
   ctx.save();
   ctx.fillStyle = grad(ctx, frame.x, frame.y, frame.h, ['#48301e', '#211d18', '#4a3220']);
@@ -224,9 +281,7 @@ export function drawAnubisPanel(ctx, p, stage, frame) {
   stage.assets.glyph(ctx, 480, 302, 'ankh', '#ebc774', 31);
   for (const id of [0, 1]) {
     const c = p.cursors[id],
-      hover = p.balance.items[id].find(
-        (item, i) => Math.hypot(c.x - p.positions[id][i].x, c.y - p.positions[id][i].y) < 38,
-      );
+      hover = p.itemAt(id);
     for (const item of p.balance.items[id]) {
       const pos = p.positions[id][item.index];
       stage.assets.scaleItem(
@@ -234,11 +289,25 @@ export function drawAnubisPanel(ctx, p, stage, frame) {
         item.kind,
         pos.x,
         pos.y,
-        p.sizes[id][item.index],
+        p.sizes[id][item.index] *
+          (item.kind === 'stone' ? 0.82 : item.kind === 'boulder' ? 1.08 : 1),
         p.balance.state === 'sync' || hover === item || p.balance.held[id]?.item === item,
       );
     }
     const selected = p.balance.held[id]?.item ?? hover;
+    if (p.balance.held[id]) {
+      const pan = scalePan(id, p.balance.angle);
+      ctx.save();
+      ctx.strokeStyle = id ? '#ffe09a' : '#a0e3e7';
+      ctx.fillStyle = id ? '#edc16722' : '#7bd2dd22';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.ellipse(pan.x, pan.y - 9, 58, 18, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
     if (selected) text(ctx, selected.name, id ? 810 : 150, 441, 14, id ? '#e6c997' : '#acd7dc');
     text(ctx, bindings(p.methods[id], id), id ? 805 : 155, 476, 10, '#c7c1a8');
     ctx.strokeStyle = p.errors[id] > 0 ? '#e28763' : id ? '#e8c986' : '#8bd5df';
@@ -257,10 +326,23 @@ export function drawAnubisPanel(ctx, p, stage, frame) {
     }
     text(ctx, 'P' + (id + 1), c.x + 23, c.y - 15, 10, id ? '#e8c986' : '#8bd5df');
   }
+  for (const impact of p.impacts) {
+    ctx.save();
+    ctx.globalAlpha = (1 - impact.age / 0.55) * 0.75;
+    ctx.fillStyle = impact.owner ? '#ffdda0' : '#b8e3dd';
+    for (let i = 0; i < 7; i++) {
+      const a = (i * Math.PI * 2) / 7,
+        r = impact.age * 38;
+      ctx.fillRect(impact.x + Math.cos(a) * r, impact.y + Math.sin(a) * r - impact.age * 18, 2, 2);
+    }
+    ctx.restore();
+  }
+  ctx.fillStyle = '#392d1b';
+  ctx.fillRect(438, 414, 84, 5);
+  ctx.fillStyle = '#f0d48a';
+  ctx.fillRect(438, 414, 84 * Math.min(1, p.balance.stable / 1.15), 5);
   text(ctx, 'Vind samen de balans', 480, 476, 19);
   drawCloseButton(ctx, { cursor: p.cursors[p.pointerOwner], age: p.age, closePressedAt: null });
-  if (p.balance.state === 'sync') {
-    text(ctx, 'SYNC', 480, 245, 65, '#fff0b0');
-  }
+  if (p.balance.state === 'sync') drawSync(ctx, p);
   ctx.restore();
 }

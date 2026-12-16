@@ -13,6 +13,16 @@ export class PyramidTether {
   locked(id) {
     return this.pull?.id === id;
   }
+  laggard(s) {
+    return s.scene === 'interior'
+      ? [...s.players].sort((a, b) => b.y + b.h - (a.y + a.h))[0]
+      : [...s.players].sort((a, b) => a.x - b.x)[0];
+  }
+  cameraAnchor(s) {
+    if (this.pull) return s.players[this.pull.anchor];
+    if (this.elapsed > 0 || s.players.some((p) => offscreen(p, s.camera))) return this.laggard(s);
+    return null;
+  }
   reset() {
     this.elapsed = 0;
     this.pull = null;
@@ -56,10 +66,7 @@ export class PyramidTether {
     }
     this.elapsed += dt;
     if (this.elapsed < 3) return;
-    const behind =
-      s.scene === 'interior'
-        ? [...s.players].sort((a, b) => b.y + b.h - (a.y + a.h))[0]
-        : [...s.players].sort((a, b) => a.x - b.x)[0];
+    const behind = this.laggard(s);
     if (!behind.grounded) return;
     const support = [
       GROUND,

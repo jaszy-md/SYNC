@@ -188,7 +188,8 @@ export class Stage3 {
       this.rewardFlight.t += dt / 1.5;
       if (this.rewardFlight.t >= 1) this.rewardFlight = null;
     }
-    this.camera.update(dt, this.players, inputs);
+    const anchor = this.tether.cameraAnchor(this);
+    this.camera.update(dt, anchor ? [anchor, anchor] : this.players, anchor ? [] : inputs);
     this.tether.update(dt, this);
   }
   atDoor(p) {

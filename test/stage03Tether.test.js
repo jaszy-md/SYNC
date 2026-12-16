@@ -111,3 +111,21 @@ test('fast falls are followed sooner while the camera remains smooth', () => {
   assert.ok(ps[0].y - fast.y < (ps[0].y - slow.y) * 0.65);
   assert.ok(fast.point(ps[0]).y < 660);
 });
+
+for (const focus of ['front', 'behind'])
+  test('camera stays with the laggard instead of returning to the pulled player: ' + focus, () => {
+    const s = separated(focus);
+    let previous = s.camera.y,
+      sawPull = false;
+    for (let i = 0; i < 120 * 7; i++) {
+      s.update(1 / 120, [{}, {}]);
+      assert.ok(s.camera.y >= previous - 1e-7, 'camera never turns upward toward the leader');
+      if (focus === 'behind') assert.equal(s.camera.y, 2330, 'camera remains at the laggard');
+      previous = s.camera.y;
+      sawPull ||= !!s.tether.pull;
+    }
+    assert.equal(sawPull, true);
+    assert.equal(s.tether.pull, null);
+    assert.equal(s.players[0].y + s.players[0].h, WORLD.ground);
+    assert.equal(s.players[1].y + s.players[1].h, WORLD.ground);
+  });

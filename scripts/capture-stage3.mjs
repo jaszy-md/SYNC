@@ -226,7 +226,12 @@ try {
     await evaluate(`(()=>{
       const s=window.previewStage;s.devSkip('middle');
       Object.assign(s.players[1],{x:920,y:2600-s.players[1].h,vx:0,vy:0,grounded:true});
-      for(let i=0;i<120*('${mode}'==='--tether-countdown'?1.5:3.35);i++)s.update(1/120,[{},{}]);
+      let previous=s.camera.y;
+      for(let i=0;i<120*('${mode}'==='--tether-countdown'?1.5:4.2);i++){
+        s.update(1/120,[{},{}]);
+        if(s.camera.y<previous-.00001)throw Error('Camera turned back toward the leader');
+        previous=s.camera.y;
+      }
       if('${mode}'==='--tether-countdown'&&s.tether.countdown!==2)throw Error('Countdown missing');
       if('${mode}'==='--tether-pull'&&s.tether.pull?.id!==0)throw Error('Leader not pulled back');
       window.previewPaused=true;

@@ -1,3 +1,4 @@
+import { createEgyptSurround } from './egyptSurround.js';
 import { animateEgyptEnding } from './screens/egyptEndingScreen.js';
 import { updateCharacterAvatars } from './components/avatar.js';
 import { animateJungleIntro, completeView } from './screens/completeScreen.js';
@@ -77,6 +78,7 @@ export function createUI({
     scanTimer,
     deviceDraft = [null, null],
     deviceSessions = new Map();
+  const egyptSurround = createEgyptSurround(app);
   screen.addEventListener('focusin', (event) => {
     if (event.target.matches('.character-option')) {
       event.target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -110,6 +112,7 @@ export function createUI({
   const unsubscribeMusic = homepageMusic.subscribe(syncMusicToggle);
   if (import.meta.hot)
     import.meta.hot.dispose(() => {
+      egyptSurround.dispose();
       unsubscribeMusic();
       musicToggle?.removeEventListener('click', onMusicToggle);
       homepageMusic.setActive(false);
@@ -185,6 +188,7 @@ export function createUI({
       ? getStage()?.id === 3
       : (state.current === State.SETUP || complete) && (setupStage === 3 || !!destination);
     app.classList.toggle('egypt-session', egypt);
+    egyptSurround.bindStage(inGame && getStage()?.id === 3 ? getStage() : null);
     const levelLabel = document.getElementById('level-label');
     if (levelLabel)
       levelLabel.innerHTML = egypt

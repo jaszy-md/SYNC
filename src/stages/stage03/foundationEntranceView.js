@@ -19,6 +19,15 @@ export function drawEntrance(ctx, s) {
   ctx.fillStyle = '#33646a';
   ctx.fillRect(690, 2457, 170, 6);
   a.sandstone(ctx, gate.x, gate.y, gate.w, gate.h);
+  if (e.done)
+    for (let id = 0; id < 2; id++) {
+      ctx.strokeStyle = id ? '#ffd18d' : '#80e4ee';
+      ctx.fillStyle = s.doorReady[id] ? ctx.strokeStyle : '#182a2c';
+      ctx.beginPath();
+      ctx.arc(E.gate.x + 22 + id * 28, E.gate.y + 22, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
   a.glyph(ctx, gate.x + gate.w / 2, gate.y + 48, 'eye', e.done ? '#8ce9ca' : '#e3c88a', 36);
   ctx.save();
   ctx.strokeStyle = '#514c38';

@@ -1,0 +1,87 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { PyramidCamera } from '../src/stages/stage03/pyramidCamera.js';
+import { Stage3 } from '../src/stages/stage03/stage03.js';
+import { CHARACTERS } from '../src/entities/player/characters.js';
+import { surroundGeometry } from '../src/ui/egyptSurround.js';
+const actors = (y) => [
+  { id: 0, x: 1100, y, w: 28, h: 56 },
+  { id: 1, x: 1140, y, w: 28, h: 56 },
+];
+function motion(fps) {
+  const ps = actors(2400),
+    c = new PyramidCamera(ps);
+  c.setScene('interior', ps);
+  const trace = [];
+  for (let i = 0; i < fps * 10; i++) {
+    const t = (i + 1) / fps,
+      y = 2400 - 300 * Math.min(t, 4) + 300 * Math.max(0, Math.min(t - 5, 4));
+    ps.forEach((p) => (p.y = y));
+    const before = c.y;
+    c.update(1 / fps, ps, [{ move: 1 }, {}]);
+    assert.ok(Math.abs(c.y - before) <= 1200 / fps + 0.1, 'bounded camera displacement');
+    assert.equal(c.scale, 1);
+    if ((i + 1) % fps === 0) trace.push(c.y);
+  }
+  return trace;
+}
+test('upward and downward camera follow remain consistent at 30, 60 and 120 fps', () => {
+  const baseline = motion(120);
+  for (const fps of [30, 60]) {
+    const sample = motion(fps);
+    for (let i = 0; i < baseline.length; i++)
+      assert.ok(
+        Math.abs(sample[i] - baseline[i]) < 12,
+        `frame-rate agreement at ${fps} fps / second ${i + 1}`,
+      );
+  }
+  assert.ok(baseline[3] < baseline[0]);
+  assert.ok(baseline[9] > baseline[5]);
+});
+test('separation threshold and focus changes never produce a camera position jump', () => {
+  const ps = actors(1200),
+    c = new PyramidCamera(ps);
+  c.setScene('interior', ps);
+  for (let i = 0; i < 500; i++) {
+    ps[0].y = 1200 - i * 4;
+    ps[1].y = 1200;
+    const before = c.y;
+    c.update(1 / 120, ps, [
+      { move: 1, jump: i % 100 === 0 },
+      { move: -1, jump: i % 100 === 50 },
+    ]);
+    assert.ok(Math.abs(c.y - before) <= 10.1);
+  }
+});
+test('render interpolation keeps camera and both characters in the same frame without mutating physics', () => {
+  const s = new Stage3(CHARACTERS.slice(0, 2));
+  s.energy.state = 'done';
+  s.update(1 / 120, [{ move: 1 }, {}]);
+  const state = s.players.map((p) => ({ x: p.x, y: p.y })),
+    camera = s.camera.y;
+  s.setRenderFraction(0.5);
+  const view = s.presentationFrame();
+  assert.equal(view.players[0].x, (s.previousFrame.players[0].x + s.players[0].x) / 2);
+  assert.equal(view.camera.y, (s.previousFrame.y + s.camera.y) / 2);
+  assert.equal(view.players[0].w, s.players[0].w);
+  assert.equal(view.players[0].character, s.players[0].character);
+  assert.equal(typeof view.players[0].draw, 'function');
+  assert.equal(s.camera.y, camera);
+  assert.deepEqual(
+    s.players.map((p) => ({ x: p.x, y: p.y })),
+    state,
+  );
+});
+test('surround is a single straight triangle outside the game window at every camera height', () => {
+  const rect = { left: 200, top: 86, width: 1200, height: 660 };
+  for (const cameraY of [2330, 1000, -100]) {
+    const p = surroundGeometry(rect, 920, cameraY);
+    assert.ok(p.tip.y < rect.top);
+    assert.equal(p.tip.x, 800);
+    assert.equal(p.left.y, p.right.y);
+    assert.ok(p.left.x < rect.left);
+    assert.ok(p.right.x > rect.left + rect.width);
+    const slope = (p.right.x - p.tip.x) / (p.right.y - p.tip.y);
+    assert.ok(Number.isFinite(slope) && slope > 0);
+  }
+});

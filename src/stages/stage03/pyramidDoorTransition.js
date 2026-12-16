@@ -4,12 +4,17 @@ const DARKEN = 0.38,
   HOLD = 0.12,
   REVEAL = 1.2;
 const clamp = (n) => Math.max(0, Math.min(1, n));
-// Presentation only: neither players nor their physics positions are replaced.
+// Switch the scene and doorway positions only while the screen is fully covered.
 export class PyramidDoorTransition {
   constructor(target) {
     this.target = target;
     this.elapsed = 0;
     this.switched = false;
+  }
+  get surroundOpacity() {
+    return this.target === 'interior'
+      ? clamp((this.elapsed - DARKEN - HOLD) / REVEAL)
+      : 1 - clamp(this.elapsed / DARKEN);
   }
   get active() {
     return this.elapsed < DARKEN + HOLD + REVEAL;
@@ -21,6 +26,7 @@ export class PyramidDoorTransition {
     this.elapsed += dt;
     if (!this.switched && this.elapsed >= DARKEN) {
       this.switched = true;
+      stage.arriveThroughDoor?.(this.target);
       stage.scene = this.target;
       stage.room = this.target;
       stage.camera.setScene(this.target, stage.players);

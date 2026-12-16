@@ -82,30 +82,35 @@ test('wrong location, swapped roles or a respawning helper cannot operate the en
   tick(s, 0.2, () => [held(), held()]);
   assert.equal(s.entrance.progress, 0);
 });
-test('closed stone blocks the entry, open entrance can be walked through without changing player height', () => {
+test('the opened door remains an interaction point; walking right never enters the pyramid', () => {
   const s = make();
   stand(s, 0, E.gate.x - 45, WORLD.ground);
   tick(s, 1, () => [{ move: 1 }, {}]);
   assert.ok(s.players[0].x + s.players[0].w <= E.gate.x + 0.001);
-  assert.equal(s.inside[0], false);
   s.entrance.progress = 1;
   s.entrance.done = true;
-  tick(s, 0.6, () => [{ move: 1 }, {}]);
-  assert.equal(s.inside[0], true);
-  assert.equal(s.players[0].y + s.players[0].h, WORLD.ground);
-  assert.equal(s.scene, 'exterior', 'the first player waits in the doorway for the partner');
+  tick(s, 2, () => [{ move: 1 }, {}]);
+  assert.equal(s.scene, 'exterior');
+  assert.equal(s.inside[0], false);
+  assert.equal(s.doorTransition, null);
+  assert.ok(s.players[0].x + s.players[0].w <= E.gate.x + 0.001);
 });
+
 test('full-height floors keep broad playable rooms while the pyramid tapers to a tip above the view', () => {
   for (let i = 1; i < LEVELS.length; i++) assert.equal(LEVELS[i - 1] - LEVELS[i], 660);
   assert.equal(INTERIOR.floorHeight, 660);
   const widths = LEVELS.map((y) => rightWall(y) - leftWall(y));
-  assert.equal(widths[0], 1152);
-  assert.equal(widths.at(-1), 840);
+  assert.ok(Math.abs(widths[0] - 1152) < 1e-8);
+  assert.ok(Math.abs(widths.at(-1) - 840) < 1e-8);
   for (let i = 1; i < widths.length; i++) {
     assert.ok(widths[i] < widths[i - 1]);
     assert.ok(widths[i - 1] - widths[i] <= 80);
   }
-  assert.ok(CROWN.start < LEVELS.at(-1) - 136);
+  const heights = [WORLD.ground, LEVELS.at(-1), WORLD.top];
+  const slopes = heights
+    .slice(1)
+    .map((y, i) => (leftWall(y) - leftWall(heights[i])) / (y - heights[i]));
+  assert.ok(Math.abs(slopes[0] - slopes[1]) < 1e-9, 'wall slope never changes into a roof');
   assert.ok(CROWN.tip < WORLD.top);
   assert.equal(leftWall(CROWN.tip), INTERIOR.center);
   assert.equal(rightWall(CROWN.tip), INTERIOR.center);
@@ -181,11 +186,11 @@ test('camera follows up and down at fixed character size; distant falls get an e
   }
   const highY = s.camera.y;
   stand(s, 0, 900, WORLD.ground);
-  s.camera.update(1, s.players);
+  for (let i = 0; i < 120; i++) s.camera.update(DT, s.players);
   assert.equal(s.camera.scale, 1);
   assert.ok(s.camera.edgeHints(s.players).some((h) => h.id === 1));
   stand(s, 1, 945, WORLD.ground);
-  for (let i = 0; i < 120; i++) s.camera.update(DT, s.players);
+  for (let i = 0; i < 360; i++) s.camera.update(DT, s.players);
   assert.ok(s.camera.y > highY);
   assert.equal(s.camera.edgeHints(s.players).length, 0);
   const c = s.camera,
@@ -300,63 +305,63 @@ test('stone fallback prevents missed abilities and power descriptors survive a r
   assert.equal(s.players[0].character, CHARACTERS[0]);
 });
 
-test('both players walk into the door before the dark reveal; scene change never replaces positions', () => {
+test('both players interact at the open door and only arrive inside under full cover', () => {
   const s = make();
   s.powers.granted = true;
   s.energy.state = 'done';
   s.entrance.progress = 1;
   s.entrance.done = true;
-  stand(s, 0, 865, WORLD.ground);
-  stand(s, 1, 700, WORLD.ground);
-  s.update(DT, [{ move: 1 }, {}]);
-  assert.equal(s.inside[0], true);
+  stand(s, 0, 700, WORLD.ground);
+  stand(s, 1, 730, WORLD.ground);
+  s.update(DT, [{ interact: true }, {}]);
+  assert.equal(s.doorReady[0], true);
   assert.equal(s.doorTransition, null);
   tick(s, 0.2, () => [{ move: 1 }, {}]);
-  const x = s.players[0].x;
-  tick(s, 0.2, () => [{ move: 1 }, {}]);
-  assert.equal(s.players[0].x, x);
-  stand(s, 1, 865, WORLD.ground);
-  tick(s, 0.15);
+  assert.equal(s.players[0].x, 700);
+  s.update(DT, [{}, { interact: true }]);
   assert.equal(s.doorTransition.phase, 'darken');
+  const outside = s.players.map((p) => [p.x, p.y]);
+  tick(s, 0.3);
   assert.equal(s.scene, 'exterior');
-  const positions = s.players.map((p) => [p.x, p.y]);
-  assert.ok(
-    Math.abs(positions[0][0] - positions[1][0]) >= 36,
-    'separate waiting places keep both selected characters visible',
-  );
-  tick(s, 0.4, () => [
-    { move: 1, jump: true },
-    { move: -1, jump: true },
-  ]);
-  assert.equal(s.scene, 'interior');
-  assert.equal(s.camera.scene, 'interior');
   assert.deepEqual(
     s.players.map((p) => [p.x, p.y]),
-    positions,
+    outside,
   );
+  tick(s, 0.1);
+  assert.equal(s.doorTransition.phase, 'covered');
+  assert.equal(s.scene, 'interior');
   assert.equal(s.camera.scale, 1);
-  tick(s, 0.7);
+  assert.ok(s.players.every((p) => p.y + p.h === WORLD.ground));
+  assert.ok(Math.abs(s.players[0].x - s.players[1].x) >= 36);
+  assert.deepEqual(s.doorReady, [false, false]);
+  const inside = s.players.map((p) => [p.x, p.y]);
+  tick(s, 0.6);
   assert.equal(s.doorTransition.phase, 'reveal');
   assert.deepEqual(
     s.players.map((p) => [p.x, p.y]),
-    positions,
+    inside,
   );
-  tick(s, 0.7);
+  tick(s, 0.8);
   assert.equal(s.doorTransition, null);
-  assert.ok(s.players.every((p) => p.y + p.h === WORLD.ground));
   assert.deepEqual(s.taskTimes, {});
 });
-test('returning through the doorway transitions back to the Sahara without losing powers or progress', () => {
+test('the exit also requires interaction and preserves powers and diamonds', () => {
   const s = make();
   s.devSkip('lower');
   s.session.gems.blue = true;
-  tick(s, 4, () => [{ move: -1 }, { move: -1 }]);
-  assert.equal(s.scene, 'exterior');
+  tick(s, 2, () => [{ move: -1 }, { move: -1 }]);
+  assert.equal(s.scene, 'interior');
   assert.equal(s.doorTransition, null);
+  stand(s, 0, 885, WORLD.ground);
+  stand(s, 1, 845, WORLD.ground);
+  s.update(DT, [{ interact: true }, { interact: true }]);
+  tick(s, 2);
+  assert.equal(s.scene, 'exterior');
   assert.equal(s.powers.granted, true);
   assert.equal(s.session.gems.blue, true);
   assert.equal(s.camera.scale, 1);
 });
+
 test('interior camera scrolls vertically, keeps horizontal framing fixed and never filters controls', () => {
   const s = make();
   s.devSkip('upper');

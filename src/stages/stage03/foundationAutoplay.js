@@ -22,8 +22,8 @@ export class FoundationAutoplay {
     }
     if (s.scene !== 'interior') {
       this.label = 'Samen door de ingang';
-      walk(0, E.insideX + 25);
-      walk(1, E.insideX + 5);
+      for (let id = 0; id < 2; id++)
+        if (walk(id, E.gate.x - 60 + id * 30) && !s.doorReady[id]) a[id].interact = true;
       return a;
     }
     this.label = 'Springend de verticale basis testen';

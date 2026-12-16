@@ -7,15 +7,10 @@ export const LEVELS = Array.from(
   { length: INTERIOR.floors },
   (_, i) => WORLD.ground - i * INTERIOR.floorHeight,
 );
-// Broad lower rooms taper gradually from 1152 to 840 pixels of clear width.
-// The steeper roof starts above the reachable platforms; its tip is above the camera limit.
-export const CROWN = { start: LEVELS.at(-1) - 140, tip: WORLD.top - 60 };
-const mainHalfWidth = (y) =>
-  576 - 156 * Math.max(0, (WORLD.ground - y) / (WORLD.ground - LEVELS.at(-1)));
-export const interiorHalfWidth = (y) =>
-  y >= CROWN.start
-    ? mainHalfWidth(y)
-    : mainHalfWidth(CROWN.start) * Math.max(0, (y - CROWN.tip) / (CROWN.start - CROWN.tip));
+// One straight profile all the way to its virtual tip. No separate roof slope.
+const wallSlope = 156 / (WORLD.ground - LEVELS.at(-1));
+export const CROWN = { tip: WORLD.ground - 576 / wallSlope };
+export const interiorHalfWidth = (y) => Math.max(0, (y - CROWN.tip) * wallSlope);
 export const leftWall = (y) => INTERIOR.center - interiorHalfWidth(y);
 export const rightWall = (y) => INTERIOR.center + interiorHalfWidth(y);
 export const exteriorLeftWall = (y) =>
@@ -57,11 +52,20 @@ export const RESERVED_AREAS = Object.freeze([
   { id: 'hidden-chamber', floor: 0 },
   { id: 'exits', floor: 4 },
 ]);
-export function foundationSolids(entrance) {
+export function foundationSolids(entrance, scene = 'exterior') {
   return [
     GROUND,
     ...PLATFORMS,
     ENTRANCE.roof,
+    {
+      ...rect(
+        scene === 'interior' ? ENTRANCE.gate.x + ENTRANCE.gate.w : ENTRANCE.gate.x,
+        WORLD.ground - 200,
+        12,
+        200,
+      ),
+      id: 'doorway-threshold',
+    },
     { ...ENTRANCE.gate, y: ENTRANCE.gate.y - entrance.progress * (ENTRANCE.gate.h + 18) },
   ];
 }

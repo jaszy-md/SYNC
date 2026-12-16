@@ -48,6 +48,7 @@ export class Stage3 {
     this.inside = [false, false];
     this.scene = 'exterior';
     this.doorTransition = null;
+    this.doorReady = [false, false];
     this.time = 0;
     this.room = 'exterior';
     this.complete = false;
@@ -66,17 +67,47 @@ export class Stage3 {
     this.powers = { granted: false, definitions: powerDefinitions };
     this.energy = new EgyptEnergy();
     this.entrance = new EntranceMechanism();
-    this.solids = foundationSolids(this.entrance);
+    this.solids = foundationSolids(this.entrance, this.scene);
     this.camera = new PyramidCamera(this.players, {
       width: WORLD.width,
       top: WORLD.top,
       bottom: WORLD.ground + 120,
     });
+    this.renderFraction = 1;
     this.checkpointLevel = 0;
     this.checkpoints = [
       { x: 120, y: WORLD.ground },
       { x: 185, y: WORLD.ground },
     ];
+    this.capturePreviousFrame();
+  }
+  capturePreviousFrame() {
+    this.previousFrame = {
+      x: this.camera.x,
+      y: this.camera.y,
+      players: this.players.map((p) => ({ x: p.x, y: p.y, h: p.h })),
+    };
+  }
+  setRenderFraction(alpha) {
+    this.renderFraction = Math.max(0, Math.min(1, alpha));
+  }
+  presentationFrame() {
+    const t = this.renderFraction,
+      prev = this.previousFrame,
+      lerp = (a, b) => a + (b - a) * t;
+    const frame = Object.create(this);
+    frame.camera = Object.assign(Object.create(this.camera), {
+      x: lerp(prev.x, this.camera.x),
+      y: lerp(prev.y, this.camera.y),
+    });
+    frame.players = this.players.map((p, id) =>
+      Object.assign(Object.create(Object.getPrototypeOf(p)), p, {
+        x: lerp(prev.players[id].x, p.x),
+        y: lerp(prev.players[id].y, p.y),
+        h: lerp(prev.players[id].h, p.h),
+      }),
+    );
+    return frame;
   }
   get crafting() {
     return this.panel;
@@ -91,6 +122,7 @@ export class Stage3 {
   }
   update(dt, inputs) {
     if (this.opening?.active) return;
+    this.capturePreviousFrame();
     this.time += dt;
     if (this.doorTransition) {
       this.doorTransition.update(dt, this);
@@ -115,41 +147,27 @@ export class Stage3 {
         shoot: false,
       }));
     if (this.powers.granted) this.entrance.update(dt, this, inputs);
-    this.solids = foundationSolids(this.entrance);
+    if (this.entrance.done) {
+      for (const p of this.players) {
+        const near = p.grounded && inReach(p, E.gate, 70) && !this.respawns[p.id]?.active;
+        if (!near) this.doorReady[p.id] = false;
+        else if (inputs[p.id].interact) this.doorReady[p.id] = !this.doorReady[p.id];
+      }
+    }
+    this.solids = foundationSolids(this.entrance, this.scene);
     for (const p of this.players) {
       if (!this.respawns[p.id]?.active) {
         let action = inputs[p.id];
-        const waiting = this.scene === 'exterior' ? this.inside[p.id] : !this.inside[p.id];
-        if (waiting) {
-          const slot = (this.scene === 'exterior' ? ENTRY_PARKING : EXIT_PARKING)[p.id];
-          const retreating = this.scene === 'exterior' ? action.move < 0 : action.move > 0;
-          if (!retreating)
-            action = {
-              ...action,
-              move: Math.abs(p.x - slot) > 2 ? Math.sign(slot - p.x) : 0,
-              jump: false,
-            };
-        }
+        if (this.doorReady[p.id]) action = { ...action, move: 0, jump: false };
         p.update(action, dt, this.solids, WORLD.width);
-        if (p.x > E.gate.x + E.gate.w + 2) this.inside[p.id] = true;
-        if (p.x < E.gate.x - 40 && p.y + p.h > WORLD.ground - 5) this.inside[p.id] = false;
         if (this.inside[p.id]) resolvePyramidWalls(p);
       }
       if (p.y > WORLD.height && this.hurt(p.id)) return;
     }
-    if (
-      this.scene === 'exterior' &&
-      this.inside.every(Boolean) &&
-      this.players.every((p, id) => p.grounded && Math.abs(p.x - ENTRY_PARKING[id]) < 3)
-    ) {
-      this.doorTransition = new PyramidDoorTransition('interior');
-    } else if (
-      this.scene === 'interior' &&
-      this.inside.every((v) => !v) &&
-      this.players.every((p, id) => Math.abs(p.x - EXIT_PARKING[id]) < 3)
-    ) {
-      this.doorTransition = new PyramidDoorTransition('exterior');
-    }
+    if (this.doorReady.every(Boolean))
+      this.doorTransition = new PyramidDoorTransition(
+        this.scene === 'exterior' ? 'interior' : 'exterior',
+      );
     if (this.inside.every(Boolean)) {
       if (this.checkpoints[0].x < E.insideX)
         this.checkpoints = [
@@ -173,6 +191,15 @@ export class Stage3 {
       if (this.rewardFlight.t >= 1) this.rewardFlight = null;
     }
     this.camera.update(dt, this.players, inputs);
+  }
+  arriveThroughDoor(target) {
+    const slots = target === 'interior' ? ENTRY_PARKING : EXIT_PARKING;
+    this.players.forEach((p, id) =>
+      Object.assign(p, { x: slots[id], y: WORLD.ground - p.h, vx: 0, vy: 0, grounded: true }),
+    );
+    this.inside = [target === 'interior', target === 'interior'];
+    this.doorReady = [false, false];
+    this.solids = foundationSolids(this.entrance, target);
   }
   say(id, text) {
     this.talk = { id, text };
@@ -243,12 +270,14 @@ export class Stage3 {
     this.scene = this.inside[0] ? 'interior' : 'exterior';
     this.room = this.scene;
     this.doorTransition = null;
+    this.doorReady = [false, false];
     this.camera = new PyramidCamera(this.players, {
       width: WORLD.width,
       top: WORLD.top,
       bottom: WORLD.ground + 120,
     });
     this.camera.setScene(this.scene, this.players);
+    this.capturePreviousFrame();
   }
   devSkip(room) {
     this.enterRoom(room);
@@ -257,18 +286,20 @@ export class Stage3 {
       this.energy.grant(this);
       this.entrance.progress = 1;
       this.entrance.done = true;
-      this.solids = foundationSolids(this.entrance);
+      this.solids = foundationSolids(this.entrance, this.scene);
     }
   }
   getHintMessage() {
     if (!this.powers.granted)
       return 'Benader de Egyptische krachtsteen. Zijn energie wekt jullie eigen kennis en kracht.';
+    if (this.entrance.done && this.scene === 'exterior')
+      return 'Bevestig allebei bij de geopende deur met jullie interactieknop om samen naar binnen te gaan.';
     return this.entrance.done
       ? 'Spring via de losse balken omhoog. Iedere verdieping is één speelveld hoog. De kamers zijn voorlopig leeg.'
       : 'Houd samen de hendel en het kettingwiel vast om het stenen blok omhoog te tillen.';
   }
   interactionTargets(id) {
-    return this.entrance.done ? [] : [id === 0 ? E.lever : E.wheel];
+    return this.entrance.done ? [E.gate] : [id === 0 ? E.lever : E.wheel];
   }
   startAutoplay() {
     this.reset();
@@ -278,32 +309,36 @@ export class Stage3 {
     this.autoplay = null;
   }
   draw(ctx, debug = false, bindings = []) {
+    const frame = this.presentationFrame();
+    this.presentFrame?.(frame);
     ctx.save();
-    this.camera.apply(ctx);
-    drawFoundation(ctx, this);
-    for (const p of this.players) {
+    frame.camera.apply(ctx);
+    drawFoundation(ctx, frame);
+    for (const p of frame.players) {
       ctx.save();
       ctx.globalAlpha = this.respawns[p.id]?.active
         ? this.respawns[p.id].playerOpacity
         : this.opening?.active
           ? this.opening.playerOpacity
           : 1;
-      if (this.scene === 'exterior' && this.inside[p.id]) ctx.globalAlpha *= 0.45;
+      if (this.scene === 'exterior' && this.doorReady[p.id]) ctx.globalAlpha *= 0.45;
       p.draw(ctx);
       ctx.restore();
       this.respawns[p.id]?.draw(ctx, [p]);
     }
-    if (this.scene === 'exterior') drawEgyptEnergy(ctx, this);
+    if (this.scene === 'exterior') drawEgyptEnergy(ctx, frame);
     drawControlHints(
       ctx,
       this,
       this.players.flatMap((p) =>
         this.interactionTargets(p.id)
-          .filter((r) => inReach(p, r))
+          .filter((r) => inReach(p, r, r === E.gate ? 70 : 30))
           .map((object) => ({
             player: p,
             object,
-            binding: bindings[p.id] ?? { label: p.id ? 'Enter' : 'E' },
+            binding: this.doorReady[p.id]
+              ? { label: '✓' }
+              : (bindings[p.id] ?? { label: p.id ? 'Enter' : 'E' }),
           })),
       ),
     );
@@ -313,7 +348,7 @@ export class Stage3 {
     }
     ctx.restore();
     drawHealth(ctx, this);
-    for (const hint of this.camera.edgeHints(this.players)) {
+    for (const hint of frame.camera.edgeHints(frame.players)) {
       ctx.save();
       ctx.translate(hint.x, hint.y);
       ctx.fillStyle = hint.id ? '#ffd18c' : '#8de4ef';
@@ -332,7 +367,7 @@ export class Stage3 {
     if (this.talk && this.talkUntil > this.time)
       drawSpeechBubble(
         ctx,
-        this.camera.point(this.players[this.talk.id]),
+        frame.camera.point(frame.players[this.talk.id]),
         this.talk.text,
         Math.min(1, this.talkUntil - this.time),
         { width: 1200, height: 660 },
@@ -349,7 +384,7 @@ export class Stage3 {
       );
     this.opening?.draw(
       ctx,
-      this.players.map((p) => this.camera.point(p)),
+      frame.players.map((p) => frame.camera.point(p)),
     );
     this.doorTransition?.draw(ctx, !!this.motion?.matches);
   }

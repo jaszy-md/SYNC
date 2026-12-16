@@ -1,48 +1,92 @@
 import { INTERIOR } from './foundationLayout.js';
-// A fixed-scale, vertically scrolling playfield. Camera code never alters input.
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const smoothstep = (t) => {
+  t = clamp(t, 0, 1);
+  return t * t * (3 - 2 * t);
+};
+// Critically damped follow, with a speed limit for distant focus changes.
+function damp(current, target, velocity, dt) {
+  const omega = 2 / 0.24,
+    x = omega * dt,
+    decay = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
+  const change = clamp(current - target, -1200 * 0.24, 1200 * 0.24),
+    adjusted = current - change;
+  const temp = (velocity + omega * change) * dt;
+  return { value: adjusted + (change + temp) * decay, velocity: (velocity - omega * temp) * decay };
+}
 export class PyramidCamera {
   constructor(players, bounds = { width: 3300, top: -700, bottom: 2720 }) {
     this.bounds = bounds;
     this.scene = 'exterior';
     this.focus = 0;
     this.x = 600;
-    this.y = players[0].y - 180;
+    this.y = 0;
     this.scale = 1;
-    this.update(10, players);
+    this.velocityY = 0;
+    this.velocityX = 0;
+    this.lastMoves = [0, 0];
+    this.snap(players);
+  }
+  limits() {
+    return {
+      top: this.bounds.top + 330,
+      bottom: this.bounds.bottom - (this.scene === 'interior' ? 60 : 0) - 330,
+    };
+  }
+  snap(players) {
+    const b = this.limits();
+    this.x =
+      this.scene === 'interior'
+        ? INTERIOR.center
+        : clamp((players[0].x + players[1].x) / 2, 600, this.bounds.width - 600);
+    this.y = clamp(
+      (Math.min(...players.map((p) => p.y)) + Math.max(...players.map((p) => p.y + p.h))) / 2 - 95,
+      b.top,
+      b.bottom,
+    );
+    this.velocityY = 0;
+    this.velocityX = 0;
   }
   setScene(scene, players) {
     this.scene = scene;
-    this.update(10, players);
+    this.snap(players);
   }
   update(dt, players, inputs = []) {
-    const active = inputs.map((a, id) => ({ a, id })).filter(({ a }) => a?.jump || a?.move);
+    // A held horizontal key no longer steals focus every simulation tick.
+    const active = inputs
+      .map((a, id) => ({ a, id }))
+      .filter(({ a, id }) => a?.jump || (a?.move && !this.lastMoves[id]));
     if (active.length === 1) this.focus = active[0].id;
-    else for (const { a, id } of active) if (a.jump) this.focus = id;
+    this.lastMoves = players.map((_, id) => inputs[id]?.move ?? 0);
     const left = Math.min(...players.map((p) => p.x)),
       right = Math.max(...players.map((p) => p.x + p.w));
     const top = Math.min(...players.map((p) => p.y)),
       bottom = Math.max(...players.map((p) => p.y + p.h));
-    const k = 1 - Math.exp(-dt * 5);
-    let anchor = (top + bottom) / 2;
-    if (bottom - top > 510) {
-      const p = players[this.focus];
-      anchor = p.y + p.h / 2;
-    }
-    // A vertical dead zone absorbs individual hop arcs; scrolling follows progress.
-    let targetY = this.y;
-    if (anchor < this.y - 20) targetY = anchor + 20;
-    else if (anchor > this.y + 160) targetY = anchor - 160;
-    this.y += (targetY - this.y) * k;
+    const together = (top + bottom) / 2,
+      p = players[this.focus],
+      individual = p.y + p.h / 2;
+    // Blend across the separation boundary instead of abruptly swapping targets.
+    const blend = smoothstep((bottom - top - 460) / 180),
+      anchor = together + (individual - together) * blend;
+    let target = this.y;
+    if (anchor < this.y - 20) target = anchor + 20;
+    else if (anchor > this.y + 160) target = anchor - 160;
+    const limits = this.limits();
+    target = clamp(target, limits.top, limits.bottom);
+    const next = damp(this.y, target, this.velocityY, dt);
+    this.y = clamp(next.value, limits.top, limits.bottom);
+    this.velocityY = next.velocity;
     if (this.scene === 'interior') this.x = INTERIOR.center;
     else {
-      this.x += ((left + right) / 2 - this.x) * k;
-      if (right - left <= 1100) this.x = Math.max(right - 550, Math.min(left + 550, this.x));
-      this.x = Math.max(600, Math.min(this.bounds.width - 600, this.x));
+      const nextX = damp(
+        this.x,
+        clamp((left + right) / 2, 600, this.bounds.width - 600),
+        this.velocityX,
+        dt,
+      );
+      this.x = nextX.value;
+      this.velocityX = nextX.velocity;
     }
-    this.y = Math.max(
-      this.bounds.top + 330,
-      Math.min(this.bounds.bottom - (this.scene === 'interior' ? 60 : 0) - 330, this.y),
-    );
   }
   edgeHints(players) {
     return players.flatMap((p) => {
@@ -51,8 +95,8 @@ export class PyramidCamera {
       return [
         {
           id: p.id,
-          x: Math.max(28, Math.min(1172, q.x + q.w / 2)),
-          y: Math.max(78, Math.min(620, q.y + q.h / 2)),
+          x: clamp(q.x + q.w / 2, 28, 1172),
+          y: clamp(q.y + q.h / 2, 78, 620),
           angle: Math.atan2(q.y + q.h / 2 - 330, q.x + q.w / 2 - 600),
         },
       ];

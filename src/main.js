@@ -174,6 +174,7 @@ function updateSimulation() {
 }
 
 function renderGame(elapsed) {
+  if (state.current === State.PLAYING) stage.setRenderFraction?.(accumulator / FIXED_STEP);
   stage.draw(
     ctx,
     debug,

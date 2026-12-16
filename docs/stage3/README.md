@@ -8,9 +8,9 @@ Start met `npm run stage3`. `npm run stage3:diamond` neemt eerdere diamanten mee
 - Egyptische krachtsteen met twee verschillende energiebanen, deeltjes, aura en praatwolkjes. De straal- en ontvangstanimatie en timing worden ongewijzigd uit Stage 02 hergebruikt via een Stage 03-adapter. De introductie gebeurt één keer per poging en blijft na een lokale respawn behouden.
 - Aanpasbare rollen **Ancient Knowledge** en **Mechanical Strength**. Namen, symbolen, ontvangstregels, skills en weaknesses staan centraal in `src/stages/stage03/egyptPowers.js`. De skillspagina gebruikt dezelfde descriptors. De huidige toepassing beperkt zich tot de entree; verdere krachten en puzzels kunnen later afzonderlijk worden ontworpen.
 - Eenvoudig gezamenlijk openingsmechanisme: speler A houdt de hendel vast; speler B draait het kettingwiel. Samen tillen zij het stenen blok geleidelijk op. De borging houdt de gedeeltelijke opening vast wanneer iemand loslaat. Kettingen, katrollen, stof en het bestaande steengeluid geven feedback. Dit is een introductie en levert geen task-completion op.
-- Spelers lopen daadwerkelijk door de opening. Een vloeiende doorsnede onthult het interieur; hun wereldposities veranderen niet door deze presentatie.
+- Spelers lopen daadwerkelijk door de opening. Daarna wordt het scherm donker en verschijnt het afzonderlijk getekende interieur met een onregelmatige onthulling van boven naar beneden. De camera wordt alleen onder volledige verduistering verplaatst; de spelers blijven fysiek op de bodem bij de deur staan. Terug naar de Sahara gebruikt dezelfde overgang.
 - Eén doorlopende wereld van 3300 × 2760 wereldpixels, vijf vloerhoogtes en vier beloopbare stenen trappen. De schuine buitenmuren vernauwen naar de top. De lege ruimten bevatten slechts enkele pilaren, fakkels en ornamenten.
-- De camera volgt beide spelers omhoog en omlaag, zoomt bij afstand uit en blijft binnen wereldgrenzen. Achtergrond en architectuur gebruiken vaste wereldcoördinaten.
+- De camera volgt beide spelers omhoog en omlaag op vaste schaal (1:1). Het interieur vult het beeld met steen en plaatselijke schuine muren; er is geen uitgezoomde piramidedoorsnede of Sahara achter het interieur. Bij het beklimmen van de trappen wacht de voorste speler aan de gedeelde beeldgrens op de partner. Een onverwachte grote val blijft fysiek en gebruikt een richtingaanwijzer voor een speler buiten beeld. Achtergrond en architectuur gebruiken vaste wereldcoördinaten.
 - Tussenscherm en skillspagina hebben een eigen Egyptische Canvas-/SVG-achtergrond. De bestaande opbouw en binnenkom-animatie van de characters blijven behouden.
 
 ## Bewust niet actief
@@ -35,8 +35,8 @@ De bestaande ontwikkelshortcuts blijven compatibel: `counterweight` verwijst nu 
 - `foundationView.js`, `foundationEntranceView.js`: Sahara, sobere architectuur en openingsmechanisme.
 - `entranceMechanism.js`: gezamenlijke introductie zonder task-completion.
 - `egyptPowers.js`, `egyptEnergy.js`: configureerbare rollen en adapter voor de bestaande energie-animatie.
-- `pyramidCamera.js`, `foundationAutoplay.js`, `stage03.js`: camera, basisverkenning en actieve stage.
+- `pyramidCamera.js`, `pyramidDoorTransition.js`, `foundationAutoplay.js`, `stage03.js`: camera, basisverkenning en actieve stage.
 - `egyptMenuBackdrop.js`, `assets/egypt-surround.svg`: eigen Egyptische presentatie.
 - Gekoppelde UI: alleen Egyptische branches in intro, briefing, controls en `egyptTheme.css`.
 
-Geen nieuwe dependencies en geen wijzigingen aan de CI-configuratie. Bestaande puzzelmodules en oudere screenshots blijven bewaard. De nieuwe opnames en validatie staan in [revisie 4](revision4/README.md).
+Geen nieuwe dependencies en geen wijzigingen aan de CI-configuratie. Bestaande puzzelmodules en oudere screenshots blijven bewaard. De nieuwe opnames en validatie staan in [revisie 5](revision5/README.md).

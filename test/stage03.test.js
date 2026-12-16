@@ -8,6 +8,7 @@ import {
   ENTRANCE as E,
   WORLD,
   INTERIOR,
+  CROWN,
   LEVELS,
   PLATFORMS,
   FLOORS,
@@ -94,13 +95,23 @@ test('closed stone blocks the entry, open entrance can be walked through without
   assert.equal(s.players[0].y + s.players[0].h, WORLD.ground);
   assert.equal(s.scene, 'exterior', 'the first player waits in the doorway for the partner');
 });
-test('each floor is one full playfield high and only narrow side strips imply the pyramid', () => {
+test('full-height floors keep broad playable rooms while the pyramid tapers to a tip above the view', () => {
   for (let i = 1; i < LEVELS.length; i++) assert.equal(LEVELS[i - 1] - LEVELS[i], 660);
   assert.equal(INTERIOR.floorHeight, 660);
-  for (const y of LEVELS) {
-    assert.ok(leftWall(y) - INTERIOR.left < 90);
-    assert.ok(INTERIOR.right - rightWall(y) < 90);
-    assert.ok(rightWall(y) - leftWall(y) > 1000);
+  const widths = LEVELS.map((y) => rightWall(y) - leftWall(y));
+  assert.equal(widths[0], 1152);
+  assert.equal(widths.at(-1), 840);
+  for (let i = 1; i < widths.length; i++) {
+    assert.ok(widths[i] < widths[i - 1]);
+    assert.ok(widths[i - 1] - widths[i] <= 80);
+  }
+  assert.ok(CROWN.start < LEVELS.at(-1) - 136);
+  assert.ok(CROWN.tip < WORLD.top);
+  assert.equal(leftWall(CROWN.tip), INTERIOR.center);
+  assert.equal(rightWall(CROWN.tip), INTERIOR.center);
+  for (const beam of PLATFORMS) {
+    assert.ok(beam.x >= leftWall(beam.y - 56) + 15);
+    assert.ok(beam.x + beam.w <= rightWall(beam.y - 56) - 15);
   }
   assert.equal(PLATFORMS.length, 40);
   assert.ok(PLATFORMS.every((p) => !p.surfaceY && p.h === 10));
@@ -149,7 +160,7 @@ test('walking off a beam falls normally even when the partner is far below', () 
   s.devSkip('upper');
   stand(s, 1, 950, WORLD.ground);
   const y = s.players[0].y;
-  tick(s, 1.3, () => [{ move: -1 }, {}]);
+  tick(s, 1.3, () => [{ move: 1 }, {}]);
   assert.ok(s.players[0].y > y + 50);
   assert.equal(s.health[0].value, 4);
   assert.equal(s.respawns[0], null);
@@ -352,12 +363,12 @@ test('interior camera scrolls vertically, keeps horizontal framing fixed and nev
   const x = s.camera.x,
     high = s.camera.y;
   stand(s, 1, 950, WORLD.ground);
-  tick(s, 1, () => [{ move: -1 }, {}]);
-  assert.ok(s.players[0].x < PLATFORMS.at(-1).x + 30);
+  tick(s, 1, () => [{ move: 1 }, {}]);
+  assert.ok(s.players[0].x > PLATFORMS.at(-1).x + 30);
   assert.equal(s.camera.focus, 0);
   assert.equal(s.camera.x, x);
   assert.equal(s.camera.scale, 1);
-  tick(s, 3, () => [{ move: -1 }, {}]);
+  tick(s, 3, () => [{ move: 1 }, {}]);
   assert.ok(s.camera.y > high);
   assert.equal(s.camera.x, INTERIOR.center);
 });

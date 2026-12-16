@@ -4,7 +4,6 @@ import {
   WORLD,
   PYRAMID as P,
   PLATFORMS,
-  LEVELS,
   ENTRANCE as E,
   leftWall,
   rightWall,
@@ -89,32 +88,14 @@ function drawInterior(ctx, s) {
   ctx.save();
   ctx.beginPath();
   ctx.moveTo(leftWall(top), top);
-  ctx.lineTo(rightWall(top), top);
-  ctx.lineTo(rightWall(bottom), bottom);
+  for (let y = top + 20; y < bottom; y += 20) ctx.lineTo(leftWall(y), y);
   ctx.lineTo(leftWall(bottom), bottom);
+  ctx.lineTo(rightWall(bottom), bottom);
+  for (let y = bottom - 20; y > top; y -= 20) ctx.lineTo(rightWall(y), y);
+  ctx.lineTo(rightWall(top), top);
   ctx.closePath();
   ctx.clip();
   masonry(ctx, s, '#29332f', '#b99b6230');
-  // Architectural bays are a full 660-pixel playfield high. They never collide.
-  for (const [i, y] of LEVELS.entries()) {
-    const lx = leftWall(y) + 78,
-      rx = rightWall(y) - 78;
-    ctx.strokeStyle = '#bd9e5e44';
-    ctx.lineWidth = 6;
-    ctx.beginPath();
-    ctx.moveTo(lx, y - 640);
-    ctx.lineTo(rx, y - 640);
-    ctx.stroke();
-    for (const x of [lx + 20, rx - 20]) {
-      ctx.fillStyle = '#18272288';
-      ctx.fillRect(x - 25, y - 610, 50, 590);
-      s.assets.sandstone(ctx, x - 10, y - 580, 20, 550);
-      s.assets.sandstone(ctx, x - 20, y - 580, 40, 12, true);
-      s.assets.sandstone(ctx, x - 20, y - 32, 40, 12, true);
-      s.assets.glyph(ctx, x, y - 470, ['eye', 'wave', 'sun', 'ankh', 'scarab'][i], '#b29d66', 23);
-      s.assets.torch(ctx, x + (x < 1320 ? 45 : -45), y - 290, s.motion?.matches ? 0 : s.time + x);
-    }
-  }
   for (const p of PLATFORMS) {
     ctx.fillStyle = '#0c191a55';
     ctx.fillRect(p.x + 5, p.y + p.h, p.w, 5);
@@ -136,10 +117,11 @@ function drawInterior(ctx, s) {
   ctx.strokeStyle = '#a99162';
   ctx.lineWidth = 12;
   ctx.beginPath();
-  ctx.moveTo(leftWall(top), top);
-  ctx.lineTo(leftWall(bottom), bottom);
-  ctx.moveTo(rightWall(top), top);
-  ctx.lineTo(rightWall(bottom), bottom);
+  for (const wall of [leftWall, rightWall]) {
+    ctx.moveTo(wall(top), top);
+    for (let y = top + 20; y < bottom; y += 20) ctx.lineTo(wall(y), y);
+    ctx.lineTo(wall(bottom), bottom);
+  }
   ctx.stroke();
   ctx.fillStyle = '#091719';
   ctx.fillRect(E.gate.x + 10, E.gate.y + 10, 100, E.gate.h - 10);

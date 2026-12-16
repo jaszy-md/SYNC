@@ -9,8 +9,8 @@ Start met `npm run stage3`. `npm run stage3:diamond` neemt eerdere diamanten mee
 - Aanpasbare rollen **Ancient Knowledge** en **Mechanical Strength**. Namen, symbolen, ontvangstregels, skills en weaknesses staan centraal in `src/stages/stage03/egyptPowers.js`. De skillspagina gebruikt dezelfde descriptors. De huidige toepassing beperkt zich tot de entree; verdere krachten en puzzels kunnen later afzonderlijk worden ontworpen.
 - Eenvoudig gezamenlijk openingsmechanisme: speler A houdt de hendel vast; speler B draait het kettingwiel. Samen tillen zij het stenen blok geleidelijk op. De borging houdt de gedeeltelijke opening vast wanneer iemand loslaat. Kettingen, katrollen, stof en het bestaande steengeluid geven feedback. Dit is een introductie en levert geen task-completion op.
 - Spelers lopen daadwerkelijk door de opening. Daarna wordt het scherm donker en verschijnt het afzonderlijk getekende interieur met een onregelmatige onthulling van boven naar beneden. De camera wordt alleen onder volledige verduistering verplaatst; de spelers blijven fysiek op de bodem bij de deur staan. Terug naar de Sahara gebruikt dezelfde overgang.
-- Eén doorlopende wereld van 3300 × 2760 wereldpixels, vijf vloerhoogtes en vier beloopbare stenen trappen. De schuine buitenmuren vernauwen naar de top. De lege ruimten bevatten slechts enkele pilaren, fakkels en ornamenten.
-- De camera volgt beide spelers omhoog en omlaag op vaste schaal (1:1). Het interieur vult het beeld met steen en plaatselijke schuine muren; er is geen uitgezoomde piramidedoorsnede of Sahara achter het interieur. Bij het beklimmen van de trappen wacht de voorste speler aan de gedeelde beeldgrens op de partner. Een onverwachte grote val blijft fysiek en gebruikt een richtingaanwijzer voor een speler buiten beeld. Achtergrond en architectuur gebruiken vaste wereldcoördinaten.
+- Een afzonderlijk interieur van vijf verdiepingen, elk exact 660 pixels hoog: één volledig speelveld. De buitenpiramide bepaalt niet langer de afmetingen van de speelruimte. Veertig losse, zwevende balken vormen een testbare springroute naar boven. Smalle schuine zijstroken suggereren de piramidevorm.
+- De camera volgt beide spelers omhoog en omlaag op vaste schaal (1:1). Het interieur vult het beeld met steen en plaatselijke schuine muren; er is geen uitgezoomde piramidedoorsnede of Sahara achter het interieur. De camera schuift met een verticale dode zone geleidelijk mee, zonder elke sprong na te deinen. Er zijn geen camerablokkades op beweging of springen. Als spelers ver uiteen gaan, volgt de camera de bestuurde speler en krijgt de partner buiten beeld een richtingaanwijzer. Achtergrond en architectuur gebruiken vaste wereldcoördinaten.
 - Tussenscherm en skillspagina hebben een eigen Egyptische Canvas-/SVG-achtergrond. De bestaande opbouw en binnenkom-animatie van de characters blijven behouden.
 
 ## Bewust niet actief
@@ -21,17 +21,17 @@ De vorige reguliere tasks, secret task, vallen, relikwieën, mummie, stafopname,
 
 ## Besturing, herstel en ontwikkelpunten
 
-Bewegen, springen, bukken en interactie gebruiken de bestaande toetsen en controllers. De trappen worden met normale beweging belopen; springen is niet nodig. De korte ontvangstanimatie bij de krachtsteen blokkeert beweging volgens het bestaande Stage 02-patroon. Een fallback voorkomt dat een speler de krachttoekenning definitief kan missen.
+Bewegen, springen, bukken en interactie gebruiken de bestaande toetsen en controllers. De balken gebruiken normale sprongen en gewone rechthoekige botsingen aan bovenkant, onderkant en zijkanten. Loop van een rand om naar beneden te vallen. De bestaande spronghoogte en controllerindeling blijven behouden. De korte ontvangstanimatie bij de krachtsteen blokkeert beweging volgens het bestaande Stage 02-patroon. Een fallback voorkomt dat een speler de krachttoekenning definitief kan missen.
 
 De bestaande vier healthpunten, portalrespawn, tijdelijke immuniteit en volledige reset blijven beschikbaar. Gezamenlijk bereikte verdiepingen leveren veilige checkpoints op. Verzamelde sessiediamanten en gekozen characters blijven bij een reset behouden. De bestaande task-banner en diamantstatus-/beloningshooks blijven beschikbaar voor later.
 
-Autoplay in het pauzemenu toont uitsluitend deze basis: krachten ontvangen, entree openen en beide spelers via normale inputs naar boven laten lopen. Stoppen geeft de besturing terug. Er worden geen taken geforceerd of spelers geteleporteerd. De tests lopen dezelfde route daarna ook terug omlaag.
+Autoplay in het pauzemenu toont uitsluitend deze basis: krachten ontvangen, entree openen en beide spelers via normale bewegings- en spronginputs naar boven laten springen. Stoppen geeft de besturing terug. Er worden geen taken geforceerd of spelers geteleporteerd. De tests laten beide spelers op iedere balk landen en daarna via dezelfde route weer afdalen.
 
 De bestaande ontwikkelshortcuts blijven compatibel: `counterweight` verwijst nu naar de eerste verdieping, `solar` naar het middendeel, `secret` naar de begane grond en `chamber` naar de bovenste verdieping. Deze expliciete ontwikkelpunten zijn geen normale levelovergangen.
 
 ## Bestanden
 
-- `foundationLayout.js`: geometrie, traptreden, schuine wanden en gereserveerde ontwerpruimte.
+- `foundationLayout.js`: schermhoge verdiepingen, losse balken, smalle zijwanden en gereserveerde ontwerpruimte.
 - `foundationView.js`, `foundationEntranceView.js`: Sahara, sobere architectuur en openingsmechanisme.
 - `entranceMechanism.js`: gezamenlijke introductie zonder task-completion.
 - `egyptPowers.js`, `egyptEnergy.js`: configureerbare rollen en adapter voor de bestaande energie-animatie.
@@ -39,4 +39,4 @@ De bestaande ontwikkelshortcuts blijven compatibel: `counterweight` verwijst nu 
 - `egyptMenuBackdrop.js`, `assets/egypt-surround.svg`: eigen Egyptische presentatie.
 - Gekoppelde UI: alleen Egyptische branches in intro, briefing, controls en `egyptTheme.css`.
 
-Geen nieuwe dependencies en geen wijzigingen aan de CI-configuratie. Bestaande puzzelmodules en oudere screenshots blijven bewaard. De nieuwe opnames en validatie staan in [revisie 5](revision5/README.md).
+Geen nieuwe dependencies en geen wijzigingen aan de CI-configuratie. Bestaande puzzelmodules en oudere screenshots blijven bewaard. De nieuwe opnames en validatie staan in [revisie 6](revision6/README.md).

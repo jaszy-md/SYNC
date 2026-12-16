@@ -7,14 +7,10 @@ export const LEVELS = Array.from(
   { length: INTERIOR.floors },
   (_, i) => WORLD.ground - i * INTERIOR.floorHeight,
 );
-// Broad lower floors; a gentle, continuous bend only near the upper floor.
-const taperStart = LEVELS[3],
-  taperSpan = taperStart - WORLD.top;
-export const CROWN = { tip: WORLD.top - (518 * taperSpan) / 140 };
-export const interiorHalfWidth = (y) => {
-  const t = Math.max(0, (taperStart - y) / taperSpan);
-  return Math.max(0, t <= 1 ? 588 - 70 * t * t : 518 - 140 * (t - 1));
-};
+// Rendering and collisions share one fixed world-space pyramid, including its apex.
+export const CROWN = { tip: -420, slope: 1.85 };
+export const outerHalfWidth = (y) => Math.max(0, (y - CROWN.tip) * CROWN.slope);
+export const interiorHalfWidth = (y) => Math.min(588, outerHalfWidth(y));
 export const leftWall = (y) => INTERIOR.center - interiorHalfWidth(y);
 export const rightWall = (y) => INTERIOR.center + interiorHalfWidth(y);
 export const exteriorLeftWall = (y) =>
@@ -26,6 +22,7 @@ export const ENTRANCE = {
   gate: rect(760, 2470, 72, 130),
   roof: rect(675, 2450, 200, 22),
   insideX: 860,
+  innerHeader: rect(744, 2460, 104, 18),
 };
 export const GROUND = rect(0, WORLD.ground, WORLD.width, WORLD.height - WORLD.ground);
 // Solid rectangular beams: top, underside and side collisions use shared physics.
@@ -60,17 +57,19 @@ export function foundationSolids(entrance, scene = 'exterior') {
   return [
     GROUND,
     ...PLATFORMS,
-    ENTRANCE.roof,
+    scene === 'interior' ? ENTRANCE.innerHeader : ENTRANCE.roof,
     {
       ...rect(
         scene === 'interior' ? ENTRANCE.gate.x - 10 : ENTRANCE.gate.x + ENTRANCE.gate.w - 2,
-        WORLD.ground - 200,
+        ENTRANCE.gate.y,
         12,
-        200,
+        ENTRANCE.gate.h,
       ),
       id: 'doorway-threshold',
     },
-    { ...ENTRANCE.gate, y: ENTRANCE.gate.y - entrance.progress * (ENTRANCE.gate.h + 18) },
+    ...(scene === 'interior'
+      ? []
+      : [{ ...ENTRANCE.gate, y: ENTRANCE.gate.y - entrance.progress * (ENTRANCE.gate.h + 18) }]),
   ];
 }
 export function resolvePyramidWalls(p) {

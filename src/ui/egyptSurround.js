@@ -1,36 +1,21 @@
 import { PYRAMID_STONE as STONE } from '../stages/stage03/pyramidPalette.js';
-import { WORLD, LEVELS } from '../stages/stage03/foundationLayout.js';
-const clamp = (n) => Math.max(0, Math.min(1, n));
+import { CROWN } from '../stages/stage03/foundationLayout.js';
+import { drawPyramidSky } from '../stages/stage03/pyramidSky.js';
 // A single triangular silhouette outside the playfield, with no separate roof.
 export function surroundGeometry(rect, viewportHeight, cameraY) {
-  const progress = clamp((WORLD.ground - 330 - cameraY) / (WORLD.ground - LEVELS.at(-1)));
-  const upperHalf = rect.width * (0.6 - 0.12 * progress),
-    lowerHalf = rect.width * (0.95 - 0.12 * progress);
-  const originalSlope = (lowerHalf - upperHalf) / rect.height;
-  // Reveal the apex during the last floor, entirely in the surrounding background.
-  // The room, camera scale and collision geometry keep their existing dimensions.
-  const ascent = clamp((LEVELS[3] - 200 - cameraY) / (LEVELS[3] - 200 - LEVELS.at(-1) - 20));
-  const reveal = ascent * ascent * (3 - 2 * ascent);
-  const hiddenTip = rect.top - upperHalf / originalSlope;
-  const visibleTip = Math.max(12, Math.min(42, rect.top * 0.22));
-  const tip = { x: rect.left + rect.width / 2, y: hiddenTip + (visibleTip - hiddenTip) * reveal };
-  const slope = lowerHalf / (rect.top + rect.height - tip.y);
-  const baseY = Math.max(viewportHeight + 180, rect.top + rect.height + 180),
-    half = (baseY - tip.y) * slope;
+  const scale = rect.width / 1200;
+  const tip = { x: rect.left + rect.width / 2, y: rect.top + (330 + CROWN.tip - cameraY) * scale };
+  const baseY = Math.max(viewportHeight + 180, rect.top + rect.height + 180);
+  const half = (baseY - tip.y) * CROWN.slope;
   return {
     tip,
     left: { x: tip.x - half, y: baseY },
     right: { x: tip.x + half, y: baseY },
-    progress,
   };
 }
 function drawSurround(ctx, width, height, rect, cameraY) {
-  const p = surroundGeometry(rect, height, cameraY),
-    sky = ctx.createLinearGradient(0, 0, 0, height);
-  sky.addColorStop(0, '#2c3546');
-  sky.addColorStop(1, '#c7a375');
-  ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, width, height);
+  const p = surroundGeometry(rect, height, cameraY);
+  drawPyramidSky(ctx, { x: 0, y: 0, w: width, h: height });
   ctx.save();
   ctx.beginPath();
   ctx.moveTo(p.tip.x, p.tip.y);
@@ -119,6 +104,7 @@ export function createEgyptSurround(app) {
       dirty = false;
     }
     if (!rect.width || !rect.height) return;
+    frame.viewport = { top: rect.top, height: innerHeight, scale: rect.width / 1200 };
     canvas.hidden = false;
     canvas.style.opacity = String(frame.doorTransition?.surroundOpacity ?? 1);
     canvas.dataset.cameraY = String(frame.camera.y);

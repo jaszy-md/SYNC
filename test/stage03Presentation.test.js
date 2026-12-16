@@ -1,3 +1,4 @@
+import { CROWN, outerHalfWidth, INTERIOR } from '../src/stages/stage03/foundationLayout.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PyramidCamera } from '../src/stages/stage03/pyramidCamera.js';
@@ -72,11 +73,11 @@ test('render interpolation keeps camera and both characters in the same frame wi
     state,
   );
 });
-test('surround is a single straight triangle outside the game window at every camera height', () => {
+test('surround and cutaway follow one straight triangle at every camera height', () => {
   const rect = { left: 200, top: 86, width: 1200, height: 660 };
   for (const cameraY of [2330, 1000, -100]) {
     const p = surroundGeometry(rect, 920, cameraY);
-    assert.ok(p.tip.y < rect.top);
+    assert.equal(p.tip.y, rect.top + 330 + CROWN.tip - cameraY);
     assert.equal(p.tip.x, 800);
     assert.equal(p.left.y, p.right.y);
     assert.ok(p.left.x < rect.left);
@@ -86,7 +87,7 @@ test('surround is a single straight triangle outside the game window at every ca
   }
 });
 
-test('the apex becomes visible above the room only at the end of the climb', () => {
+test('the fixed world apex becomes visible at the end of the climb', () => {
   for (const rect of [
     { left: 230, top: 120, width: 1200, height: 660 },
     { left: 40, top: 86, width: 900, height: 495 },
@@ -95,7 +96,7 @@ test('the apex becomes visible above the room only at the end of the climb', () 
     assert.ok(surroundGeometry(rect, 920, 1000).tip.y < 0);
     for (const y of [-48, -163, -370]) {
       const p = surroundGeometry(rect, 920, y);
-      assert.ok(p.tip.y >= 12 && p.tip.y < rect.top);
+      assert.ok(p.tip.y >= 12 && p.tip.y < rect.top + rect.height);
       assert.equal(p.tip.x, rect.left + rect.width / 2);
     }
     let previous = surroundGeometry(rect, 920, 420).tip.y;
@@ -104,6 +105,21 @@ test('the apex becomes visible above the room only at the end of the climb', () 
       assert.ok(next >= previous - 1e-8, 'the apex enters continuously');
       assert.ok(next - previous < 10, 'no sudden reveal');
       previous = next;
+    }
+  }
+});
+
+test('background silhouette, stone clipping and collision limits share fixed world geometry', () => {
+  const rect = { left: 200, top: 86, width: 900, height: 495 },
+    scale = rect.width / 1200;
+  for (const cameraY of [-160, 0, 620, 1940]) {
+    const p = surroundGeometry(rect, 920, cameraY);
+    const slope = (p.right.x - p.tip.x) / (p.right.y - p.tip.y);
+    for (const y of [-200, -40, 300]) {
+      const screenY = rect.top + (330 + y - cameraY) * scale;
+      const edge = p.tip.x - (screenY - p.tip.y) * slope;
+      const worldLeft = INTERIOR.center - outerHalfWidth(y);
+      assert.ok(Math.abs(edge - (rect.left + (worldLeft - 720) * scale)) < 1e-8);
     }
   }
 });

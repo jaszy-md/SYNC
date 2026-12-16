@@ -1,3 +1,4 @@
+import { drawPyramidSky } from './pyramidSky.js';
 import { drawDoorway } from './pyramidDoorway.js';
 import { PYRAMID_STONE as STONE } from './pyramidPalette.js';
 import { drawEntrance } from './foundationEntranceView.js';
@@ -7,8 +8,9 @@ import {
   PYRAMID as P,
   PLATFORMS,
   ENTRANCE as E,
-  leftWall,
-  rightWall,
+  CROWN,
+  outerHalfWidth,
+  INTERIOR,
   exteriorLeftWall,
 } from './foundationLayout.js';
 import { polygon } from './egyptAssets.js';
@@ -84,20 +86,30 @@ function masonry(ctx, s, color, line) {
   }
 }
 function drawInterior(ctx, s) {
-  masonry(ctx, s, STONE.face, STONE.joints);
-  const top = s.camera.y - 350,
-    bottom = s.camera.y + 350;
+  const top = s.camera.y - 330,
+    bottom = s.camera.y + 330;
+  const viewport = s.viewport ?? { top: 0, height: 660, scale: 1 };
+  drawPyramidSky(
+    ctx,
+    { x: s.camera.x - 600, y: top, w: 1200, h: 660 },
+    top - viewport.top / viewport.scale,
+    top + (viewport.height - viewport.top) / viewport.scale,
+  );
   ctx.save();
   ctx.beginPath();
-  ctx.moveTo(leftWall(top), top);
-  for (let y = top + 20; y < bottom; y += 20) ctx.lineTo(leftWall(y), y);
-  ctx.lineTo(leftWall(bottom), bottom);
-  ctx.lineTo(rightWall(bottom), bottom);
-  for (let y = bottom - 20; y > top; y -= 20) ctx.lineTo(rightWall(y), y);
-  ctx.lineTo(rightWall(top), top);
+  ctx.moveTo(INTERIOR.center, CROWN.tip);
+  ctx.lineTo(INTERIOR.center - outerHalfWidth(bottom), bottom);
+  ctx.lineTo(INTERIOR.center + outerHalfWidth(bottom), bottom);
   ctx.closePath();
   ctx.clip();
   masonry(ctx, s, STONE.face, STONE.joints);
+  ctx.fillStyle = STONE.shadow;
+  ctx.beginPath();
+  ctx.moveTo(INTERIOR.center, CROWN.tip);
+  ctx.lineTo(INTERIOR.center + outerHalfWidth(bottom) * 0.22, bottom);
+  ctx.lineTo(INTERIOR.center + outerHalfWidth(bottom), bottom);
+  ctx.closePath();
+  ctx.fill();
   for (const p of PLATFORMS) {
     ctx.fillStyle = '#0c191a55';
     ctx.fillRect(p.x + 5, p.y + p.h, p.w, 5);
@@ -115,20 +127,12 @@ function drawInterior(ctx, s) {
     WORLD.height - WORLD.ground,
     true,
   );
-  ctx.restore();
-  ctx.strokeStyle = STONE.edge;
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  for (const wall of [leftWall, rightWall]) {
-    ctx.moveTo(wall(top), top);
-    for (let y = top + 20; y < bottom; y += 20) ctx.lineTo(wall(y), y);
-    ctx.lineTo(wall(bottom), bottom);
-  }
-  ctx.stroke();
   drawDoorway(ctx, s, E.gate);
   for (const x of [E.gate.x - 12, E.gate.x + E.gate.w])
     s.assets.sandstone(ctx, x, E.gate.y, 12, E.gate.h);
-  s.assets.sandstone(ctx, E.gate.x - 16, E.gate.y - 10, E.gate.w + 32, 18, true);
+  const header = E.innerHeader;
+  s.assets.sandstone(ctx, header.x, header.y, header.w, header.h, true);
+  ctx.restore();
 }
 function drawExterior(ctx, s) {
   drawSahara(ctx);

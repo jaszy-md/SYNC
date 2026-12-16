@@ -12,6 +12,7 @@ import {
   LEVELS,
   PLATFORMS,
   FLOORS,
+  outerHalfWidth,
   leftWall,
   rightWall,
   resolvePyramidWalls,
@@ -105,14 +106,8 @@ test('full-height floors keep broad playable rooms while the pyramid tapers to a
   assert.equal(widths[1], widths[0]);
   assert.equal(widths[2], widths[0]);
   assert.equal(widths[3], widths[0]);
-  assert.ok(widths.at(-1) > 1100 && widths.at(-1) < widths[0]);
-  const epsilon = 0.01,
-    bend = LEVELS[3];
-  assert.ok(
-    Math.abs(leftWall(bend + epsilon) - leftWall(bend - epsilon)) < 0.001,
-    'upper taper starts without a roof kink',
-  );
-  assert.ok(CROWN.tip < WORLD.top);
+  assert.equal(widths.at(-1), 1176);
+  assert.ok(CROWN.tip < LEVELS.at(-1));
   assert.equal(leftWall(CROWN.tip), INTERIOR.center);
   assert.equal(rightWall(CROWN.tip), INTERIOR.center);
   for (const beam of PLATFORMS) {
@@ -377,4 +372,41 @@ test('interior camera scrolls vertically, keeps horizontal framing fixed and nev
   tick(s, 3, () => [{ move: 1 }, {}]);
   assert.ok(s.camera.y > high);
   assert.equal(s.camera.x, INTERIOR.center);
+});
+
+test('falling inside never lands on the invisible raised entrance block or exterior roof', () => {
+  const s = make();
+  s.devSkip('lower');
+  assert.ok(!s.solids.some((r) => r.y === E.gate.y - (E.gate.h + 18)));
+  assert.ok(!s.solids.includes(E.roof));
+  for (const x of [772, 840, 910, 1300]) {
+    stand(s, 0, x, 2200);
+    s.players[0].grounded = false;
+    for (let i = 0; i < 120 * 3; i++) {
+      s.update(DT, [{}, {}]);
+      const p = s.players[0];
+      if (p.grounded)
+        assert.ok(
+          [s.solids[0], ...PLATFORMS, E.innerHeader].some(
+            (r) => Math.abs(p.y + p.h - r.y) < 0.01 && p.x < r.x + r.w && p.x + p.w > r.x,
+          ),
+          'every landing has a visible supporting surface',
+        );
+    }
+  }
+});
+test('the clipped sky corners cannot be entered by walking or jumping', () => {
+  const s = make();
+  s.devSkip('upper');
+  for (const x of [700, 1910]) {
+    stand(s, 0, x, -160);
+    s.players[0].grounded = false;
+    for (let i = 0; i < 180; i++) {
+      s.update(DT, [{ move: x < 1320 ? -1 : 1, jump: i === 0 }, {}]);
+      const p = s.players[0],
+        half = outerHalfWidth(p.y);
+      assert.ok(p.x >= INTERIOR.center - half + 7.99);
+      assert.ok(p.x + p.w <= INTERIOR.center + half - 7.99);
+    }
+  }
 });

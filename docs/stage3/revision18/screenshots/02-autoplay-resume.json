@@ -1,0 +1,15 @@
+{
+  "startIndices": [
+    20,
+    20
+  ],
+  "endIndices": [
+    40,
+    40
+  ],
+  "retainedHealth": 2,
+  "finalFeet": [
+    -40,
+    -40
+  ]
+}

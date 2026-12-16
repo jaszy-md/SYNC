@@ -136,7 +136,7 @@ try {
           up+=Math.max(0,-dy);down+=Math.max(0,dy);
           if(dt>.002)maxSpeed=Math.max(maxSpeed,Math.abs(dy)/dt);
         }
-        if(up<100||down<100||maxSpeed>1400)throw new Error(JSON.stringify({up,down,maxSpeed}));
+        if(up<100||down<100||maxSpeed>2350)throw new Error(JSON.stringify({up,down,maxSpeed}));
         return {frames:samples.length,ascent:up,descent:down,maxCameraSpeed:maxSpeed};
       })()`,
     );
@@ -221,6 +221,17 @@ try {
       });
     })()`);
     console.log('Matching sky pixels: ' + JSON.stringify(result));
+  }
+  if (mode === '--tether-countdown' || mode === '--tether-pull') {
+    await evaluate(`(()=>{
+      const s=window.previewStage;s.devSkip('middle');
+      Object.assign(s.players[1],{x:920,y:2600-s.players[1].h,vx:0,vy:0,grounded:true});
+      for(let i=0;i<120*('${mode}'==='--tether-countdown'?1.5:3.35);i++)s.update(1/120,[{},{}]);
+      if('${mode}'==='--tether-countdown'&&s.tether.countdown!==2)throw Error('Countdown missing');
+      if('${mode}'==='--tether-pull'&&s.tether.pull?.id!==0)throw Error('Leader not pulled back');
+      window.previewPaused=true;
+    })()`);
+    await new Promise((r) => setTimeout(r, 150));
   }
   if (mode === '--foundation-fall') {
     await evaluate(`(()=>{

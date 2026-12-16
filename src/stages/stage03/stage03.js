@@ -1,4 +1,5 @@
 import { anubisAssets } from './anubisAssets.js';
+import { DoorSpikeTrap, SpikeDeath, partnerRespawn } from './doorSpikeTrap.js';
 import { PyramidAtmosphere, drawPyramidAtmosphere } from './pyramidAtmosphere.js';
 import { drawAnubisSpeech } from './scalesOfAnubis.js';
 import { ScalesOfAnubis } from './scalesOfAnubis.js';
@@ -51,6 +52,7 @@ export class Stage3 {
     this.scalesEnabled = scalesEnabled;
     this.scales = scalesEnabled ? new ScalesOfAnubis() : null;
     this.atmosphere = new PyramidAtmosphere();
+    this.doorSpikes = new DoorSpikeTrap();
     this.assets = { ...egyptAssets, ...anubisAssets, ...assets };
     this.motion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
     this.players = characters.map(
@@ -188,6 +190,7 @@ export class Stage3 {
       }
       if (p.y > WORLD.height && this.hurt(p.id)) return;
     }
+    this.doorSpikes.update(dt, this);
     if (this.inside.every(Boolean)) {
       if (this.checkpoints[0].x < E.gate.x)
         this.checkpoints = [
@@ -257,11 +260,30 @@ export class Stage3 {
     this.secretAt = this.time;
     this.rewardFlight = { ...point, t: 0 };
   }
-  hurt(id) {
+  hurt(id, { spikeDeath = false } = {}) {
     const h = this.health[id];
     if (h.invulnerable > 0 || this.respawns[id]?.active) return false;
     h.value--;
     gateSounds.stone(0.2);
+    if (spikeDeath) {
+      const p = this.players[id];
+      Object.assign(p, { vx: 0, vy: 0, grounded: true, interactPoseMs: 0, shootPoseMs: 0 });
+      h.invulnerable = 2;
+      this.tether.reset();
+      this.respawns[id] = new SpikeDeath(() => {
+        if (h.value <= 0) {
+          this.reset();
+          return;
+        }
+        const cp = partnerRespawn(this, id);
+        Object.assign(p, { x: cp.x, y: cp.y - p.h, vx: 0, vy: 0, grounded: true });
+        this.inside[id] = true;
+        h.invulnerable = 2;
+        this.respawns[id] = new PortalOpening({ local: true });
+        this.capturePreviousFrame();
+      });
+      return false;
+    }
     if (h.value <= 0) {
       this.reset();
       return true;

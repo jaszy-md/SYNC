@@ -325,10 +325,23 @@ try {
         }
         if(!reached)throw Error('SYNC not reached through real panel controls');s.stopAutoplay();
       }
-      if('${mode}'==='--anubis-world'){
+      if(['--anubis-world','--anubis-spikes','--anubis-spikes-return'].includes('${mode}')){
         s.startAutoplay();for(let i=0;i<120*40&&s.scales.gateProgress<1;i++)s.update(1/120,[]);
         if(!s.scales.done||s.scales.gateProgress<1||!Number.isFinite(s.taskTimes[1]))throw Error('World reward did not complete');
         s.stopAutoplay();for(let i=0;i<35;i++)s.update(1/120,[{},{}]);
+      }
+      if('${mode}'==='--anubis-spikes'||'${mode}'==='--anubis-spikes-return'){
+        Object.assign(s.players[1],{x:1720,y:2336-s.players[1].h,grounded:true,vx:0,vy:0});
+        Object.assign(s.players[0],{x:1870,y:2390-s.players[0].h,grounded:false,vx:0,vy:0});
+        for(let i=0;i<240;i++){
+          s.update(1/120,[{},{}]);
+          if(s.respawns[0]?.constructor.name==='SpikeDeath'&&s.respawns[0].elapsed>.3)break;
+        }
+        if(s.health[0].value!==3||s.respawns[0]?.constructor.name!=='SpikeDeath')throw Error('Spike death missing');
+        if('${mode}'==='--anubis-spikes-return'){
+          for(let i=0;i<240;i++)s.update(1/120,[{},{}]);
+          if(Math.abs(s.players[0].x-s.players[1].x)>100||s.health[0].value!==3)throw Error('Partner respawn failed');
+        }
       }
       window.previewPaused=true;
     })()`);

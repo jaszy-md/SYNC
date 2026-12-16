@@ -54,3 +54,11 @@ De volledige suite met 333 tests slaagde tijdens deze verbetering. Na de laatste
 Controllers zijn technisch gesimuleerd met de bestaande `InputManager`. Testen met fysieke controllers en echte spelers is nog nodig voor balansgevoel, ontdekbaarheid en moeilijkheid. Het getekende venster volgt de aangeleverde compositie in de eigen stijl; het is geen pixelkopie van de referentie.
 
 De gedeelde schemerkleur uit pyramidPalette.js wordt ook over het metselwerk en de stenen vloer van de achtergrondpiramide getekend. Lucht en zand blijven ongewijzigd. Zie [aansluitende schemerachtergrond](revision-02/10-matching-dim-surround-final.png). De zes presentatie-/cameratests en ESLint slagen.
+
+## Spikeval onder de bovendeur
+
+`doorSpikeTrap.js` bevat de verborgen drukval op de grond rechts van het deurplatform (x 1850–1908). Deze is actief na Task 1. Bij landen of betreden schieten vier spikes omhoog. Eén bestaand healthblokje gaat direct af; de speler staat kort stil, knippert rood en krijgt kruisogen. Deze presentatie gebruikt uitsluitend Stage 03 en de bestaande lokale respawninterface.
+
+Na de doodsanimatie wordt een vrije, ondersteunde positie naast de partner gezocht, inclusief de nieuwe stenen treden. Als de partner ook respawnt of er geen veilige plek is, geldt het bestaande checkpoint. Daarna volgt de bestaande lokale portal-/beschermingsanimatie. Bij het laatste healthblokje volgt na de doodsanimatie de bestaande volledige reset, met behoud van sessiediamanten. Spikes trekken weer in en immuniteit voorkomt herhaalde schade.
+
+Vier nieuwe tests controleren valdetectie, éénmalige schade, veilige landing, nabij de partner respawnen, immuniteit, laatste-healthreset en diamantbehoud. Alle twintig gerichte trap-, Anubis- en presentatietests slagen; ESLint en productiebuild ook. Echte browseropnames: [doodsanimatie](revision-03/01-spike-death.png) en [terug bij de partner](revision-03/02-partner-respawn.png). Reproduceerbaar via `--anubis-spikes` en `--anubis-spikes-return` in de bestaande screenshottool.

@@ -126,6 +126,7 @@ function drawInterior(ctx, s) {
   const header = E.innerHeader;
   s.assets.sandstone(ctx, header.x, header.y, header.w, header.h, true);
   drawAnubisWorld(ctx, s);
+  if (s.scales?.done) s.doorSpikes.draw(ctx);
   ctx.restore();
 }
 function drawExterior(ctx, s) {

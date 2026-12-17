@@ -156,32 +156,36 @@ test('the reader can resume and move puzzle blocks beside the wall panel while t
   assert.equal(g.tiles.indexOf(8), 6);
 });
 
-test('only lost pump pressure pauses the engaged wall puzzle and pumping resumes it automatically', () => {
+test('reader moves freely, only operates beside the panel, and pump pressure alone powers its appearance', () => {
   const s = atDoor(),
     g = s.entrance.glyph;
   s.update(dt, [{ interact: true }, { interact: true }]);
   g.select(2);
   tick(s, 180, (i) => [{}, { interact: i % 24 === 0 }]);
   assert.equal(g.visible, true);
-  const x = s.players[0].x;
-  for (let i = 0; i < 600; i++) {
-    // Brief grounding changes must not interrupt an engaged panel.
-    s.players[0].grounded = i % 2 === 0;
-    s.update(dt, [{ move: -1, jump: true }, { interact: i % 24 === 0 }]);
-    assert.equal(g.visible, true);
-    assert.equal(s.players[0].x, x);
-  }
-  tick(s, 360, () => [{ move: -1, jump: true }, {}]);
-  assert.equal(g.charge, 0);
+  const start = s.players[0].x;
+  tick(s, 120, (i) => [{ move: -1 }, { interact: i % 24 === 0 }]);
+  assert.ok(s.players[0].x < start - 100);
   assert.equal(g.visible, false);
-  assert.equal(g.engaged, true);
-  assert.equal(s.players[0].x, x);
-  assert.equal(g.move(7), false);
+  assert.equal(g.powered, true, 'walking away does not make the wall look unpowered');
+  assert.equal(g.move(7), false, 'reader cannot slide remotely');
   const saved = [...g.tiles];
+  for (let i = 0; i < 180 && s.players[0].x < start; i++)
+    s.update(dt, [{ move: 1 }, { interact: i % 24 === 0 }]);
   s.update(dt, [{}, { interact: true }]);
-  assert.equal(g.visible, true);
-  assert.deepEqual(g.tiles, saved);
+  assert.equal(g.visible, true, 'walking back activates input without another interaction');
   g.cursor = 7;
   s.update(dt, [{ crafting: { primary: true } }, {}]);
   assert.notDeepEqual(g.tiles, saved);
+  tick(s, 360);
+  assert.equal(g.powered, false, 'lost pressure restores rough stone appearance');
+  assert.equal(g.move(6), false);
+  const pausedX = s.players[0].x,
+    pausedTiles = [...g.tiles];
+  tick(s, 10, () => [{ move: 1 }, {}]);
+  assert.ok(s.players[0].x > pausedX, 'reader stays free while panel is inactive');
+  s.update(dt, [{}, { interact: true }]);
+  assert.equal(g.powered, true);
+  assert.equal(g.visible, true);
+  assert.deepEqual(g.tiles, pausedTiles);
 });

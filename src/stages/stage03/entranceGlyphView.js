@@ -125,7 +125,7 @@ export function drawEntranceGlyph(ctx, s) {
   s.assets.sandstone(ctx, f.x - 6, f.y - 6, f.w + 12, f.h + 12);
   ctx.fillStyle = '#756342';
   ctx.fillRect(f.x, f.y, f.w, f.h);
-  ctx.strokeStyle = p.solved ? '#a6f2d5' : p.visible ? '#64c9d4' : '#857444';
+  ctx.strokeStyle = p.solved ? '#a6f2d5' : p.powered ? '#64c9d4' : '#857444';
   ctx.lineWidth = 2;
   ctx.strokeRect(f.x + 3, f.y + 3, f.w - 6, f.h - 6);
   ctx.fillStyle = '#d5cc9f';
@@ -177,7 +177,9 @@ export function drawEntranceGlyph(ctx, s) {
       b.y + (Math.floor(a.from / 3) * (1 - ease) + Math.floor(a.to / 3) * ease) * b.cell,
     );
   }
-  if (p.phase === 'choose' || p.revealAge < GLYPH.revealDuration) drawStoneCover(ctx, p);
+  if (p.phase === 'slide' && !p.powered && !p.solved)
+    drawStoneCover(ctx, { ...p, phase: 'choose', revealAge: 0 });
+  else if (p.phase === 'choose' || p.revealAge < GLYPH.revealDuration) drawStoneCover(ctx, p);
   if (p.phase === 'slide' && p.revealAge >= GLYPH.revealDuration && p.visible && !p.solved) {
     ctx.strokeStyle = p.error > 0 ? '#e98d68' : '#dfc483';
     ctx.lineWidth = 2;

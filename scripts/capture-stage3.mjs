@@ -305,7 +305,7 @@ try {
       const s=window.previewStage;s.reset();s.startAutoplay();let reached=false;
       for(let i=0;i<120*90;i++){
         if(s.opening?.active)s.opening.update(1/120);else s.update(1/120,[]);const g=s.entrance.glyph;
-        if((['--entrance-glyph-open','--entrance-glyph-inputs','--entrance-glyph-panel-inputs'].includes('${mode}')&&g.visible&&g.phase==='slide'&&g.revealed)||
+        if((['--entrance-glyph-open','--entrance-glyph-inactive','--entrance-glyph-inputs','--entrance-glyph-panel-inputs'].includes('${mode}')&&g.visible&&g.phase==='slide'&&g.revealed)||
            ('${mode}'==='--entrance-glyph-crumble'&&g.visible&&g.phase==='slide'&&g.revealAge>.3)||
            (['--entrance-glyph-choice','--entrance-glyph-lever-cue','--entrance-glyph-wheel-lock','--entrance-glyph-door-inputs','--entrance-glyph-lock','--entrance-glyph-danger','--entrance-glyph-snakes','--entrance-glyph-snakes-kill'].includes('${mode}')&&g.visible&&g.phase==='choose')||
            ('${mode}'==='--entrance-glyph-solved'&&g.solved)||
@@ -485,6 +485,19 @@ try {
     console.log(
       'Wall panel regression passed: walk from door, helper pumps, mouse resumes and keyboard moves blocks.',
     );
+  }
+  if (mode === '--entrance-glyph-inactive') {
+    await evaluate(`(()=>{
+      const s=window.previewStage,g=s.entrance.glyph;
+      for(let i=0;i<360;i++)s.update(1/120,[{},{}]);
+      if(g.powered||g.visible)throw Error('Panel did not return to inactive stone');
+      const x=s.players[0].x;
+      for(let i=0;i<20;i++)s.update(1/120,[{move:-1},{}]);
+      if(s.players[0].x>=x)throw Error('Reader cannot move while inactive');
+      if(g.move(7))throw Error('Inactive stones can move');
+      window.previewPaused=true;
+    })()`);
+    console.log('Inactive stone panel and free reader movement passed.');
   }
   if (mode === '--entrance-glyph-inputs') {
     const pause = (ms) => new Promise((r) => setTimeout(r, ms));

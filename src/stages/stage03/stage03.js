@@ -205,8 +205,9 @@ export class Stage3 {
         interact: false,
         shoot: false,
       };
-    } else if (this.entrance.glyph.busy)
+    } else if (this.entrance.glyph.visible && this.entrance.glyph.phase === 'choose')
       inputs[0] = { ...inputs[0], move: 0, jump: false, crouch: false };
+    else if (this.entrance.glyph.visible) inputs[0] = { ...inputs[0], jump: false, crouch: false };
     if (
       this.entrance.done &&
       this.players.every((p) => this.atDoor(p)) &&

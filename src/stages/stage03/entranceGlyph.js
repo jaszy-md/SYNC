@@ -70,7 +70,7 @@ export class EntranceGlyph {
   solvedAge = 0;
   error = 0;
   get busy() {
-    return this.visible || this.engaged;
+    return this.visible;
   }
   get engaged() {
     return this.autoOpen && !this.approaching && this.phase === 'slide' && !this.solved;
@@ -78,13 +78,20 @@ export class EntranceGlyph {
   get revealed() {
     return this.revealAge >= GLYPH.revealDuration;
   }
+  get powered() {
+    return this.phase === 'slide' && this.charge > 0 && !this.solved;
+  }
+  atPanel(s) {
+    const p = s.players[0];
+    return p.grounded && !s.respawns[0]?.active && inReach(p, GLYPH.frame, 35);
+  }
   canRead(s) {
     return s.powers.granted && s.powers.definitions[0].id === 'ancient-knowledge';
   }
   near(s) {
     const p = s.players[0];
     return (
-      (p.grounded || this.engaged) &&
+      p.grounded &&
       !s.respawns[0]?.active &&
       (inReach(p, GLYPH.interaction, 22) || (this.phase === 'slide' && inReach(p, GLYPH.frame, 35)))
     );
@@ -157,6 +164,9 @@ export class EntranceGlyph {
       this.phase !== 'slide' ||
       this.revealAge < GLYPH.revealDuration ||
       this.charge <= 0 ||
+      !this.stage ||
+      !this.canRead(this.stage) ||
+      !this.atPanel(this.stage) ||
       this.solved ||
       this.slide
     )
@@ -217,13 +227,13 @@ export class EntranceGlyph {
       this.autoOpen &&
       !this.approaching &&
       this.phase === 'slide' &&
-      inReach(reader, GLYPH.frame, 35) &&
+      this.atPanel(s) &&
       this.charge > 0
     )
       this.visible = true;
     if (this.phase === 'slide')
       this.revealAge = Math.min(GLYPH.revealDuration, this.revealAge + dt);
-    if (this.slide && this.charge > 0 && this.canRead(s) && this.near(s)) {
+    if (this.slide && this.charge > 0 && this.canRead(s) && this.atPanel(s)) {
       this.slide.age += dt;
       if (this.slide.age >= 0.18) {
         this.slide = null;
@@ -238,7 +248,8 @@ export class EntranceGlyph {
       }
     }
     if (this.approaching) return;
-    if (!this.canRead(s) || !this.near(s) || (this.phase === 'slide' && this.charge <= 0)) {
+    const inPosition = this.phase === 'slide' ? this.atPanel(s) : this.near(s);
+    if (!this.canRead(s) || !inPosition || (this.phase === 'slide' && this.charge <= 0)) {
       this.close(false);
       return;
     }

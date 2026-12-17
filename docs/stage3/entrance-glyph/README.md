@@ -4,13 +4,13 @@ De entree gebruikt de rollen **Ancient Knowledge** (slot 0) en **Mechanical Stre
 
 ## De drie puzzels
 
-Op de deur staan `𓆗 𓋩 𓃹` horizontaal naast elkaar, duidelijk zichtbaar boven de spelers. De lezer kiest eerst een hiëroglief op de deur. Klikken wijst een teken aan; de aparte **KIES**-optie bevestigt. Met keyboard/controller gebruikt de lezer links/rechts (omhoog/omlaag werkt ook) en de primaire knop. De selectie gebruikt een zachte gouden markering en een KIES-inscriptie met Egyptische versiering; er is geen rechthoekige moderne selectieknop. Deze keuze bepaalt de foto in het rechterpaneel; dat paneel bevat geen tekenkeuze meer. De drie deurtekens zijn duidelijker zichtbaar. Iedere foto heeft zijn eigen bewaarde 3×3-stand: acht schuifstenen en een lege plek, aanvankelijk zes legale schuiven van de oplossing.
+Op de deur staan `𓆗 𓋩 𓃹` horizontaal naast elkaar, duidelijk zichtbaar boven de spelers. De lezer kiest eerst een hiëroglief op de deur. Klikken wijst een teken aan; de aparte **KIES**-optie bevestigt. Met keyboard/controller gebruikt de lezer links/rechts (omhoog/omlaag werkt ook) en de primaire knop. De selectie gebruikt een zachte gouden markering en een KIES-inscriptie met Egyptische versiering; er is geen rechthoekige moderne selectieknop. Na KIES loopt de lezer met gewone beweging automatisch naar het rechterpaneel; zodra de partner pompt activeert de puzzel zonder extra interactie. Deze keuze bepaalt de foto in het rechterpaneel; dat paneel bevat geen tekenkeuze meer. De drie deurtekens zijn duidelijker zichtbaar. Iedere foto heeft zijn eigen bewaarde 3×3-stand: acht schuifstenen en een lege plek, aanvankelijk zes legale schuiven van de oplossing.
 
-| Teken       | Regel in deze game | Gevolg na oplossen                                                                                                                                                                                               |
-| ----------- | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `𓆗` · cobra | Gevaar             | Een brede zandsteen valt over beide spelers. Na de inslag verliezen zij ieder één bestaand healthblokje en gebruiken zij de bestaande doods-/respawnpresentatie. Daarna kan de entree opnieuw worden geprobeerd. |
-| `𓋩` · zegel | Vergrendeling      | Het deurmechanisme wordt afgesloten, beweging stopt en GAME OVER verschijnt. Na een korte wachttijd start interactie een nieuwe poging; sessiediamanten blijven behouden.                                        |
-| `𓃹` · haas  | Openen             | Alleen het haasteken op de deur licht op. Het kettingwiel wordt vrijgegeven; de sterke speler kan het deurblok omhoog draaien.                                                                                   |
+| Teken       | Regel in deze game | Gevolg na oplossen                                                                                                                                                                                                                                     |
+| ----------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `𓆗` · cobra | Gevaar             | De drie onderste deurstenen worden donker. Slangen kruipen uit deze openingen naar beide spelers en vallen aan. Beiden verliezen één healthblokje en gebruiken de bestaande doods-/respawnpresentatie. Daarna kan de entree opnieuw worden geprobeerd. |
+| `𓋩` · zegel | Vergrendeling      | Het deurmechanisme wordt afgesloten, beweging stopt en GAME OVER verschijnt. Na een korte wachttijd start interactie een nieuwe poging; sessiediamanten blijven behouden.                                                                              |
+| `𓃹` · haas  | Openen             | Alleen het haasteken op de deur licht op. Het kettingwiel wordt vrijgegeven; de sterke speler kan het deurblok omhoog draaien.                                                                                                                         |
 
 Deze betekenissen zijn spelregels, geen vertaalreferentie voor historische hiërogliefen. Er staan bewust geen oplossingslabels op het keuzepaneel. De eerdere één-puzzelversie is als echte procesgeschiedenis behouden in [screenshots](screenshots/).
 
@@ -53,7 +53,7 @@ Autoplay pompt en kiest de haas via normale keuze-input, hervat de actuele schui
 - `entranceGlyph.js`: keuzes, eigen schuifstanden, druk, rolcontrole en invoer.
 - `entranceGlyphView.js`, `foundationEntranceView.js`: muurpaneel, foto’s, drie vage deurtekens en mechanische feedback.
 - `entranceSymbols.js`, `entrancePhotoAssets.js`: tekendefinities, vervangbare fallbacktekeningen en gecachte foto-uitsneden.
-- `entranceFailure.js`: vallende steen, schade, vergrendeling en game-over.
+- `entranceFailure.js`, `entranceSnakes.js`: donkere deurstenen, kruipende en aanvallende slangen, schade, vergrendeling en game-over.
 - `egyptPowerPresentation.js`, `egyptEnergy.js`, `egyptPowers.js`: geheime hintcyclus, groeianimatie en rolteksten.
 - `entranceMechanism.js`, `foundationAutoplay.js`, `stage03.js`: gerichte koppeling met bestaande besturing, health, herstel en presentatie.
 - `test/stage03EntranceChoices.test.js`: zeven extra integratietests voor de keuzes, gevolgen, rollen, hint en deurtransities. De eerdere entree-tests volgen de nieuwe keuze en geometrie.
@@ -112,6 +112,31 @@ Extra screenshotmodi: `--entrance-glyph-crumble` en `--entrance-glyph-wheel-lock
 
 ## Validatie
 
-De volledige suite heeft 358 geslaagde tests, inclusief bestaande Stage 01/02-tests. Na de laatste slotfeedback slagen alle 19 gerichte keuze-, onthullings-, ontvangst- en entreetests. De aanvullende tests controleren ook dat de besturing pas na de gelijktijdige teksten terugkomt, dat de drie deurtekens los gekozen en bevestigd worden, dat schuiven tijdens de onthulling geblokkeerd is en dat een vergrendeld wiel geen interactiehint toont. Alle drie de puzzels, hun verschillende gevolgen, afzonderlijk bewaarde standen, drukverlies, verkeerde rollen, hinttiming, groeipresentatie, health, reset en beide deurtransities zijn technisch gecontroleerd. ESLint en productiebuild slagen. De browsercontrole doorliep keyboard en muis plus twee gesimuleerde controllers, herhaald pompen en hervatten na drukverlies.
+De volledige suite heeft 365 geslaagde tests, inclusief bestaande Stage 01/02-tests. De 22 gerichte keuze-, onthullings-, ontvangst-, entree- en afwerkingstests slagen. Ook respawncamera-herstel is op 30, 60 en 120 fps getest. De aanvullende tests controleren ook dat de besturing pas na de gelijktijdige teksten terugkomt, dat de drie deurtekens los gekozen en bevestigd worden, dat schuiven tijdens de onthulling geblokkeerd is en dat een vergrendeld wiel geen interactiehint toont. Alle drie de puzzels, hun verschillende gevolgen, afzonderlijk bewaarde standen, drukverlies, verkeerde rollen, hinttiming, groeipresentatie, health, reset en beide deurtransities zijn technisch gecontroleerd. ESLint en productiebuild slagen. De browsercontrole doorliep keyboard en muis plus twee gesimuleerde controllers, herhaald pompen en hervatten na drukverlies.
 
 Fysieke controllers en echte spelers moeten de leesbaarheid, keuzehint en moeilijkheid nog beoordelen. Er zijn geen externe integratiegegevens of online assets nodig.
+
+## Vervolg: hendel, herstel en slangen uit de deur
+
+De blauwe hendel heeft een bronzen mechaniek, turquoise steen en een warme zandstenen voet. Hij pulseert als de lezer bij de deur of het paneel hulp nodig heeft. Het puzzelpaneel gebruikt warmere zandsteentinten. Bewegingen respecteren de voorkeur voor minder animatie.
+
+Na dood en teleport volgt de camera het herstel naar de partner; de afstandsteller blijft tijdens dit herstel uit. De lezer kan bij het muurpaneel blijven schuiven en later met muis of keyboard hervatten. De automatische wandeling na KIES gebruikt gewone beweging, geen teleport. Autoplay wacht op aankomst en hervat de actuele puzzelstand.
+
+Nieuwe modules: `entranceLeverView.js` en `entranceSnakes.js`. Gerichte tests staan in `stage03Refinements.test.js`, `stage03RespawnCamera.test.js` en de bestaande entree-testbestanden.
+
+Echte tussenstappen in [revision-05](revision-05/):
+
+1. [Beginsituatie](revision-05/01-before-lever-and-palette.png).
+2. [Hendel en warmere kleuren](revision-05/02-ornate-lever-and-warmer-panel.png).
+3. [Eerste slangenversie met vloerluik](revision-05/03-snakes-from-hatch.png).
+4. [Aanval en doodsfeedback in die tussenversie](revision-05/04-snakes-attack-and-death.png).
+5. [Camera volgt respawn](revision-05/05-respawn-camera-follow.png).
+6. [Schuiven bij het muurpaneel](revision-05/06-wall-panel-mouse-and-keyboard.png).
+
+Vervolgens is het vloerluik op verzoek vervangen door openingen in de onderste deurstenen. De huidige versie staat in [revision-06](revision-06/):
+
+1. [Automatische wandeling en actieve puzzel](revision-06/01-auto-walk-and-active-puzzle.png).
+2. [Donkere deurstenen en uitkruipende slangen](revision-06/02-snakes-door-stones.png).
+3. [Aanval vanuit de deur](revision-06/03-snakes-from-door-attack.png).
+
+De browsercontrole bevestigt KIES met een echte muisklik, laat de lezer zelfstandig lopen en openen terwijl alleen de helper pompt, en verschuift daarna een tegel met keyboard. Eerdere vloerluik- en vallende-steenbeelden blijven uitsluitend procesgeschiedenis.

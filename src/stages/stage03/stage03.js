@@ -69,6 +69,7 @@ export class Stage3 {
     );
     this.health = characters.map(() => ({ value: 4, max: 4, invulnerable: 0 }));
     this.respawns = [null, null];
+    this.respawnView = null;
     this.inside = [false, false];
     this.scene = 'exterior';
     this.doorTransition = null;
@@ -172,6 +173,7 @@ export class Stage3 {
     }
     if (this.entrance.failure) {
       this.entrance.failure.update(dt, this, inputs);
+      this.updateRespawnView(dt);
       return;
     }
     if (this.panel?.visible) {
@@ -242,6 +244,7 @@ export class Stage3 {
       this.rewardFlight.t += dt / 1.5;
       if (this.rewardFlight.t >= 1) this.rewardFlight = null;
     }
+    if (this.updateRespawnView(dt)) return;
     this.tether.update(dt, this);
     if (this.tether.view) {
       const below = this.tether.pull
@@ -259,6 +262,27 @@ export class Stage3 {
       p.x + p.w <= door.x + door.w - 2 &&
       Math.abs(p.y + p.h - WORLD.ground) < 3
     );
+  }
+  beginRespawnView(id) {
+    this.respawnView = { id, elapsed: 0 };
+    this.tether.reset();
+    this.camera.focus = id;
+    this.camera.velocityX = 0;
+    this.camera.velocityY = 0;
+    this.camera.fallFollow = 0;
+    this.camera.lastMoves = [0, 0];
+  }
+  updateRespawnView(dt) {
+    if (!this.respawnView) return false;
+    this.tether.reset();
+    this.respawnView.elapsed += dt;
+    const settled = this.camera.followRespawn(dt, this.players);
+    if (
+      !this.respawns.some((r) => r?.active) &&
+      ((settled && this.respawnView.elapsed > 0.5) || this.respawnView.elapsed > 3)
+    )
+      this.respawnView = null;
+    return true;
   }
   arriveThroughDoor(target) {
     this.tether.reset();
@@ -309,6 +333,7 @@ export class Stage3 {
         this.inside[id] = this.scene === 'interior';
         h.invulnerable = 2;
         this.respawns[id] = new PortalOpening({ local: true });
+        this.beginRespawnView(id);
         this.capturePreviousFrame();
       });
       return false;
@@ -323,6 +348,7 @@ export class Stage3 {
     this.inside[id] = this.scene === 'interior';
     h.invulnerable = 2;
     this.respawns[id] = new PortalOpening({ local: true });
+    this.beginRespawnView(id);
     return false;
   }
   reset() {
@@ -437,6 +463,7 @@ export class Stage3 {
       this.respawns[p.id]?.draw(ctx, [p]);
       ctx.restore();
     }
+    this.entrance.failure?.drawForeground?.(ctx, frame);
     if (this.scene === 'exterior') drawEgyptEnergy(ctx, frame);
     drawPyramidAtmosphere(ctx, frame);
     drawControlHints(

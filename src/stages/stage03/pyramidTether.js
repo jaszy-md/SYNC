@@ -34,6 +34,7 @@ export class PyramidTether {
       s.doorTransition ||
       s.opening?.active ||
       s.energy.locked ||
+      s.respawnView ||
       s.respawns.some((r) => r?.active)
     ) {
       this.reset();

@@ -127,6 +127,23 @@ export class PyramidCamera {
     this.fallFollow = 0;
     view.y = this.y;
   }
+  followRespawn(dt, players) {
+    const top = Math.min(...players.map((p) => p.y)),
+      bottom = Math.max(...players.map((p) => p.y + p.h));
+    const target = clamp((top + bottom) / 2 - 70, this.limits().top, this.limits().bottom);
+    const next = damp(this.y, target, this.velocityY, dt, 0.18, 2200);
+    this.y = clamp(next.value, this.limits().top, this.limits().bottom);
+    this.velocityY = next.velocity;
+    const x =
+      this.scene === 'interior'
+        ? INTERIOR.center
+        : clamp((players[0].x + players[1].x) / 2, 600, this.bounds.width - 600);
+    const nextX = damp(this.x, x, this.velocityX, dt, 0.18, 2200);
+    this.x = this.scene === 'interior' ? x : nextX.value;
+    this.velocityX = nextX.velocity;
+    this.fallFollow = 0;
+    return Math.abs(this.y - target) < 3 && Math.abs(this.x - x) < 3;
+  }
   edgeHints(players) {
     return players.flatMap((p) => {
       const q = this.point(p);

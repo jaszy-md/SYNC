@@ -7,11 +7,15 @@ const urls = {
 };
 const photos = new Map();
 // Original files stay intact. Normalize once to a small, equally cropped square texture.
-export function drawEntrancePhoto(ctx, id, x, y, size) {
+function loadPhoto(id) {
   if (typeof Image !== 'undefined' && !photos.has(id)) {
     const image = new Image(),
       entry = { image, texture: null };
     photos.set(id, entry);
+    let finish;
+    entry.ready = new Promise((resolve) => {
+      finish = resolve;
+    });
     image.onload = () => {
       const tile = document.createElement('canvas');
       tile.width = tile.height = 512;
@@ -31,9 +35,19 @@ export function drawEntrancePhoto(ctx, id, x, y, size) {
         512,
       );
       entry.texture = tile;
+      finish(true);
     };
+    image.onerror = () => finish(false);
     image.src = urls[id];
   }
+  return photos.get(id);
+}
+export async function preloadEntrancePhotos() {
+  if (typeof Image === 'undefined') return false;
+  return (await Promise.all(Object.keys(urls).map((id) => loadPhoto(id).ready))).every(Boolean);
+}
+export function drawEntrancePhoto(ctx, id, x, y, size) {
+  loadPhoto(id);
   const tile = photos.get(id)?.texture;
   if (tile) ctx.drawImage(tile, x - size / 2, y - size / 2, size, size);
   else drawEntranceSymbol(ctx, id, x, y, size, '#ecd297');

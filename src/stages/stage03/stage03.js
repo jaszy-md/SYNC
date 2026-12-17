@@ -1,4 +1,5 @@
 import { anubisAssets } from './anubisAssets.js';
+import { preloadEntrancePhotos } from './entrancePhotoAssets.js';
 import { DoorSpikeTrap, SpikeDeath, partnerRespawn } from './doorSpikeTrap.js';
 import { PyramidAtmosphere, drawPyramidAtmosphere } from './pyramidAtmosphere.js';
 import { drawAnubisSpeech } from './scalesOfAnubis.js';
@@ -8,7 +9,12 @@ import { PyramidTether } from './pyramidTether.js';
 import { PyramidDoorTransition, ENTRY_PARKING, EXIT_PARKING } from './pyramidDoorTransition.js';
 import { EGYPT_POWERS } from './egyptPowers.js';
 import { EgyptEnergy, drawEgyptEnergy } from './egyptEnergy.js';
-import { applyStrengthPresentation, powerDialogue } from './egyptPowerPresentation.js';
+import {
+  applyStrengthPresentation,
+  powerDialogue,
+  characterSpeechAnchor,
+  drawPowerReception,
+} from './egyptPowerPresentation.js';
 import { Player } from '../../entities/player/createPlayer.js';
 import { createSessionState } from '../../core/gameState.js';
 import {
@@ -49,6 +55,7 @@ export class Stage3 {
     } = {},
   ) {
     this.session = session;
+    void preloadEntrancePhotos();
     this.routes = routes;
     this.platforms = [...platforms];
     this.scalesEnabled = scalesEnabled;
@@ -129,6 +136,17 @@ export class Stage3 {
   get crafting() {
     return this.entrance.glyph.visible ? this.entrance.glyph : this.panel;
   }
+  get worldInteraction() {
+    const g = this.entrance.glyph;
+    return this.scene === 'exterior' &&
+      !this.energy.locked &&
+      !this.entrance.failure &&
+      !g.solved &&
+      g.canRead(this) &&
+      g.near(this)
+      ? g
+      : null;
+  }
   get weaponOwner() {
     return null;
   }
@@ -163,10 +181,11 @@ export class Stage3 {
     if (this.talkQueue.length && this.time >= this.talkUntil) this.say(...this.talkQueue.shift());
     this.energy.update(dt, this);
     if (this.energy.locked)
-      inputs = inputs.map((a) => ({
+      inputs = inputs.map((a, id) => ({
         ...a,
-        move: 0,
+        move: this.energy.introMove(this.players[id]),
         jump: false,
+        crouch: false,
         interact: false,
         interactHeld: false,
         shoot: false,
@@ -388,7 +407,7 @@ export class Stage3 {
       return [E.innerGate, ANUBIS.interaction];
     return this.entrance.done
       ? [this.scene === 'interior' ? E.innerGate : E.gate]
-      : [GLYPH.interaction, E.lever, E.wheel];
+      : [GLYPH.interaction, E.lever, ...(this.entrance.glyph.solved ? [E.wheel] : [])];
   }
   startAutoplay() {
     if (!this.autoplay?.active) this.autoplay = new FoundationAutoplay(this);
@@ -460,12 +479,19 @@ export class Stage3 {
     if (this.talk && this.talkUntil > this.time && !this.entrance.glyph.visible)
       drawSpeechBubble(
         ctx,
-        frame.camera.point(frame.players[this.talk.id]),
+        frame.camera.point(characterSpeechAnchor(this, frame.players[this.talk.id])),
         powerDialogue(this),
         Math.min(1, this.talkUntil - this.time),
-        { width: 1200, height: 660 },
+        {
+          width:
+            this.scene === 'exterior' && frame.players[this.talk.id].x > GLYPH.frame.x - 140
+              ? Math.max(180, frame.camera.point({ x: GLYPH.frame.x - 14, y: 0 }).x)
+              : 1200,
+          height: 660,
+        },
         { pointer: true },
       );
+    drawPowerReception(ctx, this, frame);
     for (const [n, t] of Object.entries(this.taskTimes))
       drawTaskBanner(ctx, { title: taskLabel(n), subtitle: 'COMPLETE!' }, this.time - t, 1200);
     if (this.secretAt !== undefined)

@@ -4,6 +4,7 @@ import { drawEnergyFlow } from '../stage02/gate/gateView.js';
 import { gateSounds } from '../stage02/gate/gateAudio.js';
 import { polygon } from './egyptAssets.js';
 export const POWER_STONE = { x: 315, y: 2510, w: 100, h: 90 };
+export const EGYPT_RECEPTION_END = INTRO_TIMING.grant + 5.2;
 const sources = [
   { x: 330, y: 2538, w: 30, h: 46 },
   { x: 370, y: 2538, w: 30, h: 46 },
@@ -26,6 +27,13 @@ export class EgyptEnergy {
         s.players.some((p) => Math.abs(p.x + p.w / 2 - (POWER_STONE.x + 50)) < 85)
       ) {
         this.state = 'channel';
+        const sorted = [...s.players].sort((a, b) => a.x - b.x);
+        const center = Math.max(210, Math.min(1210, (sorted[0].x + sorted[1].x) / 2));
+        this.spreadTargets = s.players.map((p) => p.x);
+        if (sorted[1].x - sorted[0].x < 220) {
+          this.spreadTargets[sorted[0].id] = center - 110;
+          this.spreadTargets[sorted[1].id] = center + 110;
+        }
         s.say(0, 'Die steen... er stroomt energie naar ons toe!');
         gateSounds.magic();
       }
@@ -35,13 +43,24 @@ export class EgyptEnergy {
     this.elapsed += dt;
     if (before < INTRO_TIMING.grant && this.elapsed >= INTRO_TIMING.grant) {
       this.grant(s);
-      s.saySequence(s.powers.definitions.map((p, id) => [id, p.receptionLine]));
+      s.talk = null;
+      s.talkQueue = [];
+      s.talkUntil = 0;
       gateSounds.magic();
     }
-    if (this.elapsed >= INTRO_TIMING.done) this.state = 'done';
+    if (this.elapsed >= EGYPT_RECEPTION_END) this.state = 'done';
   }
   get locked() {
-    return this.state === 'channel' && this.elapsed < INTRO_TIMING.unlock;
+    return this.state === 'channel';
+  }
+  get receptionActive() {
+    return this.state === 'channel' && this.elapsed >= INTRO_TIMING.grant;
+  }
+  introMove(p) {
+    const target = this.spreadTargets?.[p.id] ?? p.x;
+    return this.elapsed < 1.5 && p.grounded && Math.abs(target - p.x) > 2
+      ? Math.sign(target - p.x)
+      : 0;
   }
 }
 export function drawPowerStone(ctx, s) {

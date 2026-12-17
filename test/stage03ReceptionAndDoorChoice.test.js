@@ -1,0 +1,119 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { Stage3 } from '../src/stages/stage03/stage03.js';
+import { CHARACTERS } from '../src/entities/player/characters.js';
+import { EGYPT_RECEPTION_END } from '../src/stages/stage03/egyptEnergy.js';
+import {
+  characterSpeechAnchor,
+  strengthScale,
+} from '../src/stages/stage03/egyptPowerPresentation.js';
+import { GLYPH, choiceConfirmRect, doorSymbolPoint } from '../src/stages/stage03/entranceGlyph.js';
+import { ENTRANCE as E } from '../src/stages/stage03/foundationLayout.js';
+const dt = 1 / 120;
+const tick = (s, n, a = () => [{}, {}]) => {
+  for (let i = 0; i < n; i++) s.update(dt, a(i));
+};
+const atDoor = () => {
+  const s = new Stage3(CHARACTERS.slice(0, 2));
+  s.energy.state = 'done';
+  s.energy.grant(s);
+  s.players.forEach((p, id) =>
+    Object.assign(p, {
+      x: id ? E.lever.x : GLYPH.interaction.x + 5,
+      y: 2600 - p.h,
+      grounded: true,
+    }),
+  );
+  s.update(dt, [{}, {}]);
+  return s;
+};
+test('both powers arrive together, scripted separation finishes before reception and gameplay waits for both texts', () => {
+  const s = new Stage3(CHARACTERS.slice(0, 2));
+  s.players.forEach((p, id) =>
+    Object.assign(p, { x: 300 + id * 65, y: 2600 - p.h, grounded: true }),
+  );
+  const busy = () => [
+    { move: 1, jump: true, interact: true, shoot: true },
+    { move: -1, jump: true, interact: true },
+  ];
+  tick(s, 180, busy);
+  assert.ok(s.players[1].x - s.players[0].x >= 216);
+  assert.equal(s.powers.granted, false);
+  tick(s, 65, busy);
+  assert.ok(s.players.every((p) => p.egyptPower));
+  assert.equal(s.energy.receptionActive, true);
+  assert.equal(s.energy.locked, true);
+  assert.equal(s.talk, null);
+  assert.deepEqual(s.talkQueue, []);
+  const positions = s.players.map((p) => [p.x, p.y]);
+  tick(s, 300, busy);
+  assert.deepEqual(
+    s.players.map((p) => [p.x, p.y]),
+    positions,
+  );
+  assert.equal(s.entrance.progress, 0);
+  assert.equal(s.entrance.glyph.visible, false);
+  assert.equal(s.energy.locked, true);
+  while (s.energy.elapsed < EGYPT_RECEPTION_END) s.update(dt, [{}, {}]);
+  assert.equal(s.energy.locked, false);
+  assert.equal(s.energy.receptionActive, false);
+  const x = s.players[0].x;
+  s.update(dt, [{ move: 1 }, {}]);
+  assert.ok(s.players[0].x > x);
+});
+test('speech anchors follow the visible sprite head including strength growth and preserve the foot position', () => {
+  const s = atDoor(),
+    p = s.players[1];
+  s.time = s.energy.grantedAt;
+  const before = characterSpeechAnchor(s, p);
+  s.time += 0.7;
+  const after = characterSpeechAnchor(s, p);
+  assert.ok(strengthScale(s, 1) > 1);
+  assert.ok(after.y < before.y);
+  assert.equal(after.y + after.h, p.y + p.h);
+  assert.ok(after.y < p.y);
+  const reader = characterSpeechAnchor(s, s.players[0]);
+  assert.ok(reader.y < s.players[0].y);
+});
+test('mouse first highlights a sign on the door and only its separate KIES confirmation determines the puzzle', () => {
+  const s = atDoor(),
+    g = s.entrance.glyph;
+  assert.equal(g.visible, false);
+  assert.equal(s.worldInteraction, g);
+  g.pointerDown(doorSymbolPoint(2));
+  s.update(dt, [{}, {}]);
+  assert.equal(g.visible, true);
+  assert.equal(g.phase, 'choose');
+  assert.equal(g.choiceCursor, 2);
+  assert.equal(g.selected, 0);
+  const before = [...g.tiles];
+  g.pointerDown({ x: GLYPH.frame.x + 39, y: GLYPH.frame.y + 30 });
+  s.update(dt, [{}, {}]);
+  assert.equal(g.phase, 'choose');
+  assert.deepEqual(g.tiles, before);
+  const r = choiceConfirmRect(2);
+  g.pointerDown({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
+  s.update(dt, [{}, {}]);
+  assert.equal(g.selected, 2);
+  assert.equal(g.phase, 'slide');
+  assert.equal(g.move(7), false, 'choosing is free, sliding still needs pumping');
+  s.update(dt, [{ interact: true }, { interact: true }]);
+  assert.equal(g.visible, true);
+  assert.ok(g.charge > 0);
+  g.pointerDown({ x: GLYPH.frame.x + 39, y: GLYPH.frame.y + 30 });
+  s.update(dt, [{}, {}]);
+  assert.equal(g.selected, 2, 'panel header cannot choose another puzzle');
+});
+test('keyboard and controller-style directions select on the door without moving the reader', () => {
+  const s = atDoor(),
+    g = s.entrance.glyph;
+  s.update(dt, [{ interact: true }, {}]);
+  const x = s.players[0].x;
+  tick(s, 26, () => [{ move: 1, crafting: { y: 1 } }, {}]);
+  assert.equal(s.players[0].x, x);
+  assert.ok(g.choiceCursor > 0);
+  g.choiceCursor = 2;
+  s.update(dt, [{ crafting: { primary: true } }, { interact: true }]);
+  assert.equal(g.selected, 2);
+  assert.equal(g.phase, 'slide');
+});

@@ -90,19 +90,25 @@ for (const previousGems of [false, true])
     assert.ok(s.players.every((p) => p.y + p.h === 2600));
     assert.ok(s.health.every((h) => h.value === 4));
   });
-test('stopping autoplay gives movement back without resetting the foundation', () => {
+test('stopping autoplay preserves the run and waits for unfinished power dialogue before releasing movement', () => {
   const s = new Stage3(CHARACTERS.slice(0, 2));
   s.startAutoplay();
   s.opening?.update(10);
   for (let i = 0; i < 120 * 5; i++) s.update(DT, []);
-  const x = s.players[0].x,
-    t = s.time;
+  const t = s.time,
+    x = s.players[0].x;
   s.stopAutoplay();
   s.update(DT, [{ move: -1 }, {}]);
   assert.equal(s.autoplay, null);
-  assert.ok(s.players[0].x < x);
+  assert.equal(s.energy.locked, true);
+  assert.equal(s.players[0].x, x);
+  while (s.energy.locked) s.update(DT, [{}, {}]);
+  const after = s.players[0].x;
+  s.update(DT, [{ move: -1 }, {}]);
+  assert.ok(s.players[0].x < after);
   assert.ok(s.time > t);
 });
+
 test('pause menu retains the autoplay entry for every stage', () => {
   for (const id of [1, 2, 3]) {
     assert.doesNotMatch(pauseView(id), /Helperverbinding/);

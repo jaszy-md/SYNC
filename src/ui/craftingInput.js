@@ -21,6 +21,7 @@ export function bindCraftingInput(canvas, getStage, isPlaying, clearInput, targe
     if (!isPlaying()) return null;
     const stage = getStage();
     if (stage?.crafting?.visible) return stage.crafting;
+    if (stage?.worldInteraction) return stage.worldInteraction;
     return stage?.temple?.unclog?.visible ? stage.temple.unclog : null;
   };
   const consume = (event) => {

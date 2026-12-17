@@ -21,6 +21,8 @@ export class EntranceMechanism {
       s.say(0, 'Dit is te zwaar voor mij!');
     if (inputs[1]?.interact && available(1, GLYPH.interaction))
       s.say(1, 'Ik kan deze hiërogliefen niet lezen.');
+    if (inputs[1]?.interact && available(1, E.wheel) && !this.glyph.solved)
+      s.say(1, 'Het wiel zit op slot. Eerst het juiste zegel.');
     this.glyph.update(dt, s, inputs, helperNear);
     if (this.glyph.result && this.glyph.result !== 'hare') {
       this.failure = new EntranceFailure(this.glyph.result, s);

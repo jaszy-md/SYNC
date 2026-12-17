@@ -295,12 +295,19 @@ try {
     await new Promise((r) => setTimeout(r, 150));
   }
   if (mode?.startsWith('--entrance-glyph-')) {
+    if (
+      !(await evaluate(
+        `(async()=>{const {preloadEntrancePhotos}=await import('/src/stages/stage03/entrancePhotoAssets.js');return await preloadEntrancePhotos();})()`,
+      ))
+    )
+      throw Error('Puzzle photos failed to load');
     await evaluate(`(()=>{
       const s=window.previewStage;s.reset();s.startAutoplay();let reached=false;
       for(let i=0;i<120*90;i++){
         if(s.opening?.active)s.opening.update(1/120);else s.update(1/120,[]);const g=s.entrance.glyph;
-        if((['--entrance-glyph-open','--entrance-glyph-inputs'].includes('${mode}')&&g.visible&&g.phase==='slide')||
-           (['--entrance-glyph-choice','--entrance-glyph-lock','--entrance-glyph-danger'].includes('${mode}')&&g.visible&&g.phase==='choose')||
+        if((['--entrance-glyph-open','--entrance-glyph-inputs'].includes('${mode}')&&g.visible&&g.phase==='slide'&&g.revealed)||
+           ('${mode}'==='--entrance-glyph-crumble'&&g.visible&&g.phase==='slide'&&g.revealAge>.3)||
+           (['--entrance-glyph-choice','--entrance-glyph-wheel-lock','--entrance-glyph-door-inputs','--entrance-glyph-lock','--entrance-glyph-danger'].includes('${mode}')&&g.visible&&g.phase==='choose')||
            ('${mode}'==='--entrance-glyph-solved'&&g.solved)||
            ('${mode}'==='--entrance-glyph-door'&&s.entrance.progress>.6)){
           reached=true;break;
@@ -311,13 +318,25 @@ try {
     })()`);
     await new Promise((r) => setTimeout(r, 150));
   }
+  if (mode === '--entrance-glyph-wheel-lock') {
+    await evaluate(`(async()=>{
+      const s=window.previewStage,{ENTRANCE:E}=await import('/src/stages/stage03/foundationLayout.js');
+      s.entrance.glyph.close();
+      for(let i=0;i<240&&Math.abs(s.players[1].x-E.wheel.x)>2;i++)s.update(1/120,[{}, {move:Math.sign(E.wheel.x-s.players[1].x)}]);
+      if(s.interactionTargets(1).includes(E.wheel))throw Error('Locked wheel still has an interaction hint');
+      for(let i=0;i<30;i++)s.update(1/120,[{},{}]);window.previewPaused=true;
+    })()`);
+  }
   if (mode === '--entrance-glyph-lock' || mode === '--entrance-glyph-danger') {
     await evaluate(`(async()=>{
       const s=window.previewStage,g=s.entrance.glyph;
-      const {GLYPH,glyphSolution}=await import('/src/stages/stage03/entranceGlyph.js');
+      const {glyphSolution,choiceConfirmRect,doorSymbolPoint}=await import('/src/stages/stage03/entranceGlyph.js');const {ENTRANCE:E}=await import('/src/stages/stage03/foundationLayout.js');
       const choice='${mode}'==='--entrance-glyph-lock'?1:0;
-      g.pointerDown({x:GLYPH.frame.x+39+choice*60,y:GLYPH.frame.y+30});
+      g.pointerDown(doorSymbolPoint(choice));
       s.update(1/120,[{}, {interact:true}]);
+      const confirm=choiceConfirmRect(choice);g.pointerDown({x:confirm.x+confirm.w/2,y:confirm.y+confirm.h/2});
+      s.update(1/120,[{}, {interact:true}]);
+      for(let i=0;!g.revealed&&i<240;i++)s.update(1/120,[{}, {interact:i%24===0}]);
       for(const index of glyphSolution(g.tiles)){
         g.cursor=index;s.update(1/120,[{crafting:{primary:true}},{interact:true}]);
         for(let i=0;i<24;i++)s.update(1/120,[{}, {interact:i%12===0}]);
@@ -338,6 +357,66 @@ try {
       }
       if(!s.powers.granted)throw Error('Powers not granted');window.previewPaused=true;
     })()`);
+  }
+  if (mode === '--entrance-glyph-door-inputs') {
+    const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+    const key = (code, key, type = 'keyDown') => cdp('Input.dispatchKeyEvent', { type, code, key });
+    const tap = async (code, label) => {
+      await key(code, label);
+      await pause(50);
+      await key(code, label, 'keyUp');
+    };
+    const click = async (point) => {
+      await cdp('Input.dispatchMouseEvent', {
+        type: 'mousePressed',
+        x: point.x,
+        y: point.y,
+        button: 'left',
+        clickCount: 1,
+      });
+      await cdp('Input.dispatchMouseEvent', {
+        type: 'mouseReleased',
+        x: point.x,
+        y: point.y,
+        button: 'left',
+        clickCount: 1,
+      });
+    };
+    await evaluate('window.previewInput.assignments=[null,null];window.previewPaused=false');
+    await tap('Escape', 'Escape');
+    await waitFor('!window.previewStage.entrance.glyph.visible');
+    const points = await evaluate(`(async()=>{
+      const s=window.previewStage,c=document.querySelector('canvas'),r=c.getBoundingClientRect();
+      const {ENTRANCE:E}=await import('/src/stages/stage03/foundationLayout.js');
+      const {choiceConfirmRect,doorSymbolPoint}=await import('/src/stages/stage03/entranceGlyph.js');
+      const k=choiceConfirmRect(2);
+      return [doorSymbolPoint(2),{x:k.x+k.w/2,y:k.y+k.h/2}].map(p=>{
+        const q=s.presentationFrame().camera.point(p);return{x:r.left+q.x*r.width/c.width,y:r.top+q.y*r.height/c.height};
+      });
+    })()`);
+    await click(points[0]);
+    await waitFor(
+      'window.previewStage.entrance.glyph.visible&&window.previewStage.entrance.glyph.choiceCursor===2',
+    );
+    if ((await evaluate('window.previewStage.entrance.glyph.phase')) !== 'choose')
+      throw Error('Door click confirmed too early');
+    await tap('Enter', 'Enter');
+    await click(points[1]);
+    await waitFor(
+      'window.previewStage.entrance.glyph.phase==="slide"&&window.previewStage.entrance.glyph.selected===2',
+    );
+    for (let i = 0; i < 3; i++) {
+      await tap('Enter', 'Enter');
+      await pause(350);
+    }
+    await waitFor('window.previewStage.entrance.glyph.revealed');
+    await tap('Enter', 'Enter');
+    await tap('KeyE', 'e');
+    await waitFor('window.previewStage.entrance.glyph.tiles.indexOf(8)===7');
+    await evaluate('window.previewPaused=true');
+    console.log(
+      'Door choice passed: world click, separate KIES confirmation, keyboard slide and partner pump.',
+    );
   }
   if (mode === '--entrance-glyph-inputs') {
     const pause = (ms) => new Promise((r) => setTimeout(r, ms));

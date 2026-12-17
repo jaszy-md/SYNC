@@ -47,7 +47,7 @@ export class FoundationAutoplay {
             else a[0].crafting = { primary: true };
             return a;
           }
-          if (!g.slide) {
+          if (g.revealAge >= GLYPH.revealDuration && !g.slide) {
             const index = glyphSolution(g.tiles)[0];
             if (index !== undefined) {
               g.cursor = index;

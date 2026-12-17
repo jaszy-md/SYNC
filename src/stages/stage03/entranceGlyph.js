@@ -1,16 +1,28 @@
 import { inReach } from '../stage02/gate/forgottenGate.js';
 import { gateSounds } from '../stage02/gate/gateAudio.js';
 import { ENTRANCE_SYMBOLS } from './entranceSymbols.js';
+import { ENTRANCE as E } from './foundationLayout.js';
 
 export const GLYPH = Object.freeze({
-  interaction: { x: 1130, y: 2520, w: 70, h: 80 },
+  interaction: { x: E.gate.x + 6, y: 2520, w: E.gate.w - 12, h: 80 },
   frame: { x: 1090, y: 2320, w: 198, h: 262 },
   board: { x: 1108, y: 2382, cell: 54 },
+  revealDuration: 1.1,
   // Six legal moves from the solution: always solvable, without a lengthy scramble.
   initial: [0, 1, 2, 6, 3, 5, 4, 7, 8],
 });
 export const adjacent = (a, b) =>
   Math.abs((a % 3) - (b % 3)) + Math.abs(Math.floor(a / 3) - Math.floor(b / 3)) === 1;
+export const doorSymbolPoint = (index) => ({
+  x: E.gate.x + (E.gate.w * (index + 0.5)) / 3,
+  y: E.gate.y + 29,
+});
+export const choiceConfirmRect = () => ({
+  x: E.gate.x + E.gate.w / 2 - 30,
+  y: E.gate.y + 57,
+  w: 60,
+  h: 24,
+});
 
 export function glyphSolution(tiles) {
   const goal = '012345678',
@@ -46,6 +58,7 @@ export class EntranceGlyph {
   phase = 'choose';
   choiceCursor = 0;
   result = null;
+  revealAge = 0;
   visible = false;
   solved = false;
   charge = 0;
@@ -56,6 +69,9 @@ export class EntranceGlyph {
   error = 0;
   get busy() {
     return this.visible;
+  }
+  get revealed() {
+    return this.revealAge >= GLYPH.revealDuration;
   }
   canRead(s) {
     return s.powers.granted && s.powers.definitions[0].id === 'ancient-knowledge';
@@ -68,10 +84,12 @@ export class EntranceGlyph {
     this.visible = false;
     this.pending = null;
     this.pendingChoice = null;
+    this.pendingConfirm = false;
   }
   cancelPointer() {
     this.pending = null;
     this.pendingChoice = null;
+    this.pendingConfirm = false;
   }
   pointerMove() {}
   pointerPoint(canvas, event) {
@@ -83,9 +101,30 @@ export class EntranceGlyph {
     };
   }
   pointerDown(p) {
-    const f = GLYPH.frame;
-    if (p.y >= f.y + 10 && p.y < f.y + 52 && p.x >= f.x + 9 && p.x < f.x + f.w - 9) {
-      this.pendingChoice = Math.min(2, Math.floor((p.x - f.x - 9) / 60));
+    const door = E.gate;
+    if (
+      !this.solved &&
+      !this.slide &&
+      p.x >= door.x &&
+      p.x <= door.x + door.w &&
+      p.y >= door.y + 10 &&
+      p.y < door.y + 48
+    ) {
+      this.phase = 'choose';
+      this.visible = true;
+      this.revealAge = 0;
+      this.pendingChoice = Math.max(0, Math.min(2, Math.floor((p.x - door.x) / (door.w / 3))));
+      return;
+    }
+    const confirm = choiceConfirmRect(this.choiceCursor);
+    if (this.phase === 'choose') {
+      if (
+        p.x >= confirm.x &&
+        p.x <= confirm.x + confirm.w &&
+        p.y >= confirm.y &&
+        p.y <= confirm.y + confirm.h
+      )
+        this.pendingConfirm = true;
       return;
     }
     const { x, y, cell } = GLYPH.board;
@@ -94,7 +133,14 @@ export class EntranceGlyph {
     if (col >= 0 && col < 3 && row >= 0 && row < 3) this.pending = row * 3 + col;
   }
   move(index) {
-    if (!this.visible || this.phase !== 'slide' || this.charge <= 0 || this.solved || this.slide)
+    if (
+      !this.visible ||
+      this.phase !== 'slide' ||
+      this.revealAge < GLYPH.revealDuration ||
+      this.charge <= 0 ||
+      this.solved ||
+      this.slide
+    )
       return false;
     const blank = this.tiles.indexOf(8);
     if (!adjacent(index, blank)) {
@@ -113,15 +159,18 @@ export class EntranceGlyph {
     this.choiceCursor = index;
     this.tiles = this.states[index];
     this.phase = 'slide';
+    this.revealAge = 0;
     this.cursor = 7;
     this.repeat = 0.2;
     this.pending = null;
+    gateSounds.stone(GLYPH.revealDuration);
     return true;
   }
   resetSelection() {
     this.states[this.selected] = [...GLYPH.initial];
     this.tiles = this.states[this.selected];
     this.phase = 'choose';
+    this.revealAge = 0;
     this.result = null;
     this.slide = null;
     this.charge = 0;
@@ -139,6 +188,8 @@ export class EntranceGlyph {
     this.charge = Math.max(0, this.charge - dt * (helperNear ? 0.42 : 1.4));
     // Edge-triggered interaction: holding a key does not operate the pump.
     if (helperNear && inputs[1]?.interact) this.charge = Math.min(1, this.charge + 0.48);
+    if (this.phase === 'slide')
+      this.revealAge = Math.min(GLYPH.revealDuration, this.revealAge + dt);
     if (this.slide && this.charge > 0 && this.canRead(s) && this.near(s)) {
       this.slide.age += dt;
       if (this.slide.age >= 0.18) {
@@ -153,7 +204,7 @@ export class EntranceGlyph {
         }
       }
     }
-    if (!this.canRead(s) || !this.near(s) || this.charge <= 0) {
+    if (!this.canRead(s) || !this.near(s) || (this.phase === 'slide' && this.charge <= 0)) {
       this.close();
       return;
     }
@@ -169,7 +220,7 @@ export class EntranceGlyph {
       return;
     }
     if (!this.visible) {
-      if (inputs[0]?.interact && this.charge > 0.15) {
+      if (inputs[0]?.interact && (this.phase === 'choose' || this.charge > 0.15)) {
         this.visible = true;
         this.repeat = 0.2;
       }
@@ -178,15 +229,19 @@ export class EntranceGlyph {
     if (this.pendingChoice !== undefined && this.pendingChoice !== null) {
       const choice = this.pendingChoice;
       this.pendingChoice = null;
-      this.select(choice);
+      this.choiceCursor = choice;
       return;
     }
     if (this.phase === 'choose') {
-      if (c && this.repeat === 0 && Math.abs(c.x) > 0.45) {
-        this.choiceCursor = Math.max(0, Math.min(2, this.choiceCursor + Math.sign(c.x)));
+      const direction = Math.abs(c?.y ?? 0) > 0.45 ? c.y : (c?.x ?? 0);
+      if (c && this.repeat === 0 && Math.abs(direction) > 0.45) {
+        this.choiceCursor = Math.max(0, Math.min(2, this.choiceCursor + Math.sign(direction)));
         this.repeat = 0.18;
       }
-      if (c?.primary) this.select(this.choiceCursor);
+      if (c?.primary || this.pendingConfirm) {
+        this.pendingConfirm = false;
+        this.select(this.choiceCursor);
+      }
       return;
     }
     if (c && this.repeat === 0) {

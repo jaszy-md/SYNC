@@ -1,4 +1,7 @@
 import { ENTRANCE_SYMBOLS } from './entranceSymbols.js';
+import { getPlayerSpriteBounds } from '../../entities/player/playerRenderer.js';
+import { drawSpeechBubble } from '../../ui/components/speechBubble.js';
+import { EGYPT_RECEPTION_END } from './egyptEnergy.js';
 
 export function readerHint(age) {
   const t = ((age % 1.6) + 1.6) % 1.6;
@@ -12,7 +15,7 @@ export function powerDialogue(s) {
 }
 export function strengthScale(s, id) {
   if (id !== 1 || !s.powers.granted) return 1;
-  const age = s.time - (s.energy.grantedAt ?? s.time) - 3.8;
+  const age = s.time - (s.energy.grantedAt ?? s.time);
   if (age <= 0) return 1;
   if (s.motion?.matches) return 1.12;
   const t = Math.min(1, age / 1.1);
@@ -26,4 +29,26 @@ export function applyStrengthPresentation(ctx, s, p) {
   ctx.translate(x, y);
   ctx.scale(scale, scale);
   ctx.translate(-x, -y);
+}
+export function characterSpeechAnchor(s, p) {
+  const b = getPlayerSpriteBounds(p, 'idle'),
+    scale = strengthScale(s, p.id);
+  return { x: p.x, y: p.y + p.h - b.h * scale, w: p.w, h: b.h * scale };
+}
+export function drawPowerReception(ctx, s, frame) {
+  if (!s.energy.receptionActive) return;
+  const age = s.time - s.energy.grantedAt;
+  const opacity = Math.min(1, age / 0.25, (EGYPT_RECEPTION_END - s.energy.elapsed) / 0.4);
+  for (const p of frame.players) {
+    const text =
+      s.powers.definitions[p.id].receptionLine + (p.id === 0 ? ` ${readerHint(age)}` : '');
+    drawSpeechBubble(
+      ctx,
+      frame.camera.point(characterSpeechAnchor(s, p)),
+      text,
+      Math.max(0, opacity),
+      { width: 1200, height: 660 },
+      { pointer: true },
+    );
+  }
 }

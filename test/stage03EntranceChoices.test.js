@@ -2,7 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Stage3 } from '../src/stages/stage03/stage03.js';
 import { CHARACTERS } from '../src/entities/player/characters.js';
-import { GLYPH, glyphSolution } from '../src/stages/stage03/entranceGlyph.js';
+import {
+  GLYPH,
+  glyphSolution,
+  choiceConfirmRect,
+  doorSymbolPoint,
+} from '../src/stages/stage03/entranceGlyph.js';
 import { ENTRANCE as E } from '../src/stages/stage03/foundationLayout.js';
 import { ENTRANCE_SYMBOLS } from '../src/stages/stage03/entranceSymbols.js';
 import {
@@ -30,11 +35,15 @@ const make = () => {
 };
 const choose = (s, index) => {
   const g = s.entrance.glyph;
-  g.pointerDown({ x: GLYPH.frame.x + 39 + index * 60, y: GLYPH.frame.y + 30 });
+  g.pointerDown(doorSymbolPoint(index));
+  s.update(dt, [{}, { interact: true }]);
+  const r = choiceConfirmRect(index);
+  g.pointerDown({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
   s.update(dt, [{}, { interact: true }]);
 };
 const solve = (s) => {
   const g = s.entrance.glyph;
+  tick(s, Math.ceil(GLYPH.revealDuration / dt) + 1, (i) => [{}, { interact: i % 24 === 0 }]);
   for (const cell of glyphSolution(g.tiles)) {
     g.cursor = cell;
     s.update(dt, [{ crafting: { primary: true } }, { interact: true }]);
@@ -112,6 +121,7 @@ test('switching signs retains each partial arrangement and is available through 
   const s = make(),
     g = s.entrance.glyph;
   choose(s, 0);
+  tick(s, Math.ceil(GLYPH.revealDuration / dt) + 1, (i) => [{}, { interact: i % 24 === 0 }]);
   g.cursor = glyphSolution(g.tiles)[0];
   s.update(dt, [{ crafting: { primary: true } }, { interact: true }]);
   tick(s, 24, (i) => [{}, { interact: i % 12 === 0 }]);
@@ -187,4 +197,36 @@ test('the exterior moves right while the approved interior door remains fixed an
   tick(s, 240);
   assert.equal(s.scene, 'exterior');
   assert.ok(s.players.every((p) => p.x > E.gate.x));
+});
+
+test('the composite stone cover breaks away before any puzzle movement is accepted', () => {
+  const s = make(),
+    g = s.entrance.glyph;
+  choose(s, 2);
+  assert.equal(g.revealed, false);
+  assert.equal(g.move(7), false);
+  tick(s, 60, (i) => [{}, { interact: i % 24 === 0 }]);
+  assert.ok(g.revealAge > 0 && g.revealAge < GLYPH.revealDuration);
+  assert.deepEqual(g.tiles, GLYPH.initial);
+  tick(s, 90, (i) => [{}, { interact: i % 24 === 0 }]);
+  assert.equal(g.revealed, true);
+  assert.equal(g.move(7), true);
+});
+
+test('the wheel shows no interaction hint until the hare unlocks it and explains the lock on an early attempt', () => {
+  const s = make(),
+    g = s.entrance.glyph;
+  g.close();
+  assert.ok(!s.interactionTargets(1).includes(E.wheel));
+  s.players[1].x = E.wheel.x;
+  s.update(dt, [{}, { interact: true, interactHeld: true }]);
+  assert.equal(s.entrance.progress, 0);
+  assert.match(s.talk.text, /op slot/);
+  assert.equal(s.talk.id, 1);
+  s.players[1].x = E.lever.x;
+  s.update(dt, [{ interact: true }, { interact: true }]);
+  choose(s, 2);
+  solve(s);
+  assert.equal(g.solved, true);
+  assert.ok(s.interactionTargets(1).includes(E.wheel));
 });

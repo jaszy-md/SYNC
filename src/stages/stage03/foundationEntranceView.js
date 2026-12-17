@@ -1,7 +1,55 @@
 import { drawDoorway } from './pyramidDoorway.js';
 import { ENTRANCE as E } from './foundationLayout.js';
-import { drawEntranceGlyph } from './entranceGlyphView.js';
+import { drawEntranceGlyph, drawDoorChoice } from './entranceGlyphView.js';
 import { ENTRANCE_SYMBOLS, drawEntranceSymbol } from './entranceSymbols.js';
+import { doorSymbolPoint } from './entranceGlyph.js';
+function drawWheelLock(ctx, e, x) {
+  if (e.done || e.glyph.solvedAge > 0.6) return;
+  const t = e.glyph.solved ? Math.min(1, e.glyph.solvedAge / 0.6) : 0;
+  ctx.save();
+  ctx.globalAlpha = 1 - t;
+  ctx.translate(x, 2500 + t * t * 32);
+  ctx.rotate(t * 0.3);
+  ctx.strokeStyle = '#52462f';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(-20, -14);
+  ctx.lineTo(20, 14);
+  ctx.moveTo(20, -14);
+  ctx.lineTo(-20, 14);
+  ctx.stroke();
+  ctx.strokeStyle = '#baa06c';
+  ctx.lineWidth = 2;
+  ctx.setLineDash([3, 3]);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.strokeStyle = '#d5b66e';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.arc(0, -6, 7, Math.PI, 0);
+  ctx.lineTo(7, 3);
+  ctx.moveTo(-7, -6);
+  ctx.lineTo(-7, 3);
+  ctx.stroke();
+  ctx.fillStyle = '#98723b';
+  ctx.strokeStyle = '#ddbc73';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(-10, 1);
+  ctx.lineTo(10, 1);
+  ctx.lineTo(11, 17);
+  ctx.lineTo(0, 21);
+  ctx.lineTo(-11, 17);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#3f382b';
+  ctx.beginPath();
+  ctx.arc(0, 8, 2.4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillRect(-1, 8, 2, 7);
+  ctx.restore();
+}
 export function drawEntrance(ctx, s) {
   const a = s.assets,
     e = s.entrance,
@@ -16,7 +64,7 @@ export function drawEntrance(ctx, s) {
   ENTRANCE_SYMBOLS.forEach((symbol, i) => {
     const active = e.glyph.solved && symbol.id === 'hare';
     ctx.save();
-    ctx.globalAlpha = active ? 1 : 0.32;
+    ctx.globalAlpha = active ? 1 : 0.75;
     if (active) {
       ctx.shadowColor = '#9ceac4';
       ctx.shadowBlur = 15;
@@ -24,9 +72,9 @@ export function drawEntrance(ctx, s) {
     drawEntranceSymbol(
       ctx,
       symbol.id,
-      d.x + d.w / 2,
-      gate.y + 28 + i * 43,
-      32,
+      doorSymbolPoint(i).x,
+      gate.y + 29,
+      26,
       active ? '#b2f3cb' : '#dfc480',
       true,
     );
@@ -82,6 +130,7 @@ export function drawEntrance(ctx, s) {
     ctx.stroke();
   }
   ctx.restore();
+  drawWheelLock(ctx, e, wheelX);
   ctx.save();
   ctx.translate(E.lever.x + 19, 2580);
   ctx.rotate(-0.35 + e.glyph.charge * 0.8);
@@ -104,4 +153,5 @@ export function drawEntrance(ctx, s) {
     }
   }
   drawEntranceGlyph(ctx, s);
+  drawDoorChoice(ctx, s);
 }

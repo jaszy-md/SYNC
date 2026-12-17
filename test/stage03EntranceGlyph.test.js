@@ -24,6 +24,7 @@ const tick = (s, n, actions = () => [{}, {}]) => {
 const open = (s) => {
   s.update(dt, [{ interact: true }, { interact: true }]);
   s.entrance.glyph.select(2);
+  tick(s, Math.ceil(GLYPH.revealDuration / dt) + 1, (i) => [{}, { interact: i % 24 === 0 }]);
 };
 test('the nine-cell relief is solvable in six legal moves and rejects non-adjacent stones', () => {
   const solution = glyphSolution(GLYPH.initial);
@@ -46,14 +47,16 @@ test('knowledge, correct locations and separate repeated helper presses are all 
   const s = make(),
     g = s.entrance.glyph;
   tick(s, 240, () => [{ interact: true }, { interactHeld: true }]);
-  assert.equal(g.visible, false);
+  assert.equal(g.visible, true);
+  assert.equal(g.phase, 'choose');
+  assert.equal(g.move(7), false);
   assert.equal(g.charge, 0);
   open(s);
   assert.equal(g.visible, true);
   const charged = g.charge;
   tick(s, 20, () => [{}, { interactHeld: true }]);
   assert.ok(g.charge < charged);
-  tick(s, 240);
+  tick(s, 360);
   assert.equal(g.visible, false);
   assert.equal(g.charge, 0);
   s.players[1].x = 500;
@@ -84,7 +87,7 @@ test('reader input cannot pump and helper input cannot move tiles; closing prese
   s.update(dt, [{ crafting: { primary: true } }, {}]);
   assert.notDeepEqual(g.tiles, before);
   const changed = [...g.tiles];
-  tick(s, 240);
+  tick(s, 360);
   assert.equal(g.visible, false);
   assert.deepEqual(g.tiles, changed);
   open(s);

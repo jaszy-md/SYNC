@@ -35,6 +35,7 @@ const make = () => {
 };
 const choose = (s, index) => {
   const g = s.entrance.glyph;
+  s.players[0].x = GLYPH.interaction.x + 5;
   g.pointerDown(doorSymbolPoint(index));
   s.update(dt, [{}, { interact: true }]);
   const r = choiceConfirmRect(index);
@@ -91,22 +92,24 @@ test('the seal closes the pyramid, freezes controls, shows game-over and restart
   assert.equal(s.powers.granted, false);
   assert.equal(s.session.gems.blue, true);
 });
-test('danger drops a real animated stone over both players and removes one health point each', () => {
+test('danger releases snakes from the door and the attack kills both characters once before respawning', () => {
   const s = make();
   choose(s, 0);
   solve(s);
   const failure = s.entrance.failure;
-  const y = failure.block.y;
-  tick(s, 20);
-  assert.ok(failure.block.y > y);
-  assert.equal(failure.impacted, false);
-  tick(s, 100);
-  assert.equal(failure.impacted, true);
+  assert.ok(failure.snakes);
+  assert.equal(failure.block, undefined);
+  assert.equal(failure.snakes.attacked, false);
+  tick(s, 120);
+  assert.ok(failure.snakes.pose(0).visible);
+  assert.equal(failure.snakes.attacked, false);
+  tick(s, 120);
+  assert.equal(failure.snakes.attacked, true);
   assert.deepEqual(
     s.health.map((h) => h.value),
     [3, 3],
   );
-  tick(s, 480);
+  tick(s, 720);
   assert.deepEqual(
     s.health.map((h) => h.value),
     [3, 3],
@@ -117,6 +120,7 @@ test('danger drops a real animated stone over both players and removes one healt
   assert.ok(s.inside.every((v) => !v));
   assert.equal(s.scene, 'exterior');
 });
+
 test('switching signs retains each partial arrangement and is available through the normal back action', () => {
   const s = make(),
     g = s.entrance.glyph;

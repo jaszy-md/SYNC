@@ -1,17 +1,12 @@
-import { ENTRANCE as E, WORLD } from './foundationLayout.js';
+import { SnakeAmbush } from './entranceSnakes.js';
+import { ENTRANCE as E } from './foundationLayout.js';
 
 export class EntranceFailure {
   elapsed = 0;
   impacted = false;
   constructor(kind, stage) {
     this.kind = kind;
-    const xs = stage.players.map((p) => p.x);
-    this.block = {
-      x: Math.min(...xs) - 30,
-      y: WORLD.ground - 520,
-      w: Math.max(...xs) - Math.min(...xs) + 88,
-      h: 92,
-    };
+    if (kind === 'danger') this.snakes = new SnakeAmbush(stage);
     stage.entrance.glyph.close();
     stage.stopAutoplay();
     stage.tether.reset();
@@ -21,7 +16,7 @@ export class EntranceFailure {
     });
     stage.say(
       kind === 'lock' ? 0 : 1,
-      kind === 'lock' ? 'De piramide sluit ons buiten…' : 'Pas op! Van boven!',
+      kind === 'lock' ? 'De piramide sluit ons buiten…' : 'Die stenen… slangen uit de deur!',
     );
   }
   update(dt, s, inputs) {
@@ -32,36 +27,16 @@ export class EntranceFailure {
       if (this.elapsed > 2 && inputs.some((a) => a.interact)) s.reset();
       return;
     }
-    if (!this.impacted) {
-      this.block.y = Math.min(
-        WORLD.ground - this.block.h,
-        WORLD.ground - 520 + 700 * this.elapsed * this.elapsed,
-      );
-      if (this.block.y + this.block.h >= WORLD.ground) {
-        this.impacted = true;
-        for (const p of s.players) s.hurt(p.id, { spikeDeath: true });
-      }
-    }
-    if (this.elapsed > 4) {
+    this.snakes.update(dt, s);
+    this.impacted = this.snakes.attacked;
+    if (this.elapsed > 5 && !s.respawns.some((r) => r?.active)) {
       s.entrance.glyph.resetSelection();
       s.entrance.failure = null;
     }
   }
   drawWorld(ctx, s) {
     if (this.kind === 'danger') {
-      const b = this.block;
-      ctx.save();
-      ctx.fillStyle = '#25282366';
-      ctx.beginPath();
-      ctx.ellipse(b.x + b.w / 2, WORLD.ground, b.w * 0.6, 9, 0, 0, Math.PI * 2);
-      ctx.fill();
-      s.assets.sandstone(ctx, b.x, b.y, b.w, b.h);
-      if (this.impacted && this.elapsed < 1.6) {
-        ctx.fillStyle = '#ddc28f88';
-        for (let i = 0; i < 24; i++)
-          ctx.fillRect(b.x + ((i * 29) % b.w), WORLD.ground - ((i * 17 + s.time * 40) % 65), 3, 3);
-      }
-      ctx.restore();
+      this.snakes.drawHatch(ctx, s);
     } else {
       const d = E.gate;
       ctx.save();
@@ -76,6 +51,9 @@ export class EntranceFailure {
       }
       ctx.restore();
     }
+  }
+  drawForeground(ctx, s) {
+    if (this.kind === 'danger') this.snakes.drawSnakes(ctx, s);
   }
   drawOverlay(ctx) {
     if (this.kind !== 'lock' || this.elapsed < 1) return;

@@ -305,9 +305,9 @@ try {
       const s=window.previewStage;s.reset();s.startAutoplay();let reached=false;
       for(let i=0;i<120*90;i++){
         if(s.opening?.active)s.opening.update(1/120);else s.update(1/120,[]);const g=s.entrance.glyph;
-        if((['--entrance-glyph-open','--entrance-glyph-inputs'].includes('${mode}')&&g.visible&&g.phase==='slide'&&g.revealed)||
+        if((['--entrance-glyph-open','--entrance-glyph-inputs','--entrance-glyph-panel-inputs'].includes('${mode}')&&g.visible&&g.phase==='slide'&&g.revealed)||
            ('${mode}'==='--entrance-glyph-crumble'&&g.visible&&g.phase==='slide'&&g.revealAge>.3)||
-           (['--entrance-glyph-choice','--entrance-glyph-wheel-lock','--entrance-glyph-door-inputs','--entrance-glyph-lock','--entrance-glyph-danger'].includes('${mode}')&&g.visible&&g.phase==='choose')||
+           (['--entrance-glyph-choice','--entrance-glyph-lever-cue','--entrance-glyph-wheel-lock','--entrance-glyph-door-inputs','--entrance-glyph-lock','--entrance-glyph-danger','--entrance-glyph-snakes','--entrance-glyph-snakes-kill'].includes('${mode}')&&g.visible&&g.phase==='choose')||
            ('${mode}'==='--entrance-glyph-solved'&&g.solved)||
            ('${mode}'==='--entrance-glyph-door'&&s.entrance.progress>.6)){
           reached=true;break;
@@ -318,6 +318,15 @@ try {
     })()`);
     await new Promise((r) => setTimeout(r, 150));
   }
+  if (mode === '--entrance-glyph-lever-cue') {
+    await evaluate(`(async()=>{
+      const s=window.previewStage,{ENTRANCE:E}=await import('/src/stages/stage03/foundationLayout.js');
+      const {leverNeedsHelp}=await import('/src/stages/stage03/entranceLeverView.js');s.entrance.glyph.close();
+      for(let i=0;i<360;i++)s.update(1/120,[{}, {move:Math.abs(s.players[1].x-(E.lever.x-125))>2?Math.sign(E.lever.x-125-s.players[1].x):0}]);
+      while(Math.sin(s.time*4.5)<.8)s.update(1/120,[{},{}]);
+      if(!leverNeedsHelp(s))throw Error('Lever cue missing when reader waits');window.previewPaused=true;
+    })()`);
+  }
   if (mode === '--entrance-glyph-wheel-lock') {
     await evaluate(`(async()=>{
       const s=window.previewStage,{ENTRANCE:E}=await import('/src/stages/stage03/foundationLayout.js');
@@ -327,7 +336,14 @@ try {
       for(let i=0;i<30;i++)s.update(1/120,[{},{}]);window.previewPaused=true;
     })()`);
   }
-  if (mode === '--entrance-glyph-lock' || mode === '--entrance-glyph-danger') {
+  if (
+    [
+      '--entrance-glyph-lock',
+      '--entrance-glyph-danger',
+      '--entrance-glyph-snakes',
+      '--entrance-glyph-snakes-kill',
+    ].includes(mode)
+  ) {
     await evaluate(`(async()=>{
       const s=window.previewStage,g=s.entrance.glyph;
       const {glyphSolution,choiceConfirmRect,doorSymbolPoint}=await import('/src/stages/stage03/entranceGlyph.js');const {ENTRANCE:E}=await import('/src/stages/stage03/foundationLayout.js');
@@ -342,7 +358,7 @@ try {
         for(let i=0;i<24;i++)s.update(1/120,[{}, {interact:i%12===0}]);
       }
       if(!s.entrance.failure)throw Error('Selected glyph did not trigger a consequence');
-      const target=choice===1?1.5:.6;
+      const target=choice===1?1.5:'${mode}'==='--entrance-glyph-snakes-kill'?2.05:'${mode}'==='--entrance-glyph-snakes'?1.65:.6;
       while(s.entrance.failure.elapsed<target)s.update(1/120,[{},{}]);
       window.previewPaused=true;
     })()`);
@@ -411,11 +427,63 @@ try {
     }
     await waitFor('window.previewStage.entrance.glyph.revealed');
     await tap('Enter', 'Enter');
+    await waitFor(
+      'window.previewStage.entrance.glyph.visible&&!window.previewStage.entrance.glyph.approaching',
+    );
+    if ((await evaluate('window.previewStage.players[0].x')) < 1090)
+      throw Error('Reader did not walk to the wall puzzle');
     await tap('KeyE', 'e');
     await waitFor('window.previewStage.entrance.glyph.tiles.indexOf(8)===7');
     await evaluate('window.previewPaused=true');
     console.log(
-      'Door choice passed: world click, separate KIES confirmation, keyboard slide and partner pump.',
+      'Door choice passed: KIES, automatic walk and activation without extra reader interaction, keyboard slide and partner pump.',
+    );
+  }
+  if (mode === '--entrance-glyph-panel-inputs') {
+    const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+    const key = (code, key, type = 'keyDown') => cdp('Input.dispatchKeyEvent', { type, code, key });
+    const tap = async (code, label) => {
+      await key(code, label);
+      await pause(50);
+      await key(code, label, 'keyUp');
+    };
+    await evaluate('window.previewInput.assignments=[null,null];window.previewPaused=false');
+    await tap('Escape', 'Escape');
+    await waitFor('!window.previewStage.entrance.glyph.visible');
+    await key('KeyD', 'd');
+    await waitFor('window.previewStage.players[0].x>=1090+15');
+    await key('KeyD', 'd', 'keyUp');
+    await tap('Enter', 'Enter');
+    const point = await evaluate(`(async()=>{
+      const s=window.previewStage,c=document.querySelector('canvas'),r=c.getBoundingClientRect();
+      const {GLYPH}=await import('/src/stages/stage03/entranceGlyph.js');
+      if(!s.entrance.glyph.near(s))throw Error('Reader at wall panel is incorrectly out of reach');
+      const p=s.presentationFrame().camera.point({x:GLYPH.board.x+GLYPH.board.cell*1.5,y:GLYPH.board.y+GLYPH.board.cell*2.5});
+      return{x:r.left+p.x*r.width/c.width,y:r.top+p.y*r.height/c.height};
+    })()`);
+    await cdp('Input.dispatchMouseEvent', {
+      type: 'mousePressed',
+      x: point.x,
+      y: point.y,
+      button: 'left',
+      clickCount: 1,
+    });
+    await cdp('Input.dispatchMouseEvent', {
+      type: 'mouseReleased',
+      x: point.x,
+      y: point.y,
+      button: 'left',
+      clickCount: 1,
+    });
+    await waitFor('window.previewStage.entrance.glyph.tiles.indexOf(8)===7');
+    await pause(220);
+    await tap('Enter', 'Enter');
+    await tap('KeyA', 'a');
+    await tap('KeyE', 'e');
+    await waitFor('window.previewStage.entrance.glyph.tiles.indexOf(8)===6');
+    await evaluate('window.previewPaused=true');
+    console.log(
+      'Wall panel regression passed: walk from door, helper pumps, mouse resumes and keyboard moves blocks.',
     );
   }
   if (mode === '--entrance-glyph-inputs') {
@@ -529,12 +597,12 @@ try {
         }
         if(!reached)throw Error('SYNC not reached through real panel controls');s.stopAutoplay();
       }
-      if(['--anubis-world','--anubis-spikes','--anubis-spikes-return'].includes('${mode}')){
+      if(['--anubis-world','--anubis-spikes','--anubis-spikes-return','--anubis-respawn-camera'].includes('${mode}')){
         s.startAutoplay();for(let i=0;i<120*40&&s.scales.gateProgress<1;i++)s.update(1/120,[]);
         if(!s.scales.done||s.scales.gateProgress<1||!Number.isFinite(s.taskTimes[1]))throw Error('World reward did not complete');
         s.stopAutoplay();for(let i=0;i<35;i++)s.update(1/120,[{},{}]);
       }
-      if('${mode}'==='--anubis-spikes'||'${mode}'==='--anubis-spikes-return'){
+      if(['--anubis-spikes','--anubis-spikes-return','--anubis-respawn-camera'].includes('${mode}')){
         Object.assign(s.players[1],{x:1720,y:2336-s.players[1].h,grounded:true,vx:0,vy:0});
         Object.assign(s.players[0],{x:1870,y:2390-s.players[0].h,grounded:false,vx:0,vy:0});
         for(let i=0;i<240;i++){
@@ -542,9 +610,10 @@ try {
           if(s.respawns[0]?.constructor.name==='SpikeDeath'&&s.respawns[0].elapsed>.3)break;
         }
         if(s.health[0].value!==3||s.respawns[0]?.constructor.name!=='SpikeDeath')throw Error('Spike death missing');
-        if('${mode}'==='--anubis-spikes-return'){
+        if('${mode}'==='--anubis-spikes-return'||'${mode}'==='--anubis-respawn-camera'){
           for(let i=0;i<240;i++)s.update(1/120,[{},{}]);
           if(Math.abs(s.players[0].x-s.players[1].x)>100||s.health[0].value!==3)throw Error('Partner respawn failed');
+          if('${mode}'==='--anubis-respawn-camera'&&(s.camera.y>2280||s.tether.countdown||s.tether.pull||s.players.some(p=>{const q=s.camera.point(p);return q.y<78||q.y+q.h>620;})))throw Error('Respawn camera recovery failed');
         }
       }
       window.previewPaused=true;

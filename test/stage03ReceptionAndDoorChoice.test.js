@@ -117,3 +117,33 @@ test('keyboard and controller-style directions select on the door without moving
   assert.equal(g.selected, 2);
   assert.equal(g.phase, 'slide');
 });
+
+test('the reader can resume and move puzzle blocks beside the wall panel while the helper pumps', () => {
+  const s = atDoor(),
+    g = s.entrance.glyph;
+  s.update(dt, [{ interact: true }, { interact: true }]);
+  g.select(2);
+  tick(s, 150, (i) => [{}, { interact: i % 24 === 0 }]);
+  g.close();
+  s.players[0].x = GLYPH.frame.x + 15;
+  s.update(dt, [{}, { interact: true }]);
+  assert.equal(g.near(s), true, 'confirmed puzzle must accept the reader at the wall panel');
+  const cell = 7,
+    point = {
+      x: GLYPH.board.x + ((cell % 3) + 0.5) * GLYPH.board.cell,
+      y: GLYPH.board.y + (Math.floor(cell / 3) + 0.5) * GLYPH.board.cell,
+    };
+  g.pointerDown(point);
+  s.update(dt, [{}, {}]);
+  assert.equal(g.visible, true);
+  assert.equal(g.tiles.indexOf(8), 7);
+  tick(s, 26, (i) => [{}, { interact: i % 12 === 0 }]);
+  g.close();
+  tick(s, 360);
+  assert.equal(g.visible, false);
+  assert.equal(g.tiles.indexOf(8), 7);
+  s.update(dt, [{ interact: true }, { interact: true }]);
+  g.cursor = 6;
+  s.update(dt, [{ crafting: { primary: true } }, {}]);
+  assert.equal(g.tiles.indexOf(8), 6);
+});

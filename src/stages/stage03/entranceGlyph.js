@@ -78,7 +78,11 @@ export class EntranceGlyph {
   }
   near(s) {
     const p = s.players[0];
-    return p.grounded && !s.respawns[0]?.active && inReach(p, GLYPH.interaction, 22);
+    return (
+      p.grounded &&
+      !s.respawns[0]?.active &&
+      (inReach(p, GLYPH.interaction, 22) || (this.phase === 'slide' && inReach(p, GLYPH.frame, 35)))
+    );
   }
   close() {
     this.visible = false;
@@ -130,7 +134,10 @@ export class EntranceGlyph {
     const { x, y, cell } = GLYPH.board;
     const col = Math.floor((p.x - x) / cell),
       row = Math.floor((p.y - y) / cell);
-    if (col >= 0 && col < 3 && row >= 0 && row < 3) this.pending = row * 3 + col;
+    if (col >= 0 && col < 3 && row >= 0 && row < 3) {
+      if (this.charge > 0.15) this.visible = true;
+      this.pending = row * 3 + col;
+    }
   }
   move(index) {
     if (

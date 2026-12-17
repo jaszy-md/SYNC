@@ -1,4 +1,5 @@
 import { GLYPH } from './entranceGlyph.js';
+import { controllerButtons } from '../../core/input.js';
 
 function horus(ctx, x, y, size, color) {
   ctx.save();
@@ -118,11 +119,34 @@ export function drawEntranceGlyph(ctx, s) {
   ctx.textAlign = 'center';
   ctx.fillStyle = '#d5cc9f';
   ctx.fillText(
-    solved ? 'ZEGEL HERSTELD' : open ? 'KIES EEN STEEN · SCHUIF' : 'OOG VAN HORUS',
+    solved
+      ? 'ZEGEL HERSTELD'
+      : open
+        ? p.method?.type === 'controller'
+          ? `STICK · ${controllerButtons(p.method.controllerId).jump} SCHUIVEN`
+          : `${p.method?.layout ? 'PIJLEN · ENTER' : 'WASD · E'} SCHUIVEN`
+        : 'OOG VAN HORUS',
     f.x + f.w / 2,
     f.y + 164,
   );
   ctx.restore();
+  if (open) {
+    const method = s.players[1].inputMethod;
+    const pump =
+      method?.type === 'controller'
+        ? controllerButtons(method.controllerId).west
+        : method?.layout === 0
+          ? 'E'
+          : 'ENTER';
+    ctx.save();
+    ctx.fillStyle = '#153038';
+    ctx.fillRect(565, 2509, 90, 18);
+    ctx.fillStyle = '#a1e4e6';
+    ctx.font = '9px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(`${pump} · POMP`, 610, 2522);
+    ctx.restore();
+  }
   if (!solved && p.charge > 0) {
     ctx.save();
     ctx.strokeStyle = '#72d5d9';

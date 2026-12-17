@@ -376,6 +376,7 @@ export class Stage3 {
         : 'De sterke speler pompt de blauwe hendel met herhaalde interacties. De lezer herstelt het Oog van Horus in de muur.';
   }
   interactionTargets(id) {
+    if (this.entrance.glyph.visible) return [];
     if (this.scene === 'interior' && this.scales && !this.scales.done)
       return [E.gate, ANUBIS.interaction];
     return this.entrance.done

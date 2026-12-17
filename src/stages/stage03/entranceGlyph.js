@@ -123,6 +123,7 @@ export class EntranceGlyph {
       return;
     }
     const c = inputs[0]?.crafting;
+    if (c?.method) this.method = c.method;
     if (this.visible && (c?.close || c?.cancel)) {
       this.close();
       return;

@@ -299,16 +299,96 @@ try {
       const s=window.previewStage;s.reset();s.startAutoplay();let reached=false;
       for(let i=0;i<120*90;i++){
         if(s.opening?.active)s.opening.update(1/120);else s.update(1/120,[]);const g=s.entrance.glyph;
-        if(('${mode}'==='--entrance-glyph-open'&&g.visible)||
+        if((['--entrance-glyph-open','--entrance-glyph-inputs'].includes('${mode}')&&g.visible)||
            ('${mode}'==='--entrance-glyph-solved'&&g.solved)||
            ('${mode}'==='--entrance-glyph-door'&&s.entrance.progress>.6)){
           reached=true;break;
         }
       }
       if(!reached)throw Error('Glyph checkpoint not reached');
-      s.stopAutoplay();window.previewPaused=true;
+      s.autoplay=null;window.previewPaused=true;
     })()`);
     await new Promise((r) => setTimeout(r, 150));
+  }
+  if (mode === '--entrance-glyph-inputs') {
+    const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+    const key = (code, key, type = 'keyDown') => cdp('Input.dispatchKeyEvent', { type, code, key });
+    const tap = async (code, label) => {
+      await key(code, label);
+      await pause(45);
+      await key(code, label, 'keyUp');
+    };
+    const blank = (n) => waitFor('window.previewStage.entrance.glyph.tiles.indexOf(8)===' + n);
+    await evaluate('window.previewInput.assignments=[null,null];window.previewPaused=false');
+    await tap('Enter', 'Enter');
+    await tap('KeyE', 'e');
+    await blank(7);
+    await pause(210);
+    await tap('Enter', 'Enter');
+    await tap('KeyA', 'a');
+    await tap('KeyE', 'e');
+    await blank(6);
+    await pause(210);
+    await tap('Enter', 'Enter');
+    const point = await evaluate(`(()=>{
+      const s=window.previewStage,c=document.querySelector('canvas'),r=c.getBoundingClientRect();
+      const p=s.presentationFrame().camera.point({x:690,y:2454});
+      return {x:r.left+p.x*r.width/c.width,y:r.top+p.y*r.height/c.height};
+    })()`);
+    await cdp('Input.dispatchMouseEvent', {
+      type: 'mousePressed',
+      x: point.x,
+      y: point.y,
+      button: 'left',
+      clickCount: 1,
+    });
+    await cdp('Input.dispatchMouseEvent', {
+      type: 'mouseReleased',
+      x: point.x,
+      y: point.y,
+      button: 'left',
+      clickCount: 1,
+    });
+    await blank(3);
+    await pause(210);
+    await evaluate(`(()=>{
+      window.glyphPads=[0,1].map(index=>({index,id:index?'Sony DualSense':'Xbox Controller',connected:true,
+        axes:[0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))}));
+      Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>window.glyphPads});
+      window.previewInput.pads();window.previewInput.assignments=[0,1];
+    })()`);
+    await pause(80);
+    await evaluate('window.glyphPads[1].buttons[2].pressed=true');
+    await pause(70);
+    await evaluate(
+      'window.glyphPads[1].buttons[2].pressed=false;window.glyphPads[0].buttons[15].pressed=true',
+    );
+    await pause(70);
+    await evaluate('window.glyphPads[0].buttons[15].pressed=false');
+    await pause(50);
+    await evaluate('window.glyphPads[0].buttons[0].pressed=true');
+    await blank(4);
+    await evaluate('window.glyphPads[0].buttons[0].pressed=false');
+    await pause(210);
+    await evaluate('window.glyphPads[1].buttons[2].pressed=true');
+    await waitFor(
+      '!window.previewStage.entrance.glyph.visible&&window.previewStage.entrance.glyph.charge===0',
+    );
+    const saved = await evaluate('window.previewStage.entrance.glyph.tiles.join("")');
+    await evaluate('window.glyphPads[1].buttons[2].pressed=false');
+    await pause(60);
+    await evaluate('window.glyphPads[1].buttons[2].pressed=true');
+    await pause(60);
+    await evaluate('window.glyphPads[0].buttons[2].pressed=true');
+    await waitFor('window.previewStage.entrance.glyph.visible');
+    await evaluate('window.glyphPads.forEach(p=>p.buttons.forEach(b=>b.pressed=false))');
+    if ((await evaluate('window.previewStage.entrance.glyph.tiles.join("")')) !== saved)
+      throw Error('Glyph lost progress');
+    await pause(50);
+    await evaluate('window.previewPaused=true');
+    console.log(
+      'Glyph inputs passed: keyboard, mouse, two simulated controllers, repeated pumping and preserved progress.',
+    );
   }
   if (mode?.startsWith('--anubis-')) {
     await evaluate(`(()=>{

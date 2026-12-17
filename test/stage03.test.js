@@ -51,26 +51,25 @@ test('foundation instantiates no regular puzzle, secret, collectible, weapon, tr
   assert.equal(s.destination, null);
   assert.equal(s.session.gems.gold, false);
 });
-test('each entrance control alone fails, simultaneous held controls raise a physical gate gradually', () => {
+test('the entrance requires the glyph before the wheel can gradually raise the physical gate', () => {
   const s = make();
-  stand(s, 0, E.lever.x, WORLD.ground);
   stand(s, 1, E.wheel.x, WORLD.ground);
-  tick(s, 4, () => [held(), {}]);
-  assert.equal(s.entrance.progress, 0);
   tick(s, 4, () => [{}, held()]);
   assert.equal(s.entrance.progress, 0);
-  tick(s, 1, () => [held(), held()]);
+  s.startAutoplay();
+  for (let i = 0; i < 120 * 40 && s.entrance.progress < 0.2; i++) s.update(DT, []);
+  s.stopAutoplay();
+  assert.equal(s.entrance.glyph.solved, true);
   assert.ok(s.entrance.progress > 0 && s.entrance.progress < 0.5);
-  assert.equal(s.entrance.done, false);
   const partial = s.entrance.progress;
   tick(s, 0.5);
-  assert.equal(s.entrance.progress, partial, 'ratchet holds the load when released');
-  tick(s, 3, () => [held(), held()]);
+  assert.equal(s.entrance.progress, partial);
+  tick(s, 4, () => [{}, held()]);
   assert.equal(s.entrance.done, true);
-  assert.ok(s.entrance.openedAt > 0);
   assert.deepEqual(s.taskTimes, {}, 'introduction is not Task 1');
   assert.equal(foundationSolids(s.entrance).at(-1).y, E.gate.y - E.gate.h - 18);
 });
+
 test('wrong location, swapped roles or a respawning helper cannot operate the entrance', () => {
   const s = make();
   stand(s, 0, E.wheel.x, WORLD.ground);

@@ -294,6 +294,22 @@ try {
     await writeFile(join(shotsDir, name + '.json'), JSON.stringify(result, null, 2) + '\n');
     await new Promise((r) => setTimeout(r, 150));
   }
+  if (mode?.startsWith('--entrance-glyph-')) {
+    await evaluate(`(()=>{
+      const s=window.previewStage;s.reset();s.startAutoplay();let reached=false;
+      for(let i=0;i<120*90;i++){
+        if(s.opening?.active)s.opening.update(1/120);else s.update(1/120,[]);const g=s.entrance.glyph;
+        if(('${mode}'==='--entrance-glyph-open'&&g.visible)||
+           ('${mode}'==='--entrance-glyph-solved'&&g.solved)||
+           ('${mode}'==='--entrance-glyph-door'&&s.entrance.progress>.6)){
+          reached=true;break;
+        }
+      }
+      if(!reached)throw Error('Glyph checkpoint not reached');
+      s.stopAutoplay();window.previewPaused=true;
+    })()`);
+    await new Promise((r) => setTimeout(r, 150));
+  }
   if (mode?.startsWith('--anubis-')) {
     await evaluate(`(()=>{
       const s=window.previewStage;s.devSkip('lower');

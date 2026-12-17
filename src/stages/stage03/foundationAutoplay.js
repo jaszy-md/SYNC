@@ -1,4 +1,5 @@
 import { ANUBIS } from './anubisConfig.js';
+import { GLYPH, glyphSolution } from './entranceGlyph.js';
 import { ENTRANCE as E, PLATFORMS, WORLD } from './foundationLayout.js';
 // Uses ordinary movement/jump inputs, including real collisions and landing checks.
 export class FoundationAutoplay {
@@ -28,6 +29,7 @@ export class FoundationAutoplay {
     return Math.min(...this.indices);
   }
   sample(s) {
+    this.elapsed = (this.elapsed ?? 0) + 1 / 120;
     const a = [{ move: 0 }, { move: 0 }];
     const walk = (id, x) => {
       const p = s.players[id];
@@ -35,8 +37,23 @@ export class FoundationAutoplay {
       return a[id].move === 0 && p.grounded;
     };
     if (!s.entrance.done) {
-      for (const [id, r] of [E.lever, E.wheel].entries())
-        if (walk(id, r.x)) a[id].interactHeld = true;
+      const g = s.entrance.glyph;
+      if (!g.solved) {
+        this.label = 'Samen het Oog van Horus herstellen';
+        if (walk(1, E.lever.x)) a[1].interact = Math.floor(this.elapsed * 120) % 48 === 0;
+        if (g.visible) {
+          if (!g.slide) {
+            const index = glyphSolution(g.tiles)[0];
+            if (index !== undefined) {
+              g.cursor = index;
+              a[0].crafting = { primary: true };
+            }
+          }
+        } else if (walk(0, GLYPH.interaction.x + 5) && g.charge > 0.2) a[0].interact = true;
+      } else {
+        this.label = 'Het ontgrendelde kettingwiel draaien';
+        if (walk(1, E.wheel.x)) a[1].interactHeld = true;
+      }
       return a;
     }
     if (s.scene !== 'interior') {

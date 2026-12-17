@@ -19,6 +19,7 @@ import {
 } from './foundationLayout.js';
 import { PyramidCamera } from './pyramidCamera.js';
 import { EntranceMechanism } from './entranceMechanism.js';
+import { GLYPH } from './entranceGlyph.js';
 import { FoundationAutoplay } from './foundationAutoplay.js';
 import { drawFoundation } from './foundationView.js';
 import { egyptAssets } from './egyptAssets.js';
@@ -125,7 +126,7 @@ export class Stage3 {
     return frame;
   }
   get crafting() {
-    return this.panel;
+    return this.entrance.glyph.visible ? this.entrance.glyph : this.panel;
   }
   get weaponOwner() {
     return null;
@@ -166,6 +167,8 @@ export class Stage3 {
         shoot: false,
       }));
     if (this.powers.granted) this.entrance.update(dt, this, inputs);
+    if (this.entrance.glyph.visible)
+      inputs[0] = { ...inputs[0], move: 0, jump: false, crouch: false };
     if (
       this.entrance.done &&
       this.players.every((p) => this.atDoor(p)) &&
@@ -368,18 +371,23 @@ export class Stage3 {
       ? this.platforms.length
         ? 'Spring via de losse balken omhoog. Iedere verdieping is één speelveld hoog.'
         : 'De binnenruimte is vrij voor de nieuwe levelopbouw. Gebruik de deur om terug te gaan.'
-      : 'Houd samen de hendel en het kettingwiel vast om het stenen blok omhoog te tillen.';
+      : this.entrance.glyph.solved
+        ? 'Het zegel klopt. De sterke speler kan nu het kettingwiel draaien.'
+        : 'De sterke speler pompt de blauwe hendel met herhaalde interacties. De lezer herstelt het Oog van Horus in de muur.';
   }
   interactionTargets(id) {
     if (this.scene === 'interior' && this.scales && !this.scales.done)
       return [E.gate, ANUBIS.interaction];
-    return this.entrance.done ? [E.gate] : [id === 0 ? E.lever : E.wheel];
+    return this.entrance.done
+      ? [E.gate]
+      : [id === 0 ? GLYPH.interaction : this.entrance.glyph.solved ? E.wheel : E.lever];
   }
   startAutoplay() {
     if (!this.autoplay?.active) this.autoplay = new FoundationAutoplay(this);
   }
   stopAutoplay() {
     this.autoplay = null;
+    this.entrance.glyph.close();
   }
   draw(ctx, debug = false, bindings = []) {
     const frame = this.presentationFrame();
@@ -437,7 +445,7 @@ export class Stage3 {
       ctx.fill();
       ctx.restore();
     }
-    if (this.talk && this.talkUntil > this.time)
+    if (this.talk && this.talkUntil > this.time && !this.entrance.glyph.visible)
       drawSpeechBubble(
         ctx,
         frame.camera.point(frame.players[this.talk.id]),

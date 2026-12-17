@@ -12,7 +12,7 @@ export const EGYPT_POWERS = [
       title: 'OUDE KENNIS',
       description: [
         'Ontvangt Egyptische kennis via de krachtsteen.',
-        'Helpt het toegangsmechanisme activeren.',
+        'Leest en herstelt de schuifbare hiëroglief bij de ingang.',
       ],
     },
     weakness: {
@@ -32,7 +32,8 @@ export const EGYPT_POWERS = [
       title: 'MECHANISCHE KRACHT',
       description: [
         'Ontvangt kracht via de Egyptische steen.',
-        'Bedient samen met de partner het zware kettingwiel.',
+        'Pompt de blauwe hendel zodat de lezer kan puzzelen.',
+        'Draait daarna het vrijgegeven kettingwiel.',
       ],
     },
     weakness: {

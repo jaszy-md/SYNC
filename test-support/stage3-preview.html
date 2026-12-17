@@ -51,8 +51,9 @@
         accumulator += Math.min(0.05, (now - last) / 1000);
         last = now;
         const actions = input.sample(stage.weaponOwner);
-        if (stage.panel?.visible)
-          for (const id of stage.panel.owners) actions[id].crafting = input.sampleCrafting(id);
+        if (stage.crafting?.visible)
+          for (const id of stage.crafting.owners ?? [stage.crafting.owner])
+            actions[id].crafting = input.sampleCrafting(id);
         while (accumulator >= 1 / 120) {
           if (!window.previewPaused) stage.update(1 / 120, actions);
           accumulator -= 1 / 120;

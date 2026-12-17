@@ -38,14 +38,15 @@ export function bindCraftingInput(canvas, getStage, isPlaying, clearInput, targe
     }
     if (event.button !== 0) return;
     // Strength keeps its held rope keys while Agility clicks in the pipe window.
-    if (craft.kind !== 'unclog') clearInput();
-    craft.pointerDown(craftingPoint(canvas, event));
+    if (craft.kind !== 'unclog' && craft.kind !== 'entrance-glyph') clearInput();
+    craft.pointerDown(craft.pointerPoint?.(canvas, event) ?? craftingPoint(canvas, event));
   });
   listen(canvas, 'pointermove', (event) => {
     const craft = active();
     if (!craft) return;
     consume(event);
-    if (event.isPrimary !== false) craft.pointerMove(craftingPoint(canvas, event));
+    if (event.isPrimary !== false)
+      craft.pointerMove(craft.pointerPoint?.(canvas, event) ?? craftingPoint(canvas, event));
   });
   listen(canvas, 'pointerup', (event) => {
     const craft = active();

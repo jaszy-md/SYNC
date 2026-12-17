@@ -1,21 +1,35 @@
 import { ENTRANCE as E } from './foundationLayout.js';
 import { inReach } from '../stage02/gate/forgottenGate.js';
 import { gateSounds } from '../stage02/gate/gateAudio.js';
+import { EntranceGlyph, GLYPH } from './entranceGlyph.js';
 export class EntranceMechanism {
+  glyph = new EntranceGlyph();
   progress = 0;
   done = false;
   moving = false;
   activePlayers = [false, false];
   openedAt = null;
   update(dt, s, inputs) {
-    this.activePlayers = [E.lever, E.wheel].map(
-      (r, id) =>
-        !s.respawns[id]?.active &&
-        s.players[id].grounded &&
-        inReach(s.players[id], r, 24) &&
-        !!inputs[id]?.interactHeld,
-    );
-    this.moving = !this.done && this.activePlayers.every(Boolean);
+    if (s.scene !== 'exterior' || this.done) return;
+    const available = (id, r) =>
+      !s.respawns[id]?.active && s.players[id].grounded && inReach(s.players[id], r, 24);
+    const helperNear =
+      available(1, E.lever) && s.powers.definitions[1].id === 'mechanical-strength';
+    this.glyph.update(dt, s, inputs, helperNear);
+    if (!this.glyph.solved) {
+      this.activePlayers = [helperNear && !!inputs[1]?.interact, false];
+      this.moving = false;
+      if (
+        available(0, GLYPH.interaction) &&
+        inputs[0]?.interact &&
+        !this.glyph.visible &&
+        this.glyph.charge <= 0.15
+      )
+        s.say(0, 'Blijf de blauwe hendel pompen, dan kan ik de tekens verschuiven.');
+      return;
+    }
+    this.activePlayers = [false, available(1, E.wheel) && !!inputs[1]?.interactHeld];
+    this.moving = this.activePlayers[1];
     if (!this.moving) return;
     if (this.progress === 0) gateSounds.stone(3);
     this.progress = Math.min(1, this.progress + dt / 3.6);

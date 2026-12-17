@@ -155,3 +155,33 @@ test('the reader can resume and move puzzle blocks beside the wall panel while t
   s.update(dt, [{ crafting: { primary: true } }, {}]);
   assert.equal(g.tiles.indexOf(8), 6);
 });
+
+test('only lost pump pressure pauses the engaged wall puzzle and pumping resumes it automatically', () => {
+  const s = atDoor(),
+    g = s.entrance.glyph;
+  s.update(dt, [{ interact: true }, { interact: true }]);
+  g.select(2);
+  tick(s, 180, (i) => [{}, { interact: i % 24 === 0 }]);
+  assert.equal(g.visible, true);
+  const x = s.players[0].x;
+  for (let i = 0; i < 600; i++) {
+    // Brief grounding changes must not interrupt an engaged panel.
+    s.players[0].grounded = i % 2 === 0;
+    s.update(dt, [{ move: -1, jump: true }, { interact: i % 24 === 0 }]);
+    assert.equal(g.visible, true);
+    assert.equal(s.players[0].x, x);
+  }
+  tick(s, 360, () => [{ move: -1, jump: true }, {}]);
+  assert.equal(g.charge, 0);
+  assert.equal(g.visible, false);
+  assert.equal(g.engaged, true);
+  assert.equal(s.players[0].x, x);
+  assert.equal(g.move(7), false);
+  const saved = [...g.tiles];
+  s.update(dt, [{}, { interact: true }]);
+  assert.equal(g.visible, true);
+  assert.deepEqual(g.tiles, saved);
+  g.cursor = 7;
+  s.update(dt, [{ crafting: { primary: true } }, {}]);
+  assert.notDeepEqual(g.tiles, saved);
+});

@@ -135,7 +135,7 @@ export class Stage3 {
     return frame;
   }
   get crafting() {
-    return this.entrance.glyph.visible ? this.entrance.glyph : this.panel;
+    return this.entrance.glyph.busy ? this.entrance.glyph : this.panel;
   }
   get worldInteraction() {
     const g = this.entrance.glyph;
@@ -205,7 +205,7 @@ export class Stage3 {
         interact: false,
         shoot: false,
       };
-    } else if (this.entrance.glyph.visible)
+    } else if (this.entrance.glyph.busy)
       inputs[0] = { ...inputs[0], move: 0, jump: false, crouch: false };
     if (
       this.entrance.done &&

@@ -70,7 +70,10 @@ export class EntranceGlyph {
   solvedAge = 0;
   error = 0;
   get busy() {
-    return this.visible;
+    return this.visible || this.engaged;
+  }
+  get engaged() {
+    return this.autoOpen && !this.approaching && this.phase === 'slide' && !this.solved;
   }
   get revealed() {
     return this.revealAge >= GLYPH.revealDuration;
@@ -81,7 +84,7 @@ export class EntranceGlyph {
   near(s) {
     const p = s.players[0];
     return (
-      p.grounded &&
+      (p.grounded || this.engaged) &&
       !s.respawns[0]?.active &&
       (inReach(p, GLYPH.interaction, 22) || (this.phase === 'slide' && inReach(p, GLYPH.frame, 35)))
     );
@@ -215,7 +218,7 @@ export class EntranceGlyph {
       !this.approaching &&
       this.phase === 'slide' &&
       inReach(reader, GLYPH.frame, 35) &&
-      this.charge > 0.15
+      this.charge > 0
     )
       this.visible = true;
     if (this.phase === 'slide')

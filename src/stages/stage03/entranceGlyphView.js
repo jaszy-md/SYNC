@@ -209,12 +209,14 @@ export function drawEntranceGlyph(ctx, s) {
         ? p.phase === 'choose'
           ? 'KEUZE OP DE DEUR'
           : `${primary} SCHUIF · TERUG: KEUZE`
-        : 'DRIE TEKENS · ÉÉN DOORGANG',
+        : p.engaged
+          ? 'POMP DE HENDEL · PAUZE'
+          : 'DRIE TEKENS · ÉÉN DOORGANG',
     f.x + f.w / 2,
     f.y + 251,
   );
   ctx.restore();
-  if (p.visible) {
+  if (p.busy) {
     const m = s.players[1].inputMethod,
       pump =
         m?.type === 'controller'

@@ -555,7 +555,6 @@ try {
     await pause(60);
     await evaluate('window.glyphPads[1].buttons[2].pressed=true');
     await pause(60);
-    await evaluate('window.glyphPads[0].buttons[2].pressed=true');
     await waitFor('window.previewStage.entrance.glyph.visible');
     await evaluate('window.glyphPads.forEach(p=>p.buttons.forEach(b=>b.pressed=false))');
     if ((await evaluate('window.previewStage.entrance.glyph.tiles.join("")')) !== saved)

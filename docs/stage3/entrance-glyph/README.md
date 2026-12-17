@@ -14,7 +14,7 @@ Op de deur staan `𓆗 𓋩 𓃹` horizontaal naast elkaar, duidelijk zichtbaar 
 
 Deze betekenissen zijn spelregels, geen vertaalreferentie voor historische hiërogliefen. Er staan bewust geen oplossingslabels op het keuzepaneel. De eerdere één-puzzelversie is als echte procesgeschiedenis behouden in [screenshots](screenshots/).
 
-De sterke speler houdt het paneel open door herhaaldelijk op interactie te drukken bij de blauwe hendel. Vasthouden pompt niet door. Zonder druk sluit het paneel; verschoven stenen blijven per teken bewaard. Terug/Q/Backspace keert vanuit een schuifpuzzel terug naar de keuze op de deur; Escape sluit het paneel. Alleen aangrenzende stenen kunnen naar het lege vak schuiven. De partner blijft vrij bewegen.
+De sterke speler houdt het paneel open door herhaaldelijk op interactie te drukken bij de blauwe hendel. Vasthouden pompt niet door. Zonder druk pauzeert het paneel in een zichtbare inactieve stand; verschoven stenen blijven per teken bewaard. De lezer blijft bij het paneel staan en kan tijdens de pauze niet onbedoeld wegbewegen. Opnieuw pompen activeert de puzzel direct zonder extra interactie. Een kort veranderende grounded-status onderbreekt een geopende puzzel niet. Terug/Q/Backspace keert vanuit een schuifpuzzel terug naar de keuze op de deur; Escape sluit het paneel. Alleen aangrenzende stenen kunnen naar het lege vak schuiven. De partner blijft vrij bewegen.
 
 Bij een poging aan een hendel door de lezer volgt “Dit is te zwaar voor mij!”. De sterke speler krijgt bij het paneel “Ik kan deze hiërogliefen niet lezen.”. Praatwolken bij het paneel worden links ervan gehouden; actieve puzzels worden niet door dialoog bedekt.
 
@@ -112,7 +112,7 @@ Extra screenshotmodi: `--entrance-glyph-crumble` en `--entrance-glyph-wheel-lock
 
 ## Validatie
 
-De volledige suite heeft 365 geslaagde tests, inclusief bestaande Stage 01/02-tests. De 22 gerichte keuze-, onthullings-, ontvangst-, entree- en afwerkingstests slagen. Ook respawncamera-herstel is op 30, 60 en 120 fps getest. De aanvullende tests controleren ook dat de besturing pas na de gelijktijdige teksten terugkomt, dat de drie deurtekens los gekozen en bevestigd worden, dat schuiven tijdens de onthulling geblokkeerd is en dat een vergrendeld wiel geen interactiehint toont. Alle drie de puzzels, hun verschillende gevolgen, afzonderlijk bewaarde standen, drukverlies, verkeerde rollen, hinttiming, groeipresentatie, health, reset en beide deurtransities zijn technisch gecontroleerd. ESLint en productiebuild slagen. De browsercontrole doorliep keyboard en muis plus twee gesimuleerde controllers, herhaald pompen en hervatten na drukverlies.
+De volledige suite heeft 366 geslaagde tests, inclusief bestaande Stage 01/02-tests. De 23 gerichte keuze-, onthullings-, ontvangst-, entree- en afwerkingstests slagen. Ook respawncamera-herstel is op 30, 60 en 120 fps getest. De aanvullende tests controleren ook dat de besturing pas na de gelijktijdige teksten terugkomt, dat de drie deurtekens los gekozen en bevestigd worden, dat schuiven tijdens de onthulling geblokkeerd is en dat een vergrendeld wiel geen interactiehint toont. Alle drie de puzzels, hun verschillende gevolgen, afzonderlijk bewaarde standen, drukverlies, verkeerde rollen, hinttiming, groeipresentatie, health, reset en beide deurtransities zijn technisch gecontroleerd. ESLint en productiebuild slagen. De browsercontrole doorliep keyboard en muis plus twee gesimuleerde controllers, herhaald pompen en hervatten na drukverlies.
 
 Fysieke controllers en echte spelers moeten de leesbaarheid, keuzehint en moeilijkheid nog beoordelen. Er zijn geen externe integratiegegevens of online assets nodig.
 
@@ -138,5 +138,6 @@ Vervolgens is het vloerluik op verzoek vervangen door openingen in de onderste d
 1. [Automatische wandeling en actieve puzzel](revision-06/01-auto-walk-and-active-puzzle.png).
 2. [Donkere deurstenen en uitkruipende slangen](revision-06/02-snakes-door-stones.png).
 3. [Aanval vanuit de deur](revision-06/03-snakes-from-door-attack.png).
+4. [Drukverlies en automatisch hervatten](revision-06/04-pump-pause-and-auto-resume.png).
 
 De browsercontrole bevestigt KIES met een echte muisklik, laat de lezer zelfstandig lopen en openen terwijl alleen de helper pompt, en verschuift daarna een tegel met keyboard. Eerdere vloerluik- en vallende-steenbeelden blijven uitsluitend procesgeschiedenis.

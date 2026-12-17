@@ -1,5 +1,5 @@
 export const ENTRY_PARKING = [765, 801];
-export const EXIT_PARKING = [765, 801];
+export const EXIT_PARKING = [947, 991];
 const DARKEN = 0.38,
   HOLD = 0.12,
   REVEAL = 1.2;

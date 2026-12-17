@@ -2,6 +2,7 @@ import { ENTRANCE as E } from './foundationLayout.js';
 import { inReach } from '../stage02/gate/forgottenGate.js';
 import { gateSounds } from '../stage02/gate/gateAudio.js';
 import { EntranceGlyph, GLYPH } from './entranceGlyph.js';
+import { EntranceFailure } from './entranceFailure.js';
 export class EntranceMechanism {
   glyph = new EntranceGlyph();
   progress = 0;
@@ -9,13 +10,22 @@ export class EntranceMechanism {
   moving = false;
   activePlayers = [false, false];
   openedAt = null;
+  failure = null;
   update(dt, s, inputs) {
     if (s.scene !== 'exterior' || this.done) return;
     const available = (id, r) =>
       !s.respawns[id]?.active && s.players[id].grounded && inReach(s.players[id], r, 24);
     const helperNear =
       available(1, E.lever) && s.powers.definitions[1].id === 'mechanical-strength';
+    if (inputs[0]?.interact && (available(0, E.lever) || available(0, E.wheel)))
+      s.say(0, 'Dit is te zwaar voor mij!');
+    if (inputs[1]?.interact && available(1, GLYPH.interaction))
+      s.say(1, 'Ik kan deze hiërogliefen niet lezen.');
     this.glyph.update(dt, s, inputs, helperNear);
+    if (this.glyph.result && this.glyph.result !== 'hare') {
+      this.failure = new EntranceFailure(this.glyph.result, s);
+      return;
+    }
     if (!this.glyph.solved) {
       this.activePlayers = [helperNear && !!inputs[1]?.interact, false];
       this.moving = false;

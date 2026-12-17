@@ -67,7 +67,8 @@ test('the entrance requires the glyph before the wheel can gradually raise the p
   tick(s, 4, () => [{}, held()]);
   assert.equal(s.entrance.done, true);
   assert.deepEqual(s.taskTimes, {}, 'introduction is not Task 1');
-  assert.equal(foundationSolids(s.entrance).at(-1).y, E.gate.y - E.gate.h - 18);
+  assert.equal(foundationSolids(s.entrance).at(-1).x, E.exteriorLimit);
+  assert.ok(foundationSolids(s.entrance).some((r) => r === E.roof));
 });
 
 test('wrong location, swapped roles or a respawning helper cannot operate the entrance', () => {
@@ -82,18 +83,19 @@ test('wrong location, swapped roles or a respawning helper cannot operate the en
   tick(s, 0.2, () => [held(), held()]);
   assert.equal(s.entrance.progress, 0);
 });
-test('the opened door remains an interaction point; walking right never enters the pyramid', () => {
+test('the back-wall door requires interaction while the relief to its right remains reachable', () => {
   const s = make();
-  stand(s, 0, E.gate.x - 45, WORLD.ground);
+  stand(s, 0, E.gate.x + 5, WORLD.ground);
   tick(s, 1, () => [{ move: 1 }, {}]);
-  assert.ok(s.players[0].x + s.players[0].w <= E.gate.x + 0.001);
+  assert.ok(s.players[0].x > E.gate.x + E.gate.w);
+  assert.equal(s.scene, 'exterior');
+  assert.equal(s.doorTransition, null);
   s.entrance.progress = 1;
   s.entrance.done = true;
-  tick(s, 2, () => [{ move: 1 }, {}]);
+  tick(s, 0.2, () => [{ move: 1 }, {}]);
   assert.equal(s.scene, 'exterior');
-  assert.equal(s.inside[0], false);
   assert.equal(s.doorTransition, null);
-  assert.ok(s.players[0].x + s.players[0].w <= E.gate.x + E.gate.w - 1.999);
+  stand(s, 0, E.gate.x + 5, WORLD.ground);
   assert.equal(s.atDoor(s.players[0]), true);
 });
 
@@ -310,10 +312,10 @@ test('a single interaction opens the passage when both players stand in front of
   stand(s, 1, 730, WORLD.ground);
   s.update(DT, [{ interact: true }, {}]);
   assert.equal(s.doorTransition, null, 'interacting to the left of the door does nothing');
-  stand(s, 0, 765, WORLD.ground);
+  stand(s, 0, E.gate.x + 7, WORLD.ground);
   s.update(DT, [{ interact: true }, {}]);
   assert.equal(s.doorTransition, null, 'the partner must also be at the door');
-  stand(s, 1, 801, WORLD.ground);
+  stand(s, 1, E.gate.x + 51, WORLD.ground);
   s.update(DT, [{}, { interact: true }]);
   assert.equal(s.doorTransition.phase, 'darken');
   const outside = s.players.map((p) => [p.x, p.y]);

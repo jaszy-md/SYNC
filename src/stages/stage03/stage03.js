@@ -8,6 +8,7 @@ import { PyramidTether } from './pyramidTether.js';
 import { PyramidDoorTransition, ENTRY_PARKING, EXIT_PARKING } from './pyramidDoorTransition.js';
 import { EGYPT_POWERS } from './egyptPowers.js';
 import { EgyptEnergy, drawEgyptEnergy } from './egyptEnergy.js';
+import { applyStrengthPresentation, powerDialogue } from './egyptPowerPresentation.js';
 import { Player } from '../../entities/player/createPlayer.js';
 import { createSessionState } from '../../core/gameState.js';
 import {
@@ -151,6 +152,10 @@ export class Stage3 {
       this.health[id].invulnerable = Math.max(0, this.health[id].invulnerable - dt);
       this.respawns[id]?.update(dt * 2);
     }
+    if (this.entrance.failure) {
+      this.entrance.failure.update(dt, this, inputs);
+      return;
+    }
     if (this.panel?.visible) {
       this.scales.update(dt, this, inputs);
       return;
@@ -167,6 +172,7 @@ export class Stage3 {
         shoot: false,
       }));
     if (this.powers.granted) this.entrance.update(dt, this, inputs);
+    if (this.entrance.failure) return;
     if (this.entrance.glyph.visible)
       inputs[0] = { ...inputs[0], move: 0, jump: false, crouch: false };
     if (
@@ -195,7 +201,7 @@ export class Stage3 {
     }
     this.doorSpikes.update(dt, this);
     if (this.inside.every(Boolean)) {
-      if (this.checkpoints[0].x < E.gate.x)
+      if (this.checkpoints[0].x < E.innerGate.x)
         this.checkpoints = [
           { x: ENTRY_PARKING[0], y: WORLD.ground },
           { x: ENTRY_PARKING[1], y: WORLD.ground },
@@ -226,11 +232,12 @@ export class Stage3 {
     } else this.camera.update(dt, this.players, inputs);
   }
   atDoor(p) {
+    const door = this.scene === 'interior' ? E.innerGate : E.gate;
     return (
       p.grounded &&
       !this.respawns[p.id]?.active &&
-      p.x >= E.gate.x + 2 &&
-      p.x + p.w <= E.gate.x + E.gate.w - 2 &&
+      p.x >= door.x + 2 &&
+      p.x + p.w <= door.x + door.w - 2 &&
       Math.abs(p.y + p.h - WORLD.ground) < 3
     );
   }
@@ -280,7 +287,7 @@ export class Stage3 {
         }
         const cp = partnerRespawn(this, id);
         Object.assign(p, { x: cp.x, y: cp.y - p.h, vx: 0, vy: 0, grounded: true });
-        this.inside[id] = true;
+        this.inside[id] = this.scene === 'interior';
         h.invulnerable = 2;
         this.respawns[id] = new PortalOpening({ local: true });
         this.capturePreviousFrame();
@@ -373,15 +380,15 @@ export class Stage3 {
         : 'De binnenruimte is vrij voor de nieuwe levelopbouw. Gebruik de deur om terug te gaan.'
       : this.entrance.glyph.solved
         ? 'Het zegel klopt. De sterke speler kan nu het kettingwiel draaien.'
-        : 'De sterke speler pompt de blauwe hendel met herhaalde interacties. De lezer herstelt het Oog van Horus in de muur.';
+        : 'De sterke speler pompt de blauwe hendel. De lezer kiest een van de drie tekens en schuift het reliëf in de muur compleet.';
   }
-  interactionTargets(id) {
+  interactionTargets() {
     if (this.entrance.glyph.visible) return [];
     if (this.scene === 'interior' && this.scales && !this.scales.done)
-      return [E.gate, ANUBIS.interaction];
+      return [E.innerGate, ANUBIS.interaction];
     return this.entrance.done
-      ? [E.gate]
-      : [id === 0 ? GLYPH.interaction : this.entrance.glyph.solved ? E.wheel : E.lever];
+      ? [this.scene === 'interior' ? E.innerGate : E.gate]
+      : [GLYPH.interaction, E.lever, E.wheel];
   }
   startAutoplay() {
     if (!this.autoplay?.active) this.autoplay = new FoundationAutoplay(this);
@@ -396,7 +403,10 @@ export class Stage3 {
     ctx.save();
     frame.camera.apply(ctx);
     drawFoundation(ctx, frame);
+    this.entrance.failure?.drawWorld(ctx, frame);
     for (const p of frame.players) {
+      ctx.save();
+      applyStrengthPresentation(ctx, this, p);
       ctx.save();
       ctx.globalAlpha = this.respawns[p.id]?.active
         ? this.respawns[p.id].playerOpacity
@@ -406,6 +416,7 @@ export class Stage3 {
       p.draw(ctx);
       ctx.restore();
       this.respawns[p.id]?.draw(ctx, [p]);
+      ctx.restore();
     }
     if (this.scene === 'exterior') drawEgyptEnergy(ctx, frame);
     drawPyramidAtmosphere(ctx, frame);
@@ -414,7 +425,7 @@ export class Stage3 {
       this,
       this.players.flatMap((p) =>
         this.interactionTargets(p.id)
-          .filter((r) => (r === E.gate ? this.atDoor(p) : inReach(p, r, 30)))
+          .filter((r) => (r === E.gate || r === E.innerGate ? this.atDoor(p) : inReach(p, r, 30)))
           .map((object) => ({
             player: p,
             object,
@@ -450,7 +461,7 @@ export class Stage3 {
       drawSpeechBubble(
         ctx,
         frame.camera.point(frame.players[this.talk.id]),
-        this.talk.text,
+        powerDialogue(this),
         Math.min(1, this.talkUntil - this.time),
         { width: 1200, height: 660 },
         { pointer: true },
@@ -470,5 +481,6 @@ export class Stage3 {
     );
     this.doorTransition?.draw(ctx, !!this.motion?.matches);
     this.panel?.draw(ctx, this);
+    this.entrance.failure?.drawOverlay(ctx);
   }
 }

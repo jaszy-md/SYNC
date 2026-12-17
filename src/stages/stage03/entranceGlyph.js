@@ -1,10 +1,11 @@
 import { inReach } from '../stage02/gate/forgottenGate.js';
 import { gateSounds } from '../stage02/gate/gateAudio.js';
+import { ENTRANCE_SYMBOLS } from './entranceSymbols.js';
 
 export const GLYPH = Object.freeze({
-  interaction: { x: 694, y: 2520, w: 42, h: 80 },
-  frame: { x: 660, y: 2365, w: 132, h: 172 },
-  board: { x: 672, y: 2400, cell: 36 },
+  interaction: { x: 1130, y: 2520, w: 70, h: 80 },
+  frame: { x: 1090, y: 2320, w: 198, h: 262 },
+  board: { x: 1108, y: 2382, cell: 54 },
   // Six legal moves from the solution: always solvable, without a lengthy scramble.
   initial: [0, 1, 2, 6, 3, 5, 4, 7, 8],
 });
@@ -39,7 +40,12 @@ export function glyphSolution(tiles) {
 export class EntranceGlyph {
   kind = 'entrance-glyph';
   owner = 0;
-  tiles = [...GLYPH.initial];
+  states = ENTRANCE_SYMBOLS.map(() => [...GLYPH.initial]);
+  tiles = this.states[0];
+  selected = 0;
+  phase = 'choose';
+  choiceCursor = 0;
+  result = null;
   visible = false;
   solved = false;
   charge = 0;
@@ -61,9 +67,11 @@ export class EntranceGlyph {
   close() {
     this.visible = false;
     this.pending = null;
+    this.pendingChoice = null;
   }
   cancelPointer() {
     this.pending = null;
+    this.pendingChoice = null;
   }
   pointerMove() {}
   pointerPoint(canvas, event) {
@@ -75,13 +83,19 @@ export class EntranceGlyph {
     };
   }
   pointerDown(p) {
+    const f = GLYPH.frame;
+    if (p.y >= f.y + 10 && p.y < f.y + 52 && p.x >= f.x + 9 && p.x < f.x + f.w - 9) {
+      this.pendingChoice = Math.min(2, Math.floor((p.x - f.x - 9) / 60));
+      return;
+    }
     const { x, y, cell } = GLYPH.board;
     const col = Math.floor((p.x - x) / cell),
       row = Math.floor((p.y - y) / cell);
     if (col >= 0 && col < 3 && row >= 0 && row < 3) this.pending = row * 3 + col;
   }
   move(index) {
-    if (!this.visible || this.charge <= 0 || this.solved || this.slide) return false;
+    if (!this.visible || this.phase !== 'slide' || this.charge <= 0 || this.solved || this.slide)
+      return false;
     const blank = this.tiles.indexOf(8);
     if (!adjacent(index, blank)) {
       this.error = 0.25;
@@ -92,6 +106,26 @@ export class EntranceGlyph {
     this.slide = { from: index, to: blank, value, age: 0 };
     gateSounds.stone(0.08);
     return true;
+  }
+  select(index) {
+    if (!this.visible || this.slide || index < 0 || index > 2) return false;
+    this.selected = index;
+    this.choiceCursor = index;
+    this.tiles = this.states[index];
+    this.phase = 'slide';
+    this.cursor = 7;
+    this.repeat = 0.2;
+    this.pending = null;
+    return true;
+  }
+  resetSelection() {
+    this.states[this.selected] = [...GLYPH.initial];
+    this.tiles = this.states[this.selected];
+    this.phase = 'choose';
+    this.result = null;
+    this.slide = null;
+    this.charge = 0;
+    this.close();
   }
   update(dt, s, inputs, helperNear) {
     this.stage = s;
@@ -110,10 +144,11 @@ export class EntranceGlyph {
       if (this.slide.age >= 0.18) {
         this.slide = null;
         if (this.tiles.every((v, i) => v === i)) {
-          this.solved = true;
+          this.result = ENTRANCE_SYMBOLS[this.selected].id;
+          this.solved = this.result === 'hare';
           this.close();
           gateSounds.magic();
-          s.say(0, 'Het Oog van Horus klopt! Draai nu het kettingwiel.');
+          if (this.solved) s.say(0, 'De haas opent het zegel! Draai nu het kettingwiel.');
           return;
         }
       }
@@ -124,6 +159,11 @@ export class EntranceGlyph {
     }
     const c = inputs[0]?.crafting;
     if (c?.method) this.method = c.method;
+    if (this.visible && c?.cancel && this.phase === 'slide' && !this.slide) {
+      this.phase = 'choose';
+      this.pending = null;
+      return;
+    }
     if (this.visible && (c?.close || c?.cancel)) {
       this.close();
       return;
@@ -133,6 +173,20 @@ export class EntranceGlyph {
         this.visible = true;
         this.repeat = 0.2;
       }
+      return;
+    }
+    if (this.pendingChoice !== undefined && this.pendingChoice !== null) {
+      const choice = this.pendingChoice;
+      this.pendingChoice = null;
+      this.select(choice);
+      return;
+    }
+    if (this.phase === 'choose') {
+      if (c && this.repeat === 0 && Math.abs(c.x) > 0.45) {
+        this.choiceCursor = Math.max(0, Math.min(2, this.choiceCursor + Math.sign(c.x)));
+        this.repeat = 0.18;
+      }
+      if (c?.primary) this.select(this.choiceCursor);
       return;
     }
     if (c && this.repeat === 0) {

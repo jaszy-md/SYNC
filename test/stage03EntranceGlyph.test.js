@@ -21,7 +21,10 @@ const make = () => {
 const tick = (s, n, actions = () => [{}, {}]) => {
   for (let i = 0; i < n; i++) s.update(dt, actions(i));
 };
-const open = (s) => s.update(dt, [{ interact: true }, { interact: true }]);
+const open = (s) => {
+  s.update(dt, [{ interact: true }, { interact: true }]);
+  s.entrance.glyph.select(2);
+};
 test('the nine-cell relief is solvable in six legal moves and rejects non-adjacent stones', () => {
   const solution = glyphSolution(GLYPH.initial);
   assert.equal(solution.length, 6);

@@ -39,9 +39,14 @@ export class FoundationAutoplay {
     if (!s.entrance.done) {
       const g = s.entrance.glyph;
       if (!g.solved) {
-        this.label = 'Samen het Oog van Horus herstellen';
+        this.label = 'Samen een hiëroglief herstellen';
         if (walk(1, E.lever.x)) a[1].interact = Math.floor(this.elapsed * 120) % 48 === 0;
         if (g.visible) {
+          if (g.phase === 'choose') {
+            if (g.choiceCursor !== 2) a[0].crafting = { x: 1 };
+            else a[0].crafting = { primary: true };
+            return a;
+          }
           if (!g.slide) {
             const index = glyphSolution(g.tiles)[0];
             if (index !== undefined) {

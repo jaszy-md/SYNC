@@ -26,7 +26,7 @@ export const EGYPT_POWERS = [
     role: 'Mechanical Strength',
     symbol: 'ankh',
     color: '#ffb347',
-    receptionLine: 'En ik voel de kracht om die zware steen op te tillen!',
+    receptionLine: 'Wow, ik voel me supersterk!',
     skill: {
       icon: 'link',
       title: 'MECHANISCHE KRACHT',

@@ -299,7 +299,8 @@ try {
       const s=window.previewStage;s.reset();s.startAutoplay();let reached=false;
       for(let i=0;i<120*90;i++){
         if(s.opening?.active)s.opening.update(1/120);else s.update(1/120,[]);const g=s.entrance.glyph;
-        if((['--entrance-glyph-open','--entrance-glyph-inputs'].includes('${mode}')&&g.visible)||
+        if((['--entrance-glyph-open','--entrance-glyph-inputs'].includes('${mode}')&&g.visible&&g.phase==='slide')||
+           (['--entrance-glyph-choice','--entrance-glyph-lock','--entrance-glyph-danger'].includes('${mode}')&&g.visible&&g.phase==='choose')||
            ('${mode}'==='--entrance-glyph-solved'&&g.solved)||
            ('${mode}'==='--entrance-glyph-door'&&s.entrance.progress>.6)){
           reached=true;break;
@@ -309,6 +310,34 @@ try {
       s.autoplay=null;window.previewPaused=true;
     })()`);
     await new Promise((r) => setTimeout(r, 150));
+  }
+  if (mode === '--entrance-glyph-lock' || mode === '--entrance-glyph-danger') {
+    await evaluate(`(async()=>{
+      const s=window.previewStage,g=s.entrance.glyph;
+      const {GLYPH,glyphSolution}=await import('/src/stages/stage03/entranceGlyph.js');
+      const choice='${mode}'==='--entrance-glyph-lock'?1:0;
+      g.pointerDown({x:GLYPH.frame.x+39+choice*60,y:GLYPH.frame.y+30});
+      s.update(1/120,[{}, {interact:true}]);
+      for(const index of glyphSolution(g.tiles)){
+        g.cursor=index;s.update(1/120,[{crafting:{primary:true}},{interact:true}]);
+        for(let i=0;i<24;i++)s.update(1/120,[{}, {interact:i%12===0}]);
+      }
+      if(!s.entrance.failure)throw Error('Selected glyph did not trigger a consequence');
+      const target=choice===1?1.5:.6;
+      while(s.entrance.failure.elapsed<target)s.update(1/120,[{},{}]);
+      window.previewPaused=true;
+    })()`);
+  }
+  if (mode === '--egypt-hint-loop' || mode === '--egypt-strength-intro') {
+    await evaluate(`(()=>{
+      const s=window.previewStage;s.reset();s.players.forEach((p,id)=>Object.assign(p,{x:300+id*65,y:2600-p.h,grounded:true}));
+      for(let i=0;i<120*20;i++){
+        if(s.opening?.active)s.opening.update(1/120);else s.update(1/120,[{},{}]);
+        const age=s.time-s.energy.grantedAt;
+        if(age>('${mode}'==='--egypt-hint-loop'?.9:4.5))break;
+      }
+      if(!s.powers.granted)throw Error('Powers not granted');window.previewPaused=true;
+    })()`);
   }
   if (mode === '--entrance-glyph-inputs') {
     const pause = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -330,9 +359,9 @@ try {
     await blank(6);
     await pause(210);
     await tap('Enter', 'Enter');
-    const point = await evaluate(`(()=>{
+    const point = await evaluate(`(async()=>{
       const s=window.previewStage,c=document.querySelector('canvas'),r=c.getBoundingClientRect();
-      const p=s.presentationFrame().camera.point({x:690,y:2454});
+      const {GLYPH}=await import('/src/stages/stage03/entranceGlyph.js');const p=s.presentationFrame().camera.point({x:GLYPH.board.x+GLYPH.board.cell/2,y:GLYPH.board.y+GLYPH.board.cell*1.5});
       return {x:r.left+p.x*r.width/c.width,y:r.top+p.y*r.height/c.height};
     })()`);
     await cdp('Input.dispatchMouseEvent', {

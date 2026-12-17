@@ -12,6 +12,7 @@ export class EgyptEnergy {
   state = 'dormant';
   elapsed = 0;
   grant(s) {
+    this.grantedAt ??= s.time;
     s.powers.granted = true;
     s.players.forEach((p, id) => {
       p.egyptPower = s.powers.definitions[id].id;

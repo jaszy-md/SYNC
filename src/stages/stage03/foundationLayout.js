@@ -17,10 +17,12 @@ export const exteriorLeftWall = (y) =>
   PYRAMID.center -
   ((y - PYRAMID.tip) / (PYRAMID.ground - PYRAMID.tip)) * (PYRAMID.center - PYRAMID.left);
 export const ENTRANCE = {
-  lever: rect(640, 2540, 38, 60),
-  wheel: rect(540, 2540, 50, 60),
-  gate: rect(760, 2470, 72, 130),
-  roof: rect(675, 2450, 200, 22),
+  lever: rect(810, 2540, 38, 60),
+  wheel: rect(710, 2540, 50, 60),
+  gate: rect(940, 2450, 96, 150),
+  roof: rect(910, 2430, 156, 22),
+  innerGate: rect(760, 2470, 72, 130),
+  exteriorLimit: 1350,
   insideX: 860,
   innerHeader: rect(744, 2460, 104, 18),
 };
@@ -67,16 +69,15 @@ export function foundationSolids(entrance, scene = 'exterior', platforms = []) {
     scene === 'interior' ? ENTRANCE.innerHeader : ENTRANCE.roof,
     {
       ...rect(
-        scene === 'interior' ? ENTRANCE.gate.x - 10 : ENTRANCE.gate.x + ENTRANCE.gate.w - 2,
-        ENTRANCE.gate.y,
+        scene === 'interior' ? ENTRANCE.innerGate.x - 10 : ENTRANCE.exteriorLimit,
+        scene === 'interior' ? ENTRANCE.innerGate.y : 2300,
         12,
-        ENTRANCE.gate.h,
+        scene === 'interior' ? ENTRANCE.innerGate.h : 300,
       ),
       id: 'doorway-threshold',
     },
-    ...(scene === 'interior'
-      ? []
-      : [{ ...ENTRANCE.gate, y: ENTRANCE.gate.y - entrance.progress * (ENTRANCE.gate.h + 18) }]),
+    // The entrance is in the back wall: players can walk in front of it to the relief.
+    // Entering remains an explicit joint interaction, never a horizontal scene trigger.
   ];
 }
 export function resolvePyramidWalls(p) {

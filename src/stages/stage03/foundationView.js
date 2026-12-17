@@ -120,9 +120,9 @@ function drawInterior(ctx, s) {
     WORLD.height - WORLD.ground,
     true,
   );
-  drawDoorway(ctx, s, E.gate);
-  for (const x of [E.gate.x - 12, E.gate.x + E.gate.w])
-    s.assets.sandstone(ctx, x, E.gate.y, 12, E.gate.h);
+  drawDoorway(ctx, s, E.innerGate);
+  for (const x of [E.innerGate.x - 12, E.innerGate.x + E.innerGate.w])
+    s.assets.sandstone(ctx, x, E.innerGate.y, 12, E.innerGate.h);
   const header = E.innerHeader;
   s.assets.sandstone(ctx, header.x, header.y, header.w, header.h, true);
   drawAnubisWorld(ctx, s);

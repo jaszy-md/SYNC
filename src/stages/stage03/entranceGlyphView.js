@@ -123,7 +123,7 @@ export function drawEntranceGlyph(ctx, s) {
     b = GLYPH.board;
   ctx.save();
   s.assets.sandstone(ctx, f.x - 6, f.y - 6, f.w + 12, f.h + 12);
-  ctx.fillStyle = '#242d27';
+  ctx.fillStyle = '#756342';
   ctx.fillRect(f.x, f.y, f.w, f.h);
   ctx.strokeStyle = p.solved ? '#a6f2d5' : p.visible ? '#64c9d4' : '#857444';
   ctx.lineWidth = 2;
@@ -135,7 +135,7 @@ export function drawEntranceGlyph(ctx, s) {
     drawEntrancePhoto(ctx, ENTRANCE_SYMBOLS[p.selected].id, f.x + 30, f.y + 29, 36);
     ctx.fillText(ENTRANCE_SYMBOLS[p.selected].name.toUpperCase(), f.x + 110, f.y + 34);
   } else ctx.fillText('VERSTEEND RELIËF', f.x + f.w / 2, f.y + 34);
-  ctx.fillStyle = '#142121';
+  ctx.fillStyle = '#5c4d34';
   ctx.fillRect(b.x, b.y, b.cell * 3, b.cell * 3);
   const symbol = ENTRANCE_SYMBOLS[p.selected];
   const tile = (
@@ -189,7 +189,7 @@ export function drawEntranceGlyph(ctx, s) {
     );
   }
   const barY = b.y + b.cell * 3 + 9;
-  ctx.fillStyle = '#152528';
+  ctx.fillStyle = '#5b472d';
   ctx.fillRect(b.x, barY, b.cell * 3, 6);
   ctx.fillStyle = p.solved ? '#a1edc8' : '#69cdd7';
   ctx.fillRect(b.x, barY, b.cell * 3 * (p.solved ? 1 : p.charge), 6);

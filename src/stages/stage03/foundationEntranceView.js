@@ -1,3 +1,4 @@
+import { drawEntranceLever } from './entranceLeverView.js';
 import { drawDoorway } from './pyramidDoorway.js';
 import { ENTRANCE as E } from './foundationLayout.js';
 import { drawEntranceGlyph, drawDoorChoice } from './entranceGlyphView.js';
@@ -108,7 +109,6 @@ export function drawEntrance(ctx, s) {
     ctx.stroke();
   }
   a.sandstone(ctx, E.wheel.x - 6, 2580, 62, 20);
-  a.sandstone(ctx, E.lever.x - 6, 2580, 50, 20);
   ctx.save();
   ctx.translate(wheelX, 2564);
   ctx.rotate(e.progress * 15);
@@ -131,20 +131,7 @@ export function drawEntrance(ctx, s) {
   }
   ctx.restore();
   drawWheelLock(ctx, e, wheelX);
-  ctx.save();
-  ctx.translate(E.lever.x + 19, 2580);
-  ctx.rotate(-0.35 + e.glyph.charge * 0.8);
-  ctx.strokeStyle = '#d5bc83';
-  ctx.lineWidth = 6;
-  ctx.beginPath();
-  ctx.moveTo(0, 0);
-  ctx.lineTo(0, -38);
-  ctx.stroke();
-  ctx.fillStyle = e.glyph.charge > 0 ? '#85e8e4' : '#528c8b';
-  ctx.beginPath();
-  ctx.arc(0, -38, 7, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
+  drawEntranceLever(ctx, s);
   if (e.moving) {
     ctx.fillStyle = '#eed39899';
     for (let i = 0; i < 20; i++) {

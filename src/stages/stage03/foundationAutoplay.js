@@ -41,6 +41,7 @@ export class FoundationAutoplay {
       if (!g.solved) {
         this.label = 'Samen een hiëroglief herstellen';
         if (walk(1, E.lever.x)) a[1].interact = Math.floor(this.elapsed * 120) % 48 === 0;
+        if (g.approaching || (g.autoOpen && g.phase === 'slide' && !g.visible)) return a;
         if (g.visible) {
           if (g.phase === 'choose') {
             if (g.choiceCursor !== 2) a[0].crafting = { x: 1 };
@@ -54,7 +55,11 @@ export class FoundationAutoplay {
               a[0].crafting = { primary: true };
             }
           }
-        } else if (walk(0, GLYPH.interaction.x + 5) && g.charge > 0.2) a[0].interact = true;
+        } else if (
+          walk(0, g.phase === 'slide' ? GLYPH.frame.x + 15 : GLYPH.interaction.x + 5) &&
+          g.charge > 0.2
+        )
+          a[0].interact = true;
       } else {
         this.label = 'Het ontgrendelde kettingwiel draaien';
         if (walk(1, E.wheel.x)) a[1].interactHeld = true;

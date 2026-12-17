@@ -194,7 +194,18 @@ export class Stage3 {
       }));
     if (this.powers.granted) this.entrance.update(dt, this, inputs);
     if (this.entrance.failure) return;
-    if (this.entrance.glyph.visible)
+    if (this.entrance.glyph.approaching) {
+      const target = GLYPH.frame.x + 15,
+        p = this.players[0];
+      inputs[0] = {
+        ...inputs[0],
+        move: Math.abs(target - p.x) > 2 ? Math.sign(target - p.x) : 0,
+        jump: false,
+        crouch: false,
+        interact: false,
+        shoot: false,
+      };
+    } else if (this.entrance.glyph.visible)
       inputs[0] = { ...inputs[0], move: 0, jump: false, crouch: false };
     if (
       this.entrance.done &&

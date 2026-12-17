@@ -59,6 +59,8 @@ export class EntranceGlyph {
   choiceCursor = 0;
   result = null;
   revealAge = 0;
+  approaching = false;
+  autoOpen = false;
   visible = false;
   solved = false;
   charge = 0;
@@ -84,11 +86,15 @@ export class EntranceGlyph {
       (inReach(p, GLYPH.interaction, 22) || (this.phase === 'slide' && inReach(p, GLYPH.frame, 35)))
     );
   }
-  close() {
+  close(manual = true) {
     this.visible = false;
     this.pending = null;
     this.pendingChoice = null;
     this.pendingConfirm = false;
+    if (manual) {
+      this.approaching = false;
+      this.autoOpen = false;
+    }
   }
   cancelPointer() {
     this.pending = null;
@@ -115,6 +121,8 @@ export class EntranceGlyph {
       p.y < door.y + 48
     ) {
       this.phase = 'choose';
+      this.approaching = false;
+      this.autoOpen = false;
       this.visible = true;
       this.revealAge = 0;
       this.pendingChoice = Math.max(0, Math.min(2, Math.floor((p.x - door.x) / (door.w / 3))));
@@ -131,6 +139,7 @@ export class EntranceGlyph {
         this.pendingConfirm = true;
       return;
     }
+    if (this.approaching) return;
     const { x, y, cell } = GLYPH.board;
     const col = Math.floor((p.x - x) / cell),
       row = Math.floor((p.y - y) / cell);
@@ -166,6 +175,9 @@ export class EntranceGlyph {
     this.choiceCursor = index;
     this.tiles = this.states[index];
     this.phase = 'slide';
+    this.approaching = true;
+    this.autoOpen = true;
+    this.visible = false;
     this.revealAge = 0;
     this.cursor = 7;
     this.repeat = 0.2;
@@ -195,6 +207,17 @@ export class EntranceGlyph {
     this.charge = Math.max(0, this.charge - dt * (helperNear ? 0.42 : 1.4));
     // Edge-triggered interaction: holding a key does not operate the pump.
     if (helperNear && inputs[1]?.interact) this.charge = Math.min(1, this.charge + 0.48);
+    const reader = s.players[0];
+    if (this.approaching && reader.grounded && Math.abs(reader.x - (GLYPH.frame.x + 15)) <= 2)
+      this.approaching = false;
+    if (
+      this.autoOpen &&
+      !this.approaching &&
+      this.phase === 'slide' &&
+      inReach(reader, GLYPH.frame, 35) &&
+      this.charge > 0.15
+    )
+      this.visible = true;
     if (this.phase === 'slide')
       this.revealAge = Math.min(GLYPH.revealDuration, this.revealAge + dt);
     if (this.slide && this.charge > 0 && this.canRead(s) && this.near(s)) {
@@ -211,14 +234,17 @@ export class EntranceGlyph {
         }
       }
     }
+    if (this.approaching) return;
     if (!this.canRead(s) || !this.near(s) || (this.phase === 'slide' && this.charge <= 0)) {
-      this.close();
+      this.close(false);
       return;
     }
     const c = inputs[0]?.crafting;
     if (c?.method) this.method = c.method;
     if (this.visible && c?.cancel && this.phase === 'slide' && !this.slide) {
       this.phase = 'choose';
+      this.approaching = false;
+      this.autoOpen = false;
       this.pending = null;
       return;
     }

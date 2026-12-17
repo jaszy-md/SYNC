@@ -159,8 +159,9 @@ test('autoplay resumes a partly moved relief and stopping it releases the reader
   s.stopAutoplay();
   assert.equal(g.visible, false);
   assert.deepEqual(g.tiles, saved);
+  const beforeMove = s.players[0].x;
   s.update(dt, [{ move: -1 }, {}]);
-  assert.ok(s.players[0].x < GLYPH.interaction.x + 5);
+  assert.ok(s.players[0].x < beforeMove);
   s.startAutoplay();
   for (let i = 0; i < 120 * 90 && s.autoplay.active; i++) s.update(dt, []);
   assert.equal(g.solved, true);

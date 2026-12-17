@@ -97,7 +97,15 @@ test('mouse first highlights a sign on the door and only its separate KIES confi
   assert.equal(g.selected, 2);
   assert.equal(g.phase, 'slide');
   assert.equal(g.move(7), false, 'choosing is free, sliding still needs pumping');
-  s.update(dt, [{ interact: true }, { interact: true }]);
+  assert.equal(g.visible, false);
+  const start = s.players[0].x;
+  for (let i = 0; i < 180; i++) {
+    const before = s.players[0].x;
+    s.update(dt, [{}, { interact: i % 24 === 0 }]);
+    assert.ok(Math.abs(s.players[0].x - before) <= 3, 'approach uses ordinary movement');
+  }
+  assert.ok(s.players[0].x > start + 100);
+  assert.equal(g.approaching, false);
   assert.equal(g.visible, true);
   assert.ok(g.charge > 0);
   g.pointerDown({ x: GLYPH.frame.x + 39, y: GLYPH.frame.y + 30 });

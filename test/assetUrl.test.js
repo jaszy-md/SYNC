@@ -9,16 +9,16 @@ test('public assets use the deployment base without changing external or prefixe
     'level5/wereld.mp4',
     'hints/hint.json',
   ]) {
-    assert.equal(assetUrl('/assets/' + resource, '/sync/'), '/sync/assets/' + resource);
+    assert.equal(assetUrl('/assets/' + resource, '/SYNC/'), '/SYNC/assets/' + resource);
     assert.equal(assetUrl('/assets/' + resource, '/'), '/assets/' + resource);
-    assert.equal(assetUrl('/assets/' + resource, '/sync'), '/sync/assets/' + resource);
+    assert.equal(assetUrl('/assets/' + resource, '/SYNC'), '/SYNC/assets/' + resource);
   }
   for (const url of [
     'https://example.com/video.mp4',
-    '/sync/assets/image.png',
+    '/SYNC/assets/image.png',
     'data:image/png;base64,abc',
     'relative.png',
   ]) {
-    assert.equal(assetUrl(url, '/sync/'), url);
+    assert.equal(assetUrl(url, '/SYNC/'), url);
   }
 });

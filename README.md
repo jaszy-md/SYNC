@@ -63,7 +63,7 @@ De setup-flow is homepage → character selection → TEAM UP → Stage 1. `src/
 - De pre-commit hook van Husky start lint-staged: ESLint en Prettier controleren gestagede JavaScriptbestanden; Prettier controleert ook gestagede JSON, Markdown, CSS, HTML en YAML.
 - Stages mogen alleen hun eigen feature en core, entities, ui en shared importeren. Gedeelde gate-, crafting-, portal- en krachtmodules staan onder `src/shared/`. ESLint en architectuurtests bewaken de scheiding.
 - Dependabot controleert npm en GitHub Actions wekelijks. Vite blijft op hoofdversie 7.
-- Na een push naar main bouwt de CI eerst de game en uploadt de deploy-job daarna automatisch `dist/` via FTP naar [de Fontys-game](https://i573505.hera.fontysict.net/sync/). De Vite-basis is `/sync/`.
-- Deployment vereist de GitHub Actions-secrets `FTP_SERVER`, `FTP_USERNAME`, `FTP_PASSWORD` en `FTP_SERVER_DIR`. Het doelpad is de publieke map met daaronder `/sync/`; inloggegevens horen nooit in bestanden of commits.
+- Na een push naar main bouwt de CI eerst de game en publiceert de deploy-job daarna automatisch `dist/` via GitHub Pages naar [SYNC](https://jaszy-md.github.io/SYNC/). De Vite-basis is `/SYNC/` (hoofdlettergevoelig).
+- Deployment gebruikt de GitHub Pages-omgeving, een Pages-artifact en de ingebouwde GitHub Actions-token. FTP en FTP-secrets worden niet gebruikt.
 
 De daadwerkelijke verificatie en eventuele openstaande online stappen staan in `docs/softwarekwaliteit/eindrapport.md`.

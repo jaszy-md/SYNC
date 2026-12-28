@@ -1,56 +1,38 @@
-# Bewijsrapport softwarekwaliteit, packagebeheer en CI/CD
+# Eindrapport softwarekwaliteit, packagebeheer en CI/CD
 
-Repository: SYNC – Escape Chain. Branch: `chore/softwarekwaliteit`.
-Code en werkwijze zijn geverifieerd tot en met commit `c6a1bf3`.
-De branch is gepusht naar `origin/chore/softwarekwaliteit`.
+De game staat op **[https://jaszy-md.github.io/SYNC/](https://jaszy-md.github.io/SYNC/)**.
+GitHub Pages gebruikt exact `/SYNC/` als Vite-base. FTP wordt niet gebruikt.
+De code is via [PR #4](https://github.com/jaszy-md/SYNC/pull/4) gemerged naar main
+in commit `6f1033e5679bbf1242d625f2811cf50083d4250f` na groene PR-controles.
+De main-workflow heeft zowel de controles als de Pages-deployment succesvol uitgevoerd.
+De livepagina, JavaScript-bundel en het starten van Stage 1 zijn gecontroleerd.
 
-**Lokaal zijn de kwaliteitscontroles groen. De online oplevering is nog niet afgerond:**
-GitHub CLI is niet ingelogd, FTP-gegevens en het wachtwoordsecret ontbreken nog, er is
-nog geen pull request aangemaakt en de live-URL geeft HTTP 404. Er is geen merge of
-FTP-upload uitgevoerd. Dit rapport claimt daarom geen geslaagde GitHub-run of deployment.
+## 1. Stappen, bestanden en commits
 
-## 1. Uitgevoerde stappen en commits
+De [volledige bestandenlijst per commit](bestanden-per-commit.txt) bevat alle paden,
+inclusief de bestaande wijzigingen die bij aanvang aanwezig waren.
 
-De volledige bestandspaden en wijzigingstypen per commit staan in
-[bestanden-per-commit.txt](bestanden-per-commit.txt). Onderstaande tabel koppelt alle
-stappen aan die commits; de genoemde mappen omvatten ook hun onderliggende bestanden.
+| Stap                    | Uitvoering en gewijzigde bestanden                                                                                                                                                                                                                                                                                                              | Commit                          |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| 0 – branches            | Bestaande Stage 3-grafroute, documentatie, assets, audio, scripts, core, UI en tests vastgelegd. De autoplay-branch zat al in windtempel; merge meldde `Already up to date.` Geen conflicten. Kwaliteitsbranch vanaf windtempel gemaakt. Beide branches zitten inmiddels in main; beide ancestor-controles geven exitcode 0.                    | `f9a7691`, merge `6f1033e`      |
+| 1 – opmaak              | `.prettierignore`, `eslint.config.js`: `.worktrees/` uitgesloten. `npm run format` uitgevoerd. `.gitignore` sluit worktrees, coverage en tijdelijke kwaliteitslogs uit.                                                                                                                                                                         | `f9a7691`                       |
+| 2 – tests               | `test/devStageLauncher.test.js`: asynchrone subprocessen, 30 seconden timeout en foutafhandeling bij afbreken. Alle inhoudelijke assertions op configuratie, exitcodes en foutmeldingen behouden.                                                                                                                                               | `f9a7691`                       |
+| 3 – packages/Node       | `package.json`, `package-lock.json`, `.nvmrc`; `npm update` en `npm audit fix` zonder force. Vite blijft 7. Engines: `^20.19.0                                                                                                                                                                                                                  |                                 | >=22.12.0`; `.nvmrc`: 24. Tijdelijke CLI uitgesloten in `.gitignore`, `.prettierignore`en`eslint.config.js`. | `3d87473` |
+| 4 – coverage            | `package.json`: `test:coverage` met `node --test --experimental-test-coverage`.                                                                                                                                                                                                                                                                 | `a3c452f`                       |
+| 5 – pre-commit          | `package.json`, `package-lock.json`, `.husky/pre-commit`: Husky, lint-staged, prepare-script; gestagede JavaScript door ESLint en Prettier, overige ondersteunde tekstbestanden door Prettier.                                                                                                                                                  | `4b4094f`                       |
+| 6 – Dependabot          | `.github/dependabot.yml`: wekelijkse updates voor npm en GitHub Actions. Major updates van Vite uitgesloten. Dependabot heeft inmiddels update-PR's met CI-runs aangemaakt; die zijn niet automatisch gemerged.                                                                                                                                 | `4d6cfbe`                       |
+| 7 – stagescheiding      | Gedeelde gate-, crafting-, portal- en krachtmodules naar `src/shared/`; gedeelde layoutdata gesplitst van Stage 2-data. Imports in stages, UI, tests, helpers en scripts bijgewerkt. `eslint.config.js` en `test/architecture.test.js` bewaken de scheiding.                                                                                    | `a287573`                       |
+| 8 – basis en deployment | Aanvankelijk basisbewuste assets toegevoegd in `src/core/assetUrl.js`, met gebruikers in audio, characters, shared, stages en UI; `test/assetUrl.test.js`, `index.html`, `vite.config.js` en workflow aangepast. De aanvankelijke FTP-route is op verzoek vervangen door GitHub Pages; base en tests gebruiken nu hoofdlettergevoelig `/SYNC/`. | `6842e56`, vervanging `6d51083` |
+| 9 – README              | `README.md`: branches, Nederlandse commits, kwaliteitscontrole, groene PR-CI, coverage, hooks en modulescheiding beschreven; deploymenttekst bijgewerkt naar GitHub Pages.                                                                                                                                                                      | `c6a1bf3`, `6d51083`            |
+| 10 – online             | GitHub CLI geïnstalleerd; gebruiker heeft ingelogd. Pages ingesteld op `build_type: workflow`. Branch gepusht, PR #4 aangemaakt, groene CI afgewacht, gemerged en succesvolle main-deployment en livegame gecontroleerd. Geen FTP-secrets nodig.                                                                                                | merge `6f1033e`                 |
 
-| Stap                    | Uitvoering en gewijzigde bestanden                                                                                                                                                                                                                                                                                                                                                                                                       | Commit                        |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
-| 0 – branches            | Bestaande lokale Stage 3-wijzigingen vastgelegd: `docs/stage3/`, `docs/verslagen-bronnen/`, het bronnenarchief, `public/assets/`, `scripts/`, `src/core/`, `src/stages/stage03/`, `src/ui/`, `src/main.js`, `package.json` en `test/`. Beide afgeronde branches ontbraken in main; autoplay was al een ancestor van windtempel. Daarna kwaliteitsbranch aangemaakt vanaf windtempel; merge meldde `Already up to date.` Geen conflicten. | `f9a7691`                     |
-| 1 – opmaak              | `.worktrees/` uitgesloten in `.prettierignore` en `eslint.config.js`; `npm run format` uitgevoerd. `.gitignore` sluit gegenereerde coverage, worktrees en tijdelijke kwaliteitslogs uit. De opmaakwijzigingen staan samen met de bestaande wijzigingen in de eerste commit.                                                                                                                                                              | `f9a7691`                     |
-| 2 – tests               | `test/devStageLauncher.test.js`: asynchrone subprocessen in plaats van blokkerende `spawnSync`; timeout 30 seconden; falen bij een beëindigingssignaal. Alle bestaande assertions op exitcodes, stderr, configuratie en foutmeldingen behouden.                                                                                                                                                                                          | `f9a7691`                     |
-| 3 – packages/Node       | `package.json`, `package-lock.json`, `.nvmrc`; `npm update`, `npm audit fix` zonder force. Exact gevraagd engines-bereik toegevoegd; `.nvmrc` bevat 24. Tijdelijke portable CLI uitgesloten via `.gitignore`, `.prettierignore` en `eslint.config.js`.                                                                                                                                                                                   | `3d87473`                     |
-| 4 – coverage            | `package.json`: `test:coverage` met Node's ingebouwde experimentele coverage. Uitgevoerd en totalen bewaard.                                                                                                                                                                                                                                                                                                                             | `a3c452f`                     |
-| 5 – pre-commit          | `package.json`, `package-lock.json`, `.husky/pre-commit`: Husky, lint-staged en prepare-script. JavaScript: ESLint en Prettier-check; JSON, Markdown, CSS, HTML en YAML: Prettier-check.                                                                                                                                                                                                                                                 | `4b4094f`                     |
-| 6 – Dependabot          | `.github/dependabot.yml`: wekelijkse npm- en GitHub Actions-updates; major updates van Vite uitgesloten om op Vite 7 te blijven.                                                                                                                                                                                                                                                                                                         | `4d6cfbe`                     |
-| 7 – stagescheiding      | Gedeelde gate-, crafting-, portal- en krachtmodules naar `src/shared/`; gedeelde layoutdata gesplitst van Stage 2-layout. Imports in stages, UI, tests, helpers en scripts aangepast. `eslint.config.js` bevat per stage `no-restricted-imports`; `test/architecture.test.js` bewaakt ook dat shared niet terug naar stages importeert. Volledige lijst van 77 gewijzigde/verplaatste bestanden in de bijlage.                           | `a287573`                     |
-| 8 – deployvoorbereiding | `vite.config.js`, `.github/workflows/ci.yml`, `index.html`, `src/core/assetUrl.js`, `test/assetUrl.test.js` en assetgebruikers in audio, characters, shared, stages en UI. `/sync/` als base; ook mediapaden uit losse Level 5-JSON worden aangepast.                                                                                                                                                                                    | `6842e56`                     |
-| 9 – README              | `README.md`: sectie Werkwijze over branches, commits, kwaliteitscontrole, groene PR-CI, coverage, hook, modulescheiding, Dependabot en FTP-deployment.                                                                                                                                                                                                                                                                                   | `c6a1bf3`                     |
-| 10 – online             | GitHub CLI via winget geïnstalleerd; eerst een portable alternatief gebruikt terwijl de installatie liep. Branch via bestaande SSH-toegang gepusht. PR-aanmaak geprobeerd; GitHub-login blokkeert de vervolgstappen. Secrets, PR, merge en deployment nog niet uitgevoerd.                                                                                                                                                               | Geen afzonderlijke codecommit |
+Het eerste bewijsrapport is bewaard als [historische vastlegging](eerste-oplevering-historisch.md).
+De daarin genoemde ontbrekende login, FTP-instructies en Fontys-404 zijn geen actuele blokkades meer.
 
-### Hookproef
+## 2. Kwaliteitscontrole, coverage en packages
 
-Een bestand met geldige JavaScript maar verkeerde opmaak werd gestaged. De hook
-voerde ESLint uit en weigerde de commit op `prettier --check`.
-Na formatteren en een groene volledige controle slaagde proefcommit
-`782412db96b32977eadc03a216c0eeb348203f44`.
-Alleen die proefcommit is vervolgens met `git reset --soft HEAD^` teruggedraaid;
-het proefbestand is uit de index gehaald en verwijderd. De hookconfiguratie bleef staan.
-
-Bewijs: [afwijzing](hook-afwijzing.txt), [geslaagde proefcommit](hook-proefcommit.txt).
-
-## 2. Controles, coverage en packages
-
-Na iedere inhoudelijke stap is `npm run check` uitgevoerd. Er is alleen gecommit
-na een geslaagde controle. De eerste controle faalde op opmaak; daarom zijn de
-bestaande wijzigingen en stap 1–2 samen gecommit. Een eerste refactorpoging faalde
-op ontbrekende layout-exports; dit is vóór de commit hersteld.
-
-Laatste controle van de code en README: [check-stap9.txt](check-stap9.txt).
-Eerdere controles: [stap 2](check-stap2.txt), [3](check-stap3.txt),
-[4](check-stap4.txt), [5](check-stap5.txt), [6](check-stap6.txt),
-[7](check-stap7.txt), [8](check-stap8.txt).
+Na de wijziging naar `/SYNC/` is `npm run check` opnieuw volledig uitgevoerd.
+Uitvoer, ingekort uit [check-pages.txt](check-pages.txt):
 
 ```text
 > npm run lint && npm run format:check && npm test && npm run build
@@ -58,69 +40,67 @@ All matched files use Prettier code style!
 # tests 398
 # pass 398
 # fail 0
+# duration_ms 22310.2686
 
 vite v7.3.8 building client environment for production...
 ✓ 198 modules transformed.
 dist/index.html                   2.08 kB │ gzip:   0.90 kB
-dist/assets/index-xrRmMbKS.css     54.26 kB │ gzip:  12.97 kB
-dist/assets/index-7t5Y7E2S.js     482.70 kB │ gzip: 172.86 kB
+dist/assets/index-CNr6YdEb.css     54.26 kB │ gzip:  12.97 kB
+dist/assets/index-Dg60qgWP.js     482.70 kB │ gzip: 172.86 kB
 ```
+
+Eerdere controles: [stap 2](check-stap2.txt), [3](check-stap3.txt),
+[4](check-stap4.txt), [5](check-stap5.txt), [6](check-stap6.txt),
+[7](check-stap7.txt), [8](check-stap8.txt), [9](check-stap9.txt).
 
 ### Coverage
 
 Commando: `npm run test:coverage` → `node --test --experimental-test-coverage`.
 
-| Meting                                    | Regels | Branches | Functies |
-| ----------------------------------------- | -----: | -------: | -------: |
-| Na stap 4                                 | 76,65% |   92,60% |   88,57% |
-| Definitief na refactor en basis-URL-tests | 76,73% |   92,59% |   88,59% |
+| Regels | Branches | Functies |
+| -----: | -------: | -------: |
+| 76,73% |   92,58% |   88,59% |
 
-Dit zijn de `all files`-totalen van Node, inclusief gemeten tests en helpers;
-dit is geen uitsluitend over `src/` berekend percentage. Er zijn geen minimumdrempels ingesteld.
-Volledige uitvoer: [stap 4](coverage-stap4.txt), [definitief](coverage-definitief.txt).
+Dit zijn Node's `all files`-totalen, inclusief gemeten tests en helpers; geen
+uitsluitend over `src/` berekend percentage. Er zijn geen minimumdrempels ingesteld.
+Volledige uitvoer: [coverage-pages.txt](coverage-pages.txt).
 
 ### Audit en outdated na stap 3
 
-`npm audit`:
-
 ```text
+> npm audit
 found 0 vulnerabilities
-```
 
-`npm outdated`:
-
-```text
+> npm outdated
 Package  Current  Wanted  Latest  Location           Depended by
 vite       7.3.8   7.3.8   8.4.6  node_modules/vite  SYNC
 ```
 
-Vite blijft bewust op hoofdversie 7. `npm outdated` eindigt daardoor met code 1;
-`npm audit` eindigt met code 0. Na installatie van Husky en lint-staged meldt de
-definitieve audit eveneens nul kwetsbaarheden.
-
+Audit: exitcode 0. Outdated: exitcode 1, omdat Vite 8 beschikbaar is maar het project
+op hoofdversie 7 blijft. Na installatie van Husky en lint-staged meldde de audit ook nul kwetsbaarheden.
 Bewijs: [audit stap 3](audit-stap3.txt), [outdated stap 3](outdated-stap3.txt),
-[audit definitief](audit-definitief.txt), [outdated definitief](outdated-definitief.txt).
+[audit na nieuwe devDependencies](audit-definitief.txt).
 
-De controles liepen lokaal met Node 22.14.0 en npm 10.9.2. Het engines-veld is
-zoals gevraagd `^20.19.0 || >=22.12.0`; `.nvmrc` en CI kiezen Node 24.
-Tijdens npm update waarschuwden de transitieve packages `hashery@3.0.6` en
-`hookified@3.3.1` voor een minimum van Node 22.18. Die beperking is dus strenger
-dan een deel van het opgegeven engines-bereik. De lokale controles slaagden wel.
+Lokaal zijn de controles uitgevoerd met Node 22.14.0 en npm 10.9.2. CI gebruikt Node 24.
+De transitieve packages `hashery@3.0.6` en `hookified@3.3.1` waarschuwden tijdens npm
+update voor Node minimaal 22.18; deze eis is strenger dan een deel van het gevraagde
+engines-bereik. De lokale controles en de CI op Node 24 slagen.
 
-## 3. Imports tussen stages en shared-structuur
+### Pre-commitproef
 
-Dezelfde statische importtelling is uitgevoerd op de vastgelegde beginsituatie
-`f9a7691` en op de nieuwe bronbestanden:
+Een gestaged bestand met verkeerde opmaak werd geweigerd nadat ESLint had gedraaid.
+Na formatteren en een groene volledige controle slaagde proefcommit
+`782412db96b32977eadc03a216c0eeb348203f44`. Alleen deze proefcommit is teruggedraaid
+en het proefbestand is verwijderd. De werkende hook bleef behouden.
+Bewijs: [afwijzing](hook-afwijzing.txt), [geslaagde proef](hook-proefcommit.txt).
 
-```text
-BEFORE (f9a7691): 42
-AFTER: 0
-```
+## 3. Imports en shared-structuur
 
-Bewijs met alle oorspronkelijke importverwijzingen: [stage-imports.txt](stage-imports.txt).
-De architectuurtests onderzoeken statische imports, re-exports en letterlijke dynamische imports.
-De ESLint-regels wijzen imports naar andere stage-mappen af; een proefimport van
-Stage 3 naar Stage 2 gaf `no-restricted-imports` en exitcode 1.
+Dezelfde statische importtelling op de vastgelegde beginsituatie `f9a7691` en de
+nieuwe broncode geeft **42 → 0** imports tussen stage-mappen.
+Alle oorspronkelijke verwijzingen staan in [stage-imports.txt](stage-imports.txt).
+ESLint wijst imports naar andere stages af; een proefimport gaf `no-restricted-imports`.
+Architectuurtests controleren ook dat shared niet terug naar stages importeert.
 
 ```text
 src/shared/
@@ -146,106 +126,108 @@ src/shared/
     └── ancientEnergy.js
 ```
 
-De oversteekfysica blijft in `src/stages/stage02/objects/plankConfig.js`.
+Stage 2-oversteekfysica blijft in `src/stages/stage02/objects/plankConfig.js`.
 Stage 2-landschap en windtempel blijven in `stage02Layout.js`; gedeelde poort- en
-introdata staan in `shared/gate/gateLayout.js`. Shared importeert geen stage-implementaties.
+introdata staan in `shared/gate/gateLayout.js`.
 
-## 4. Pull request en GitHub-workflows
+## 4. Pull request en workflow-runs
 
-Branch gepusht: [push.txt](push.txt).
-Remote branch: [chore/softwarekwaliteit](https://github.com/jaszy-md/SYNC/tree/chore/softwarekwaliteit).
+- [PR #4](https://github.com/jaszy-md/SYNC/pull/4): gemerged op 2026-12-28 om 21:03:49 UTC.
+- PR-CI: [run 52384941143](https://github.com/jaszy-md/SYNC/actions/runs/52384941143), `test-and-build: success`, `deploy: skipped`.
+- Main-CI en deployment: [run 52385170185](https://github.com/jaszy-md/SYNC/actions/runs/52385170185), `test-and-build: success`, `deploy: success`.
+- Mergecommit: `6f1033e5679bbf1242d625f2811cf50083d4250f`; merge met behoud van commitgeschiedenis.
 
-`gh pr create` is geprobeerd met een Nederlandse titel en een beschrijving per
-onderdeel. De CLI meldt dat eerst `gh auth login` nodig is.
-PR-nummer en PR-link: **nog niet beschikbaar**.
-Bewijs: [pull-request.txt](pull-request.txt).
+Bewijs: [PR-gegevens](pull-request-pages.json), [PR-checks](pr-pages-checks.txt),
+[main-run met iedere job en stap](pages-deploy.json).
 
-`gh run list --limit 5`:
+Onderstaande tabel is een momentopname van `gh run list --repo jaszy-md/SYNC --limit 5`.
+Per run zijn de jobs opgehaald met `gh run view --json jobs`.
+
+| Run                                                                      | Workflow                      | Branch                                                      | Status              | Datum UTC            | Jobs                                     |
+| ------------------------------------------------------------------------ | ----------------------------- | ----------------------------------------------------------- | ------------------- | -------------------- | ---------------------------------------- |
+| [52385364806](https://github.com/jaszy-md/SYNC/actions/runs/52385364806) | SYNC - Continuous Integration | `dependabot/github_actions/actions/checkout-7`              | completed / success | 2026-12-28T21:05:05Z | test-and-build: success; deploy: skipped |
+| [52385352487](https://github.com/jaszy-md/SYNC/actions/runs/52385352487) | SYNC - Continuous Integration | `dependabot/github_actions/actions/deploy-pages-5`          | completed / success | 2026-12-28T21:05:01Z | test-and-build: success; deploy: skipped |
+| [52385345184](https://github.com/jaszy-md/SYNC/actions/runs/52385345184) | SYNC - Continuous Integration | `dependabot/github_actions/actions/setup-node-7`            | completed / success | 2026-12-28T21:04:59Z | test-and-build: success; deploy: skipped |
+| [52385336467](https://github.com/jaszy-md/SYNC/actions/runs/52385336467) | SYNC - Continuous Integration | `dependabot/npm_and_yarn/lint-staged-17.7.1`                | completed / success | 2026-12-28T21:04:56Z | test-and-build: success; deploy: skipped |
+| [52385333199](https://github.com/jaszy-md/SYNC/actions/runs/52385333199) | SYNC - Continuous Integration | `dependabot/github_actions/actions/upload-pages-artifact-5` | completed / success | 2026-12-28T21:04:55Z | test-and-build: success; deploy: skipped |
+
+Deze vijf runs horen bij automatisch door Dependabot aangemaakte update-PR's.
+Deploy wordt daar overgeslagen: publicatie is uitsluitend toegestaan op een push naar main.
+De update-PR's zijn niet door deze taak gemerged.
+Volledige uitvoer: [runlijst](workflow-runs-pages.txt), [runs met jobs](workflow-runs-pages.json).
+
+### Pages-workflow
+
+`test-and-build` draait op PR's naar main en op pushes naar main. Node 24 en npm-cache
+worden gebruikt. Na lint, opmaak, tests en build wordt uitsluitend op main `dist/`
+als Pages-artifact geüpload. `deploy` heeft `needs: test-and-build`, de omgeving
+`github-pages` en rechten `pages: write` en `id-token: write`.
+Actions: `upload-pages-artifact@v4`, `configure-pages@v5` en `deploy-pages@v4`.
+GitHub Pages is ingesteld op `build_type: workflow`; FTP en FTP-secrets zijn niet gebruikt.
+
+## 5. Preview en livecontrole
+
+Na het wijzigen van de base is de productiebuild via `npm run preview` gecontroleerd
+op `http://127.0.0.1:4173/SYNC/`. Chrome doorliep Start Game → TEAM UP → Play en
+toonde Stage 1. JavaScript-fouten: 0; mislukte HTTP-verzoeken: 0.
+Bewijs: [previewlog](browser-preview-pages.txt), [screenshot](preview-stage01-pages.png).
+
+Live-controle op 2026-12-28:
 
 ```text
-To get started with GitHub CLI, please run:  gh auth login
-Alternatively, populate the GH_TOKEN environment variable with a GitHub API authentication token.
+https://jaszy-md.github.io/SYNC/                         HTTP 200
+https://jaszy-md.github.io/SYNC/assets/index-Dg60qgWP.js HTTP 200
+Bundle Content-Type: application/javascript; charset=utf-8
+Bundle: 482696 bytes
 ```
 
-Bewijs: [github-runs.txt](github-runs.txt). Er zijn geen actuele run- of jobstatussen
-vastgesteld. `gh pr checks --watch`, merge en `gh run watch` konden daarom nog niet worden uitgevoerd.
-
-De workflow heeft `test-and-build` en `deploy`. PR's naar main starten de controles.
-Deploy heeft `needs: test-and-build`, draait uitsluitend op push naar main en gebruikt
-`SamKirkland/FTP-Deploy-Action@v4.4.0`, `protocol: ftp` en `dangerous-clean-slate: false`.
-Deze exacte versie is gecontroleerd op de [releasepagina](https://github.com/SamKirkland/FTP-Deploy-Action/releases/tag/v4.4.0).
-Alle vier FTP-instellingen worden uitsluitend uit GitHub Actions-secrets gelezen.
-
-## 5. Preview en live-URL
-
-`npm run build` en `npm run preview` zijn uitgevoerd. De bereikbare productiepreview
-liep op `http://127.0.0.1:4174/sync/`.
-Headless Chrome doorliep Start Game → TEAM UP → Play, waarna het spelcanvas van
-Stage 1 zichtbaar werd. De controle rapporteerde:
+Ook op de live-URL doorliep Chrome het echte menu tot de zichtbare Stage 1.
 
 ```json
-{
-  "errors": [],
-  "failed": []
-}
+{ "errors": [], "failed": [] }
 ```
 
-De geladen JavaScript, CSS, afbeeldingen en geluiden stonden onder `/sync/assets/`
-en gaven HTTP 200. [Volledig browserlog](browser-preview.txt).
+Bewijs: [pagina en bundel](live-pages.json), [live-browserlog](browser-live-pages.txt).
 
-![Stage 1 via de productiepreview onder /sync/](preview-stage01.png)
-
-Live-controle: `curl.exe -I --max-time 25 https://i573505.hera.fontysict.net/sync/`.
-
-```text
-HTTP/1.1 404 Not Found
-Server: nginx
-```
-
-Bewijs: [live-http.txt](live-http.txt). Er is nog geen deployment gedaan. Een live
-game-bundel kon daarom niet vanuit een gepubliceerde gamepagina worden gecontroleerd.
+![Stage 1 op de live GitHub Pages-site](live-stage01-pages.png)
 
 ## 6. Statusoverzicht
 
-| Onderwerp                       | Status                                              | Bewijs                                                    |
-| ------------------------------- | --------------------------------------------------- | --------------------------------------------------------- |
-| Lockfile                        | Gerealiseerd                                        | `package-lock.json`, formaat 3; bijgewerkt met npm        |
-| Lint                            | Gerealiseerd                                        | `eslint.config.js`; groene check                          |
-| Format check                    | Gerealiseerd                                        | `.prettierrc.json`, `.prettierignore`; groene check       |
-| Build                           | Gerealiseerd                                        | `vite.config.js`; productiebuild onder `/sync/`           |
-| Unit tests                      | Gerealiseerd                                        | 398 tests geslaagd, 0 gefaald                             |
-| Coverage                        | Gerealiseerd                                        | `test:coverage`; volledige coverage-uitvoer               |
-| CI-workflow                     | Geconfigureerd; remote uitvoering niet geverifieerd | `.github/workflows/ci.yml`; GitHub-login ontbreekt        |
-| CI op pull requests             | Geconfigureerd; remote uitvoering niet geverifieerd | `pull_request` naar main; nog geen PR                     |
-| Deploy                          | Geconfigureerd; nog niet uitgevoerd                 | FTP-job aanwezig; secrets ontbreken; live HTTP 404        |
-| Automatische dependency-updates | Geconfigureerd                                      | `.github/dependabot.yml`, wekelijks npm en GitHub Actions |
-| Pre-commit hooks                | Gerealiseerd en getest                              | `.husky/pre-commit`; geweigerde en geslaagde proefcommit  |
-| Audit zonder kwetsbaarheden     | Gerealiseerd                                        | `npm audit`: 0 kwetsbaarheden                             |
-| Imports tussen stages           | Gerealiseerd                                        | 42 → 0; lintregels en architectuurtests                   |
+| Onderwerp                       | Status       | Bewijs                                                  |
+| ------------------------------- | ------------ | ------------------------------------------------------- |
+| Lockfile                        | Gerealiseerd | `package-lock.json`, formaat 3; `npm ci` slaagt in CI   |
+| Lint                            | Gerealiseerd | `npm run check`; CI-stap Run ESLint                     |
+| Format check                    | Gerealiseerd | Lokale en CI-opmaakcontrole groen                       |
+| Build                           | Gerealiseerd | Vite 7.3.8; base `/SYNC/`; CI-build groen               |
+| Unit tests                      | Gerealiseerd | 398 geslaagd, 0 gefaald; PR- en main-CI groen           |
+| Coverage                        | Gerealiseerd | `test:coverage`; coverage-uitvoer                       |
+| CI-workflow                     | Gerealiseerd | Main-run 52385170185 groen                              |
+| CI op pull requests             | Gerealiseerd | PR #4, run 52384941143 groen                            |
+| Deploy                          | Gerealiseerd | Pages-deploy-job success; livepagina en bundel HTTP 200 |
+| Automatische dependency-updates | Gerealiseerd | Dependabot-config plus echte update-PR's en CI-runs     |
+| Pre-commit hooks                | Gerealiseerd | Husky/lint-staged; geweigerde en geslaagde proefcommit  |
+| Audit zonder kwetsbaarheden     | Gerealiseerd | Audit na stap 3 en na hooks: 0 kwetsbaarheden           |
+| Imports tussen stages           | Gerealiseerd | 42 → 0; lintregels en architectuurtests                 |
 
-## 7. Afwijkingen en resterende handelingen
+## 7. Afwijkingen en beperkingen
 
-- Stap 0 vroeg zowel een directe commit als uitsluitend groene commits. Omdat de
-  begintoestand opmaakfouten bevatte, zijn de bestaande wijzigingen samen met de
-  opmaak- en testreparaties vastgelegd. Er is geen rode commit gemaakt.
-- Er was geen inhoudelijke merge nodig: autoplay zat al in windtempel. Geen
-  conflicten opgelost. Beide branches ontbreken nog in main zolang de PR niet gemerged is.
-- De vijf seconden timeout is vervangen door asynchrone uitvoering met een ruimere
-  eindige timeout; de inhoudelijke testvoorwaarden zijn behouden.
-- De eerste refactorcontrole vond een layoutafhankelijkheid. Deze is gesplitst,
-  daarna slaagden alle controles; er is geen falende refactor gecommit.
-- De eerste browserpoging kon de sandbox-preview niet bereiken. Een preview buiten
-  de netwerksandbox op poort 4174 was bereikbaar. Een vervolgens gevonden ontbrekend
-  favicon is verholpen met een bestaand icoon onder de basis-URL.
-- Het gewenste engines-bereik is exact gevolgd; de strengere transitieve Node-eisen
-  staan hierboven vermeld. Node 24 blijft de vastgelegde versie voor CI en .nvmrc.
-- GitHub-login vereist nog één gebruikershandeling: `gh auth login`.
-- FTP-host, gebruikersnaam en exact pad van de publieke map zijn gevraagd maar nog
-  niet ontvangen. Zodra die bekend zijn, kunnen `FTP_SERVER`, `FTP_USERNAME` en
-  `FTP_SERVER_DIR` worden gezet. Server-dir wordt de bevestigde publieke map plus `/sync/`.
-- Het wachtwoord is niet gevraagd en niet opgeslagen. De gebruiker voert het zelf
-  interactief in met `gh secret set FTP_PASSWORD --repo jaszy-md/SYNC`.
-- Daarna blijven over: PR aanmaken, groene PR-CI afwachten, mergen, main-workflow
-  inclusief deploy afwachten en de livepagina plus game-bundel controleren.
+- De beginstaat bevatte opmaakproblemen. Om uitsluitend groene commits te maken,
+  zijn bestaande wijzigingen en de opmaak-/testreparaties samen vastgelegd in de eerste commit.
+- Autoplay zat al in windtempel; er waren geen mergeconflicten. Beide branches zitten
+  inmiddels via PR #4 in main; beide ancestor-controles geven exitcode 0.
+- Een eerste refactorcontrole vond een layoutafhankelijkheid. Deze is vóór de commit
+  gesplitst; er is geen falende refactor gecommit.
+- De oorspronkelijke Fontys-/FTP-route is op verzoek vervangen door GitHub Pages.
+  `/SYNC/` is hoofdlettergevoelig. Er zijn geen FTP-inloggegevens gevraagd of gezet.
+- De browserpreview is buiten de netwerksandbox uitgevoerd om localhost bereikbaar
+  te maken. De uiteindelijke lokale én live-browsercontroles slaagden.
+- Eén aanvankelijke watch selecteerde een gelijktijdige Dependabot-run. De juiste
+  main-CI-run is daarna expliciet op workflow `ci.yml` en mergecommit geselecteerd;
+  de deploymentstatus hierboven komt uit die CI-run.
+- Coverage bevat ook tests en helpers. Er zijn geen coverage-drempels ingesteld.
+- Het exacte gevraagde engines-bereik is behouden; de strengere transitieve Node-eisen
+  zijn vermeld in sectie 2. CI gebruikt Node 24 en slaagt.
+- Dit rapport bevat momentopnamen van workflow-runs; latere Dependabot-runs kunnen
+  de lijst met de laatste vijf runs wijzigen.
 
 Er zijn geen wachtwoorden of tokens in repositorybestanden of commits opgenomen.

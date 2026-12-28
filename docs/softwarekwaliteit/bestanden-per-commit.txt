@@ -1,3 +1,5 @@
+commit e906a53
+Merge pull request #1 from jaszy-md/codex/fix-ci-pipeline
 commit f9a7691
 chore(kwaliteit): leg grafroute vast en herstel opmaak en starttests
 
@@ -231,3 +233,41 @@ commit c6a1bf3
 docs(werkwijze): beschrijf kwaliteit en automatische deployment
 
 M	README.md
+commit 923d673
+docs(kwaliteit): leg controles en resterende online stappen vast
+
+A	docs/softwarekwaliteit/audit-definitief.txt
+A	docs/softwarekwaliteit/audit-stap3.txt
+A	docs/softwarekwaliteit/bestanden-per-commit.txt
+A	docs/softwarekwaliteit/browser-preview.txt
+A	docs/softwarekwaliteit/check-definitief.txt
+A	docs/softwarekwaliteit/check-stap2.txt
+A	docs/softwarekwaliteit/check-stap3.txt
+A	docs/softwarekwaliteit/check-stap4.txt
+A	docs/softwarekwaliteit/check-stap5.txt
+A	docs/softwarekwaliteit/check-stap6.txt
+A	docs/softwarekwaliteit/check-stap7.txt
+A	docs/softwarekwaliteit/check-stap8.txt
+A	docs/softwarekwaliteit/check-stap9.txt
+A	docs/softwarekwaliteit/coverage-definitief.txt
+A	docs/softwarekwaliteit/coverage-stap4.txt
+A	docs/softwarekwaliteit/eindrapport.md
+A	docs/softwarekwaliteit/github-runs.txt
+A	docs/softwarekwaliteit/hook-afwijzing.txt
+A	docs/softwarekwaliteit/hook-proefcommit.txt
+A	docs/softwarekwaliteit/live-http.txt
+A	docs/softwarekwaliteit/outdated-definitief.txt
+A	docs/softwarekwaliteit/outdated-stap3.txt
+A	docs/softwarekwaliteit/preview-stage01.png
+A	docs/softwarekwaliteit/pull-request.txt
+A	docs/softwarekwaliteit/push.txt
+A	docs/softwarekwaliteit/stage-imports.txt
+commit 6d51083
+feat(pages): publiceer SYNC via GitHub Pages
+
+M	.github/workflows/ci.yml
+M	README.md
+M	test/assetUrl.test.js
+M	vite.config.js
+commit 6f1033e
+chore(kwaliteit): merge controles en GitHub Pages

@@ -1,3 +1,4 @@
+import { assetUrl } from '../../core/assetUrl.js';
 import { heldItems } from '../../core/inventory.js';
 import { getCharacterImage } from '../../entities/player/characterAssets.js';
 import { drawGauntlet } from '../../stages/stage03/tomb/gauntletView.js';
@@ -16,10 +17,10 @@ export const HOLDER = {
 const ACCENT = { 1: '#79aeb9', 2: '#74b98a', 3: '#d5b066' };
 const ARRIVAL = 0.5;
 const IMAGES = {
-  blaster: '/assets/images/stage01/gun.png',
-  hammer: '/assets/images/stage2/crafting/hammer.png',
-  planks: '/assets/images/stage2/crafting/plank-a.png',
-  'sun-staff': '/assets/images/stage03/tomb/sun-staff.png',
+  blaster: assetUrl('/assets/images/stage01/gun.png'),
+  hammer: assetUrl('/assets/images/stage2/crafting/hammer.png'),
+  planks: assetUrl('/assets/images/stage2/crafting/plank-a.png'),
+  'sun-staff': assetUrl('/assets/images/stage03/tomb/sun-staff.png'),
 };
 // Only presentation: the moment an item appeared, for a short arrival flash.
 const arrivals = new WeakMap();

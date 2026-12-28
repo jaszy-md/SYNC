@@ -1,13 +1,14 @@
+import { assetUrl } from '../../core/assetUrl.js';
 export const CRAFT_ASSETS = {
-  plankA: '/assets/images/stage2/crafting/plank-a.png',
-  plankB: '/assets/images/stage2/crafting/plank-b.png',
-  connector: '/assets/images/stage2/crafting/connector.png',
-  nail: '/assets/images/stage2/crafting/nail.png',
-  hammer: '/assets/images/stage2/crafting/hammer.png',
-  bench: '/assets/images/stage2/crafting/workbench.png',
-  crossing: '/assets/images/stage2/crafting/crossing-planks.png',
-  rack: '/assets/images/stage2/crafting/tool-rack.png',
-  frame: '/assets/images/stage2/crafting/crafting-frame.png',
+  plankA: assetUrl('/assets/images/stage2/crafting/plank-a.png'),
+  plankB: assetUrl('/assets/images/stage2/crafting/plank-b.png'),
+  connector: assetUrl('/assets/images/stage2/crafting/connector.png'),
+  nail: assetUrl('/assets/images/stage2/crafting/nail.png'),
+  hammer: assetUrl('/assets/images/stage2/crafting/hammer.png'),
+  bench: assetUrl('/assets/images/stage2/crafting/workbench.png'),
+  crossing: assetUrl('/assets/images/stage2/crafting/crossing-planks.png'),
+  rack: assetUrl('/assets/images/stage2/crafting/tool-rack.png'),
+  frame: assetUrl('/assets/images/stage2/crafting/crafting-frame.png'),
 };
 
 // Anchors are normalized in the FULL source PNG, including transparent margins.

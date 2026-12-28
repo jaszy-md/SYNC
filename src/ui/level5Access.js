@@ -1,17 +1,21 @@
-export const LEVEL5_FILE = '/assets/level5/level5.json';
+import { assetUrl } from '../core/assetUrl.js';
+export const LEVEL5_FILE = assetUrl('/assets/level5/level5.json');
 const DEFAULTS = {
   code: 'VUL IN',
   uitleg: 'Geef deze code aan Maikel en Lucas',
-  filmDeur: '/assets/level5/deur.mp4',
-  filmWereld: '/assets/level5/wereld.mp4',
-  beeldWereld: '/assets/level5/wereld.jpg',
+  filmDeur: assetUrl('/assets/level5/deur.mp4'),
+  filmWereld: assetUrl('/assets/level5/wereld.mp4'),
+  beeldWereld: assetUrl('/assets/level5/wereld.jpg'),
 };
 // Code, text and film live in a loose JSON file, so they can be changed without touching code.
 export async function loadLevel5(fetcher = globalThis.fetch) {
   try {
     const file = await (await fetcher(LEVEL5_FILE)).json();
     return Object.fromEntries(
-      Object.entries(DEFAULTS).map(([key, value]) => [key, String(file[key] || value).trim()]),
+      Object.entries(DEFAULTS).map(([key, value]) => [
+        key,
+        assetUrl(String(file[key] || value).trim()),
+      ]),
     );
   } catch {
     return { ...DEFAULTS };

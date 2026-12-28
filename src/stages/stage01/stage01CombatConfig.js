@@ -1,3 +1,4 @@
+import { assetUrl } from '../../core/assetUrl.js';
 export const BLASTER_COOLDOWN_MS = 450;
 export const BLASTER_DAMAGE = 1;
 export const BLASTER_PROJECTILE_SPEED = 350;
@@ -22,7 +23,7 @@ export const MINI_GUARD_SPAWN_DELAY = 0.5;
 export const GEM_FLIGHT_DURATION = 0.7;
 export const SPEECH_BUBBLE_DURATION_MS = 3000;
 export const SPEECH_BUBBLE_FADE_MS = 200;
-export const BLASTER_GUN_SPRITE = '/assets/images/stage01/gun.png';
+export const BLASTER_GUN_SPRITE = assetUrl('/assets/images/stage01/gun.png');
 // Fractions refer to the side sprite and the original left-facing gun image.
 export const BLASTER_VISUAL = {
   width: 32,

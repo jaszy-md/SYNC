@@ -1,3 +1,4 @@
+import { assetUrl } from '../../core/assetUrl.js';
 import { Player } from '../../entities/player/createPlayer.js';
 import { jumpPlayer, updatePlayerMovement } from '../../entities/player/playerMovement.js';
 import { PLAYER_HEIGHT } from '../../entities/player/playerConfig.js';
@@ -117,7 +118,7 @@ const lockedInput = (input) => ({
   interact: false,
   interactHeld: false,
 });
-export const STAGE2_BACKGROUND = '/assets/images/stage2/stage2-background.png';
+export const STAGE2_BACKGROUND = assetUrl('/assets/images/stage2/stage2-background.png');
 
 function drawBackground(ctx) {
   const image = getCharacterImage(STAGE2_BACKGROUND);

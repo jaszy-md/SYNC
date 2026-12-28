@@ -1,3 +1,4 @@
+import { assetUrl } from '../../../core/assetUrl.js';
 import { gameplayAudio } from '../../../core/audio.js';
 import { gateSounds } from '../../../shared/gate/gateAudio.js';
 import { rect } from '../foundationLayout.js';
@@ -6,7 +7,7 @@ import { CHAMBER as C, GALLERY as G, LEFT, POTS, RIGHT, TERRACE as T } from './t
 const FLOORS = { gallery: G.floor, chamber: C.floor, terrace: T.floor };
 const JOKE = 'Oeh, ik hou van potjes schieten!';
 const JOKE_EVERY = 9;
-export const HINT_FILE = '/assets/hints/level3-hint.json';
+export const HINT_FILE = assetUrl('/assets/hints/level3-hint.json');
 const EMPTY = { titel: 'Voor Level 3', hint: `Nog geen hint ingevuld (${HINT_FILE}).` };
 
 // The text lives in a loose JSON file, so it can be changed without touching the code.

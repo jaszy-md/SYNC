@@ -1,6 +1,7 @@
+import { assetUrl } from '../../../core/assetUrl.js';
 import { getCharacterImage, preloadImage } from '../../../entities/player/characterAssets.js';
 
-const FOLDER = '/assets/images/stage03/tomb/';
+const FOLDER = assetUrl('/assets/images/stage03/tomb/');
 // Visible part of every supplied PNG; the files themselves stay untouched.
 export const TOMB_IMAGES = {
   chamber: { file: 'chamber-background.png', x: 0, y: 0, w: 1672, h: 941, texture: 941 },

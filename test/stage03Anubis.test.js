@@ -189,7 +189,8 @@ test('autoplay resumes a partly changed puzzle by removing extra items using nor
     s.players.map((p) => [p.x, p.y]),
     before,
   );
-  for (let i = 0; i < 120 * 60 && s.autoplay.active; i++) s.update(1 / 120, []);
+  // Autoplay continues to the top of the pyramid after the scales.
+  for (let i = 0; i < 120 * 150 && s.autoplay.active; i++) s.update(1 / 120, []);
   assert.equal(s.scales.done, true);
   assert.equal(s.autoplay.active, false);
   assert.ok(Number.isFinite(s.taskTimes[1]));

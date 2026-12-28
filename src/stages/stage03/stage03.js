@@ -11,7 +11,6 @@ import { EGYPT_POWERS } from './egyptPowers.js';
 import { EgyptEnergy, drawEgyptEnergy } from './egyptEnergy.js';
 import {
   applyStrengthPresentation,
-  powerDialogue,
   characterSpeechAnchor,
   drawPowerReception,
 } from './egyptPowerPresentation.js';
@@ -25,6 +24,7 @@ import {
   resolvePyramidWalls,
 } from './foundationLayout.js';
 import { PyramidCamera } from './pyramidCamera.js';
+import { EntranceHare, drawEntranceHare } from './entranceHare.js';
 import { EntranceMechanism } from './entranceMechanism.js';
 import { GLYPH } from './entranceGlyph.js';
 import { FoundationAutoplay } from './foundationAutoplay.js';
@@ -38,13 +38,17 @@ import { inReach } from '../stage02/gate/forgottenGate.js';
 import { drawTaskBanner, taskLabel } from '../../ui/components/taskBanner.js';
 import { PortalOpening } from '../stage01/portalOpening.js';
 import { gateSounds } from '../stage02/gate/gateAudio.js';
+import { HiddenTomb, TOMB_POINTS } from './tomb/hiddenTomb.js';
+import { preloadTombImages } from './tomb/tombImages.js';
+import { drawTombFront, drawTombOverlay } from './tomb/tombView.js';
+import { ENTRY as TOMB_ENTRY } from './tomb/tombLayout.js';
 
 // Stage 03 foundation with its first cooperative Anubis task. Other puzzle modules stay inactive.
 export class Stage3 {
   id = 3;
   constructor(
     characters,
-    _random,
+    random,
     session = createSessionState(),
     {
       routes = STAGE3_ROUTES,
@@ -56,6 +60,8 @@ export class Stage3 {
   ) {
     this.session = session;
     void preloadEntrancePhotos();
+    void preloadTombImages();
+    this.tomb = new HiddenTomb(session, random);
     this.routes = routes;
     this.platforms = [...platforms];
     this.scalesEnabled = scalesEnabled;
@@ -92,6 +98,7 @@ export class Stage3 {
     this.powers = { granted: false, definitions: powerDefinitions };
     this.energy = new EgyptEnergy();
     this.entrance = new EntranceMechanism();
+    this.hare = new EntranceHare();
     this.solids = foundationSolids(this.entrance, this.scene, this.platforms);
     this.camera = new PyramidCamera(this.players, {
       width: WORLD.width,
@@ -149,7 +156,10 @@ export class Stage3 {
       : null;
   }
   get weaponOwner() {
-    return null;
+    return this.tomb.staff.owner;
+  }
+  get gauntletOwner() {
+    return this.tomb.gauntletOwner;
   }
   get gemFlight() {
     return this.rewardFlight
@@ -160,6 +170,7 @@ export class Stage3 {
     if (this.opening?.active) return;
     this.capturePreviousFrame();
     this.time += dt;
+    this.hare.update(dt, this);
     if (this.doorTransition) {
       this.doorTransition.update(dt, this);
       if (!this.doorTransition.active) this.doorTransition = null;
@@ -174,6 +185,11 @@ export class Stage3 {
     if (this.entrance.failure) {
       this.entrance.failure.update(dt, this, inputs);
       this.updateRespawnView(dt);
+      return;
+    }
+    if (this.tomb.begin(dt, this, inputs)) return;
+    if (this.tomb.area) {
+      this.updateTomb(dt, inputs);
       return;
     }
     if (this.panel?.visible) {
@@ -252,10 +268,7 @@ export class Stage3 {
           }));
         }
     }
-    if (this.rewardFlight) {
-      this.rewardFlight.t += dt / 1.5;
-      if (this.rewardFlight.t >= 1) this.rewardFlight = null;
-    }
+    this.updateRewardFlight(dt);
     if (this.updateRespawnView(dt)) return;
     this.tether.update(dt, this);
     if (this.tether.view) {
@@ -264,6 +277,26 @@ export class Stage3 {
         : this.tether.laggard(this);
       this.camera.followBelow(dt, below, this.tether.view);
     } else this.camera.update(dt, this.players, inputs);
+  }
+  // Rooms above the Anubis hall. Each fits one screen, so no tether or following camera.
+  updateTomb(dt, inputs) {
+    this.solids = this.tomb.solids;
+    if (this.talkQueue.length && this.time >= this.talkUntil) this.say(...this.talkQueue.shift());
+    inputs = this.tomb.adjustInputs(this, inputs);
+    for (const p of this.players) {
+      if (this.respawns[p.id]?.active) continue;
+      p.update(inputs[p.id], dt, this.solids, WORLD.width);
+      // The top is open air: only its own edges hold the players there.
+      if (this.tomb.area !== 'summit') resolvePyramidWalls(p);
+    }
+    this.atmosphere.update(dt, this);
+    this.tomb.update(dt, this, inputs);
+    this.updateRewardFlight(dt);
+  }
+  updateRewardFlight(dt) {
+    if (!this.rewardFlight) return;
+    this.rewardFlight.t += dt / 1.5;
+    if (this.rewardFlight.t >= 1) this.rewardFlight = null;
   }
   atDoor(p) {
     const door = this.scene === 'interior' ? E.innerGate : E.gate;
@@ -319,7 +352,7 @@ export class Stage3 {
     this.taskTimes[n] = this.time;
     gateSounds.treasure();
   }
-  // Retained reward hook; no collectible or secret task calls it in the foundation.
+  // Reward of the hidden chamber above.
   collectDiamond(point) {
     this.session.gems.gold = true;
     this.secretAt = this.time;
@@ -364,7 +397,8 @@ export class Stage3 {
     return false;
   }
   reset() {
-    const characters = this.players.map((p) => p.character);
+    const characters = this.players.map((p) => p.character),
+      { gold } = this.session.gems;
     Object.assign(
       this,
       new Stage3(characters, undefined, this.session, {
@@ -375,6 +409,8 @@ export class Stage3 {
         powerDefinitions: this.powers.definitions,
       }),
     );
+    // Losing all health is no new attempt: only choosing the stage again clears the diamond.
+    this.session.gems.gold = gold;
     this.opening = new PortalOpening();
   }
   // Explicit developer checkpoints only; normal traversal never calls this method.
@@ -413,6 +449,13 @@ export class Stage3 {
     this.capturePreviousFrame();
   }
   devSkip(room) {
+    if (TOMB_POINTS.includes(room)) {
+      this.devSkip('lower');
+      this.scales.done = true;
+      this.scales.gateProgress = 1;
+      this.tomb.skip(this, room);
+      return;
+    }
     this.enterRoom(room);
     if (room !== 'exterior') {
       this.energy.state = 'done';
@@ -422,7 +465,14 @@ export class Stage3 {
       this.solids = foundationSolids(this.entrance, this.scene, this.platforms);
     }
   }
+  get needsHint() {
+    return this.tomb.needsHint(this);
+  }
   getHintMessage() {
+    if (this.tomb.area) {
+      this.tomb.hintGiven(this);
+      return this.tomb.hint();
+    }
     if (!this.powers.granted)
       return 'Benader de Egyptische krachtsteen. Zijn energie wekt jullie eigen kennis en kracht.';
     if (this.entrance.done && this.scene === 'exterior')
@@ -441,8 +491,11 @@ export class Stage3 {
   }
   interactionTargets() {
     if (this.entrance.glyph.visible) return [];
+    if (this.tomb.active) return this.tomb.interactionTargets();
     if (this.scene === 'interior' && this.scales && !this.scales.done)
       return [E.innerGate, ANUBIS.interaction];
+    if (this.scene === 'interior' && this.scales?.gateProgress === 1)
+      return [E.innerGate, TOMB_ENTRY];
     return this.entrance.done
       ? [this.scene === 'interior' ? E.innerGate : E.gate]
       : [GLYPH.interaction, E.lever, ...(this.entrance.glyph.solved ? [E.wheel] : [])];
@@ -454,28 +507,54 @@ export class Stage3 {
     this.autoplay = null;
     this.entrance.glyph.close();
   }
+  // A click or tap on the game canvas, in its own 1200 x 660 pixels.
+  pointerDown(x, y) {
+    const { pots, area, passage, finale } = this.tomb;
+    if (pots.open) {
+      pots.close(this);
+      return;
+    }
+    if (!pots.note || pots.note.area !== area || passage || finale) return;
+    const r = this.camera.point(pots.note);
+    if (Math.hypot(x - r.x - r.w / 2, y - r.y - r.h / 2) < 34) pots.show(this);
+  }
   draw(ctx, debug = false, bindings = []) {
     const frame = this.presentationFrame();
     this.presentFrame?.(frame);
     ctx.save();
     frame.camera.apply(ctx);
+    // In the ending the whole page shakes instead of the picture inside the window.
+    if (this.tomb.shake && !this.pageFinale && !this.motion?.matches) {
+      const { x, y } = frame.camera,
+        t = this.tomb.finale?.t ?? this.time,
+        zoom = 1 + this.tomb.shake * 0.0035;
+      // Slightly closer, so the shaking never shows the edge of the picture.
+      ctx.translate(x + Math.sin(t * 71) * this.tomb.shake, y + Math.cos(t * 57) * this.tomb.shake);
+      ctx.scale(zoom, zoom);
+      ctx.translate(-x, -y);
+    }
     drawFoundation(ctx, frame);
+    drawEntranceHare(ctx, frame);
     this.entrance.failure?.drawWorld(ctx, frame);
     for (const p of frame.players) {
       ctx.save();
       applyStrengthPresentation(ctx, this, p);
       ctx.save();
-      ctx.globalAlpha = this.respawns[p.id]?.active
-        ? this.respawns[p.id].playerOpacity
-        : this.opening?.active
-          ? this.opening.playerOpacity
-          : 1;
+      ctx.globalAlpha =
+        this.tomb.passage || this.tomb.leaving
+          ? this.tomb.playerOpacity
+          : this.respawns[p.id]?.active
+            ? this.respawns[p.id].playerOpacity
+            : this.opening?.active
+              ? this.opening.playerOpacity
+              : 1;
       p.draw(ctx);
       ctx.restore();
       this.respawns[p.id]?.draw(ctx, [p]);
       ctx.restore();
     }
     this.entrance.failure?.drawForeground?.(ctx, frame);
+    drawTombFront(ctx, frame);
     if (this.scene === 'exterior') drawEgyptEnergy(ctx, frame);
     drawPyramidAtmosphere(ctx, frame);
     drawControlHints(
@@ -483,20 +562,30 @@ export class Stage3 {
       this,
       this.players.flatMap((p) =>
         this.interactionTargets(p.id)
-          .filter((r) => (r === E.gate || r === E.innerGate ? this.atDoor(p) : inReach(p, r, 30)))
+          .filter((r) =>
+            this.tomb.active
+              ? this.tomb.canUse(p, r)
+              : r === E.gate || r === E.innerGate
+                ? this.atDoor(p)
+                : inReach(p, r, r === TOMB_ENTRY ? 5 : 30),
+          )
           .map((object) => ({
             player: p,
             object,
-            binding: bindings[p.id] ?? { label: p.id ? 'Enter' : 'E' },
+            binding: this.tomb.binding(object, bindings[p.id] ?? { label: p.id ? 'Enter' : 'E' }),
           })),
       ),
+      undefined,
+      undefined,
+      WORLD.width,
     );
     if (debug) {
       ctx.strokeStyle = '#8fe4cc';
       for (const r of this.solids) if (!r.surfaceY) ctx.strokeRect(r.x, r.y, r.w, r.h);
     }
     ctx.restore();
-    drawHealth(ctx, this);
+    if (!this.tomb.finale?.all) drawHealth(ctx, this);
+    drawTombOverlay(ctx, frame);
     drawAnubisSpeech(ctx, frame);
     this.tether.draw(ctx, frame);
     for (const hint of frame.camera.edgeHints(frame.players)) {
@@ -515,11 +604,16 @@ export class Stage3 {
       ctx.fill();
       ctx.restore();
     }
-    if (this.talk && this.talkUntil > this.time && !this.entrance.glyph.visible)
+    if (
+      this.talk &&
+      this.talkUntil > this.time &&
+      !this.entrance.glyph.visible &&
+      !this.tomb.pots.open
+    )
       drawSpeechBubble(
         ctx,
         frame.camera.point(characterSpeechAnchor(this, frame.players[this.talk.id])),
-        powerDialogue(this),
+        this.talk.text,
         Math.min(1, this.talkUntil - this.time),
         {
           width:

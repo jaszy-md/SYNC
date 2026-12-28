@@ -85,17 +85,6 @@
 .ending-copy button {
   margin: 8px 8px 0 0;
 }
-#level-transition-video video {
-  width: 100%;
-  max-height: 300px;
-  object-fit: contain;
-  background: #08121b;
-}
-[data-video-fallback] {
-  padding: 25px;
-  border: 1px solid #95d5de;
-  background: radial-gradient(ellipse, #49717a, #112732);
-}
 @keyframes ending-check {
   from {
     opacity: 0;
@@ -149,4 +138,250 @@
   height: 100dvh;
   z-index: -1;
   pointer-events: none;
+}
+
+/* The ending with three diamonds covers the whole page (src/ui/worldGate.js). */
+.world-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  overflow: hidden;
+  pointer-events: none;
+}
+.world-gate > *,
+.gate-world > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: none;
+}
+.gate-door {
+  transform-origin: 50% 54%;
+}
+.world-gate::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: radial-gradient(ellipse at 50% 45%, #0a0f1f38 20%, #05070fa6 100%);
+  transition: opacity 1.2s;
+}
+.gate-ended .world-gate::after {
+  opacity: 1;
+}
+.world-gate > canvas {
+  z-index: 1;
+}
+#app.gate-open > header,
+#app.gate-open > footer {
+  visibility: hidden;
+}
+.level5-access {
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  gap: clamp(10px, 2.6vh, 26px);
+  padding: 2vh 16px;
+}
+.level5-access h2 {
+  margin: 0;
+  display: grid;
+  justify-items: center;
+  gap: 1vh;
+}
+.ancient-line {
+  --size: min(17vh, 11.5vw, 170px);
+  display: flex;
+  gap: calc(var(--size) * 0.36);
+}
+.ancient-line.small {
+  --size: min(8.5vh, 7vw, 84px);
+}
+.ancient-word {
+  display: flex;
+  gap: calc(var(--size) * 0.04);
+}
+.ancient-word svg {
+  height: var(--size);
+  overflow: visible;
+  filter: drop-shadow(0 5px 6px #000c) drop-shadow(0 0 16px #ffb84d88);
+  animation: ancient-letter 0.8s both cubic-bezier(0.2, 0.9, 0.3, 1.2);
+  animation-delay: calc(0.15s + var(--i) * 0.09s);
+}
+.ancient-word path:not(.gem, .gold) {
+  fill: none;
+  stroke-linejoin: miter;
+}
+.ancient-word .cut {
+  stroke: #1c0f06;
+  stroke-width: 25;
+}
+.ancient-word .edge {
+  stroke: #6a3d12;
+  stroke-width: 19;
+}
+.ancient-word .face {
+  stroke: url(#ancient-gold);
+  stroke-width: 14;
+}
+.ancient-word .shine {
+  stroke: #fff7d6;
+  stroke-width: 1.6;
+  opacity: 0.75;
+}
+.ancient-word .gold {
+  fill: url(#ancient-gold);
+  stroke: #6a3d12;
+  stroke-width: 2;
+}
+.ancient-word .gem {
+  fill: #4fe3d6;
+  stroke: #0b4a4c;
+  stroke-width: 2.5;
+  animation: ancient-gem 2.4s infinite alternate ease-in-out;
+}
+.code-tablet {
+  position: relative;
+  width: min(600px, 92vw);
+  padding: clamp(12px, 2.8vh, 28px) clamp(18px, 4vw, 44px);
+  text-align: center;
+  color: #3a2411;
+  background:
+    radial-gradient(circle at 18% 24%, #fff3cf55, transparent 34%),
+    radial-gradient(circle at 82% 78%, #5a381955, transparent 40%),
+    repeating-linear-gradient(3deg, #0000 0 9px, #6b472314 9px 10px),
+    linear-gradient(160deg, #dcb97c, #b98c50 55%, #94693a);
+  clip-path: polygon(
+    2% 5%,
+    14% 1%,
+    33% 3%,
+    52% 0,
+    71% 2.5%,
+    88% 0.5%,
+    98.5% 6%,
+    100% 30%,
+    98.4% 52%,
+    99.6% 78%,
+    97% 96%,
+    80% 98.5%,
+    61% 97%,
+    44% 100%,
+    24% 97.6%,
+    6% 99%,
+    0.8% 88%,
+    1.8% 61%,
+    0 37%
+  );
+  box-shadow:
+    inset 0 0 0 5px #7d552b88,
+    inset 0 0 0 9px #e9cd9566,
+    inset 0 -18px 40px #4c2d1299;
+  animation: tablet-rise 0.9s 1.3s both cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+.tablet-frieze {
+  display: block;
+  width: min(360px, 90%);
+  margin: 0 auto;
+}
+.tablet-frieze path {
+  fill: none;
+  stroke: #5b3a1b;
+  stroke-width: 1.8;
+}
+.tablet-code {
+  margin: clamp(8px, 1.8vh, 18px) 0 clamp(6px, 1.2vh, 12px);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 26px;
+  user-select: text;
+}
+.code-part {
+  display: flex;
+  gap: 6px;
+}
+.tablet-code b {
+  min-width: 1.25em;
+  padding: 0.08em 0.12em;
+  font:
+    800 clamp(26px, 5.6vh, 50px) / 1.15 Georgia,
+    'Times New Roman',
+    serif;
+  color: #2b1808;
+  text-shadow:
+    0 1px 0 #f3dca6,
+    0 -1px 1px #1a0d04;
+  background: #7a50264d;
+  border-radius: 7px;
+  box-shadow:
+    inset 0 3px 6px #3d220d99,
+    0 1px 0 #f2dba888;
+}
+.code-tablet .tablet-note {
+  color: #3a2411;
+  margin: 0 0 clamp(6px, 1.4vh, 14px);
+  font:
+    italic 600 clamp(14px, 2.2vh, 18px) Georgia,
+    'Times New Roman',
+    serif;
+}
+.access-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  animation: tablet-rise 0.6s 2s both;
+}
+.level5-access .access-buttons button {
+  margin: 0;
+  color: #f7e4b4;
+  background: #120d18c4;
+  border: 1px solid #c79b50;
+}
+.level5-access .access-buttons button.primary {
+  color: #2b1808;
+  background: #f0c35a;
+}
+.level5-access #destination-status {
+  margin: 0;
+  color: #f7e4b4;
+}
+.level5-access #destination-status:empty {
+  display: none;
+}
+@keyframes ancient-letter {
+  from {
+    opacity: 0;
+    transform: translateY(-40px) scale(1.7);
+  }
+}
+@keyframes ancient-gem {
+  to {
+    fill: #c9fff8;
+  }
+}
+@keyframes tablet-rise {
+  from {
+    opacity: 0;
+    transform: translateY(60px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ancient-word svg,
+  .ancient-word .gem,
+  .code-tablet,
+  .access-buttons {
+    animation: none;
+  }
 }

@@ -90,7 +90,7 @@ function resume() {
 function returnToWorld() {
   canvas.focus({ preventScroll: true });
   input.clear();
-  input.sample(stage?.weaponOwner ?? stage?.blaster?.owner);
+  input.sample(stage?.weaponOwner ?? stage?.blaster?.owner, stage?.gauntletOwner);
   input.endFrame();
   accumulator = 0;
 }
@@ -109,9 +109,16 @@ function pause() {
   if (state.current === State.PLAYING && !stage.exitAnimation) state.set(State.PAUSED);
 }
 canvas.tabIndex = -1;
-canvas.addEventListener('pointerdown', () => {
+canvas.addEventListener('pointerdown', (event) => {
   canvas.focus({ preventScroll: true });
   input.clear();
+  if (state.current === State.PLAYING && !stage?.opening?.active && stage?.pointerDown) {
+    const area = canvas.getBoundingClientRect();
+    stage.pointerDown(
+      ((event.clientX - area.left) / area.width) * canvas.width,
+      ((event.clientY - area.top) / area.height) * canvas.height,
+    );
+  }
 });
 document.querySelector('#pause').addEventListener('click', pause);
 document.querySelector('.brand').addEventListener('click', (event) => {
@@ -129,7 +136,7 @@ document.addEventListener('visibilitychange', () => {
 function updateSimulation() {
   // Fixed substeps keep AABB collision stable; button edges are consumed once.
   if (accumulator >= FIXED_STEP) {
-    const actions = input.sample(stage.weaponOwner ?? stage.blaster?.owner);
+    const actions = input.sample(stage.weaponOwner ?? stage.blaster?.owner, stage.gauntletOwner);
     stage.players.forEach((player) => {
       player.inputMethod = input.methodFor(player.id);
     });
@@ -185,8 +192,10 @@ function renderGame(elapsed) {
       input.assignments,
       stage.weaponOwner ?? stage.blaster?.owner,
       input.padSessions,
+      stage.gauntletOwner,
     ),
   );
+  ui.followEnding(stage, canvas);
   hud.update(elapsed);
   if (debug) drawDebugOverlay(elapsed);
 }
@@ -252,13 +261,13 @@ function frame(time) {
     if (stage.opening?.active) {
       stage.opening.update(elapsed);
       accumulator = 0;
-      input.sample(stage.weaponOwner ?? stage.blaster?.owner);
+      input.sample(stage.weaponOwner ?? stage.blaster?.owner, stage.gauntletOwner);
       input.endFrame();
       if (!stage.opening.active) input.clear();
     } else if (controlsFocused) {
       hud.navigate(navigation);
       accumulator = 0;
-      input.sample(stage.weaponOwner ?? stage.blaster?.owner);
+      input.sample(stage.weaponOwner ?? stage.blaster?.owner, stage.gauntletOwner);
       input.endFrame();
     } else {
       accumulator += elapsed;

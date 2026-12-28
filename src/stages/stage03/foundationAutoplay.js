@@ -1,5 +1,6 @@
 import { ANUBIS } from './anubisConfig.js';
 import { GLYPH, glyphSolution } from './entranceGlyph.js';
+import { TombAutoplay } from './tomb/tombAutoplay.js';
 import { ENTRANCE as E, PLATFORMS, WORLD } from './foundationLayout.js';
 // Uses ordinary movement/jump inputs, including real collisions and landing checks.
 export class FoundationAutoplay {
@@ -78,6 +79,13 @@ export class FoundationAutoplay {
       const ready = [0, 1].map((id) => walk(id, ANUBIS.interaction.x + 35 + id * 65));
       if (ready.every(Boolean)) a[0].interact = true;
       return a;
+    }
+    if (s.scales?.done && !this.platforms.length) {
+      this.tomb ??= new TombAutoplay();
+      const actions = this.tomb.sample(s);
+      this.label = this.tomb.label;
+      this.active = !this.tomb.done;
+      return actions;
     }
     this.label = 'Springend de verticale basis testen';
     for (let id = 0; id < 2; id++) {

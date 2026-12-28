@@ -4,6 +4,7 @@ import {
   InputManager,
   inputMethods,
   KEYBOARD,
+  gauntletInstruction,
   interactionBindings,
   shootInstruction,
 } from '../src/core/input.js';
@@ -455,4 +456,43 @@ test('disconnect restores Arrow Keys for the remaining keyboard player and WASD/
     input.sample().map((action) => action.move),
     [0, 1],
   );
+});
+
+test('the gauntlet has its own button for either player, on keyboard and controller', (t) => {
+  const pads = [padAt(2, 'DualSense')];
+  const { input, key } = setup(t, pads);
+  input.assignments = [null, null];
+  for (const [owner, code, other] of [
+    [0, 'KeyQ', 'ControlRight'],
+    [1, 'ControlRight', 'KeyQ'],
+  ]) {
+    key(other);
+    assert.equal(input.sample(1 - owner, owner)[owner].gauntletHeld, false);
+    key(other, 'keyup');
+    key(code);
+    const actions = input.sample(1 - owner, owner);
+    assert.equal(actions[owner].gauntletHeld, true);
+    assert.equal(actions[owner].shoot, false);
+    assert.equal(actions[1 - owner].gauntletHeld, undefined);
+    // It stays on for as long as the key is down.
+    assert.equal(input.sample(1 - owner, owner)[owner].gauntletHeld, true);
+    key(code, 'keyup');
+    assert.equal(input.sample(1 - owner, owner)[owner].gauntletHeld, false);
+  }
+  input.assignments = [2, null];
+  for (const button of [2, 7]) {
+    pads[0].buttons[button].pressed = true;
+    const [first] = input.sample(1, 0);
+    assert.equal(first.gauntletHeld, true);
+    assert.equal(first.interact, false);
+    pads[0].buttons[button].pressed = false;
+    input.sample(1, 0);
+  }
+  pads[0].buttons[4].pressed = true;
+  assert.equal(input.sample(1, 0)[0].interact, true);
+  const labels = interactionBindings([2, null], 1, new Map([[2, { id: 'DualSense' }]]), 0);
+  assert.equal(labels[0].label, 'L1');
+  assert.equal(labels[0].gauntletLabel, '□');
+  assert.match(gauntletInstruction({ type: 'keyboard', layout: 0 }), /Met Q /);
+  assert.match(gauntletInstruction({ type: 'keyboard', layout: 1 }), /Met Ctrl /);
 });

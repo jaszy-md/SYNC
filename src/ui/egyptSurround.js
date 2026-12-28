@@ -2,6 +2,7 @@ import { PYRAMID_STONE as STONE, PYRAMID_DIM } from '../stages/stage03/pyramidPa
 import { sandstone } from '../stages/stage03/egyptAssets.js';
 import { CROWN, WORLD, PYRAMID, INTERIOR } from '../stages/stage03/foundationLayout.js';
 import { drawPyramidSky, drawPyramidSand } from '../stages/stage03/pyramidSky.js';
+import { drawCapstone, drawPyramidEdges } from '../stages/stage03/pyramidTip.js';
 // A single triangular silhouette outside the playfield, with no separate roof.
 export function surroundGeometry(rect, viewportHeight, cameraY) {
   const scale = rect.width / 1200;
@@ -59,15 +60,8 @@ function drawSurround(ctx, width, height, rect, cameraY, assets) {
   ctx.fillStyle = PYRAMID_DIM;
   ctx.fillRect(0, 0, width, height);
   ctx.restore();
-  ctx.strokeStyle = '#dcc28b';
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(p.left.x, p.left.y);
-  ctx.lineTo(p.tip.x, p.tip.y);
-  ctx.lineTo(p.right.x, p.right.y);
-  ctx.stroke();
-  ctx.strokeStyle = PYRAMID_DIM;
-  ctx.stroke();
+  drawPyramidEdges(ctx, p.tip, p.left.y);
+  drawCapstone(ctx, p.tip, scale);
   drawPyramidSand(ctx, { x: 0, y: 0, w: width, h: height }, p.groundY, scale);
   if (p.floorHeight > 0) {
     // Extend the same sandstone rows past both sides of the game canvas.

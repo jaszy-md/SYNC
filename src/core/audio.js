@@ -1,6 +1,7 @@
 const SOUND_PATHS = {
-  jump: '/assets/sounds/jump.flac',
+  jump: '/assets/sounds/jump-soft.wav',
   shoot: '/assets/sounds/laser.wav',
+  pot: '/assets/sounds/pot-break.wav',
 };
 
 // One decoded buffer per sound, with an independent voice for every action.

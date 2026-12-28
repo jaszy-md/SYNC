@@ -1,5 +1,5 @@
 import { drawEntranceLever } from './entranceLeverView.js';
-import { drawDoorway } from './pyramidDoorway.js';
+import { drawDoorFrame, drawDoorway } from './pyramidDoorway.js';
 import { ENTRANCE as E } from './foundationLayout.js';
 import { drawEntranceGlyph, drawDoorChoice } from './entranceGlyphView.js';
 import { ENTRANCE_SYMBOLS, drawEntranceSymbol } from './entranceSymbols.js';
@@ -57,10 +57,7 @@ export function drawEntrance(ctx, s) {
     d = E.gate;
   const gate = { ...d, y: d.y - e.progress * (d.h + 18) };
   drawDoorway(ctx, s, d);
-  for (const x of [d.x - 18, d.x + d.w]) a.sandstone(ctx, x, d.y - 2, 18, d.h + 2, true);
-  a.sandstone(ctx, E.roof.x, E.roof.y, E.roof.w, E.roof.h, true);
-  ctx.fillStyle = '#33646a';
-  ctx.fillRect(E.roof.x + 12, E.roof.y + 7, E.roof.w - 24, 6);
+  drawDoorFrame(ctx, d, { jamb: 18, lintel: d.y - E.roof.y, overhang: d.x - E.roof.x });
   a.sandstone(ctx, gate.x, gate.y, gate.w, gate.h);
   ENTRANCE_SYMBOLS.forEach((symbol, i) => {
     const active = e.glyph.solved && symbol.id === 'hare';

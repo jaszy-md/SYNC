@@ -13,9 +13,6 @@ export const outerHalfWidth = (y) => Math.max(0, (y - CROWN.tip) * CROWN.slope);
 export const interiorHalfWidth = (y) => Math.min(588, outerHalfWidth(y));
 export const leftWall = (y) => INTERIOR.center - interiorHalfWidth(y);
 export const rightWall = (y) => INTERIOR.center + interiorHalfWidth(y);
-export const exteriorLeftWall = (y) =>
-  PYRAMID.center -
-  ((y - PYRAMID.tip) / (PYRAMID.ground - PYRAMID.tip)) * (PYRAMID.center - PYRAMID.left);
 export const ENTRANCE = {
   lever: rect(810, 2540, 38, 60),
   wheel: rect(710, 2540, 50, 60),

@@ -23,7 +23,7 @@ export function createFacilityHud({ state, getStage, returnToWorld }) {
       node.textContent = collected ? '◆' : '◇';
       node.setAttribute(
         'aria-label',
-        `${color} Gem: ${collected ? 'verzameld' : 'niet verzameld'}`,
+        `${color === 'gold' && !collected ? 'Hidden' : color} Gem: ${collected ? 'verzameld' : 'niet verzameld'}`,
       );
     });
     // Stage 1's blue gem from the blaster, or any stage's own flight (stage.gemFlight).
@@ -258,6 +258,7 @@ export function createFacilityHud({ state, getStage, returnToWorld }) {
       if (state.current === State.PLAYING) speech.update(dt);
       bubble.hidden = state.current !== State.PLAYING || !speech.visible;
       text.textContent = speech.visibleText;
+      helper.classList.toggle('calling', !!stage.needsHint && !speech.visible);
       helper.classList.toggle('mouth-open', speech.mouthOpen);
       bubble.classList.toggle('helper-typing', speech.speaking);
     },

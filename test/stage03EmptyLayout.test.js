@@ -23,12 +23,13 @@ test('the empty layout retains powers, co-op entrance, session and autoplay with
   const s = new Stage3(CHARACTERS.slice(0, 2));
   s.session.gems.green = true;
   s.startAutoplay();
-  for (let i = 0; i < 120 * 90 && s.autoplay.active; i++) s.update(1 / 120, []);
+  for (let i = 0; i < 120 * 120 && s.autoplay.active; i++) s.update(1 / 120, []);
   assert.equal(s.autoplay.active, false);
   assert.equal(s.scene, 'interior');
   assert.equal(s.powers.granted, true);
   assert.equal(s.entrance.done, true);
-  assert.ok(s.players.every((p) => p.y + p.h === WORLD.ground));
+  // Autoplay continues past the scales to the top, and without all diamonds falls back down.
+  assert.equal(s.tomb.area, 'terrace');
   assert.equal(s.session.gems.green, true);
   assert.equal(s.complete, false);
   assert.ok(Number.isFinite(s.taskTimes[1]));

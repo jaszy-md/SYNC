@@ -45,6 +45,7 @@ export function controlsView(rows, controlsTab, jungle = false, egypt = false) {
                             'Bukken',
                             'Interactie',
                             egypt ? 'Schieten (zonnestaf)' : 'Schieten (met gun)',
+                            'Straal (handschoen)',
                           ][j] +
                           '</span>') +
                         ('<kbd>' + key + '</kbd>') +

@@ -1,7 +1,15 @@
 // Only rendering state lives here; all availability checks use the stage's existing guards.
 const animations = new WeakMap();
 
-export function drawControlHints(ctx, stage, hints, topFor = (object) => object.y, offset = 30) {
+export function drawControlHints(
+  ctx,
+  stage,
+  hints,
+  topFor = (object) => object.y,
+  offset = 30,
+  // Stages with a camera draw in world coordinates and pass their world width.
+  areaWidth,
+) {
   let animation = animations.get(stage);
   if (!animation) {
     animation = { time: stage.time, entries: [] };
@@ -51,7 +59,7 @@ export function drawControlHints(ctx, stage, hints, topFor = (object) => object.
     const anchor = align === 'left' ? object.x - totalWidth / 2 - 15 : object.x + object.w / 2;
     const center = Math.max(
       totalWidth / 2 + 4,
-      Math.min(ctx.canvas.width - totalWidth / 2 - 4, anchor),
+      Math.min((areaWidth ?? ctx.canvas.width) - totalWidth / 2 - 4, anchor),
     );
     const x = center - totalWidth / 2 + preceding + w / 2;
     const floating = reducedMotion ? 0 : Math.sin(stage.time * 2.4) * 2;

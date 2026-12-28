@@ -1,3 +1,4 @@
+import { drawDoorFrame, drawDoorway } from './pyramidDoorway.js';
 import { drawBalance } from './anubisView.js';
 import { ANUBIS } from './anubisConfig.js';
 import { AnubisPanel } from './anubisPanel.js';
@@ -82,11 +83,8 @@ export function drawAnubisWorld(ctx, s) {
     s.assets.sandstone(ctx, step.x, step.y, step.w, step.h, true);
   }
   const door = ANUBIS.upperDoor;
-  ctx.fillStyle = '#121719';
-  ctx.fillRect(door.x, door.y, door.w, door.h);
-  s.assets.sandstone(ctx, door.x - 14, door.y, 14, door.h);
-  s.assets.sandstone(ctx, door.x + door.w, door.y, 14, door.h);
-  s.assets.sandstone(ctx, door.x - 18, door.y - 18, door.w + 36, 18, true);
+  drawDoorway(ctx, s, door);
+  drawDoorFrame(ctx, door);
   const landing = ANUBIS.landing;
   s.assets.sandstone(ctx, landing.x, landing.y, landing.w, landing.h, true);
   s.assets.glyph(

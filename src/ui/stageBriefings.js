@@ -86,7 +86,7 @@ export const STAGE_BRIEFINGS = {
     label: 'STAGE 03',
     name: 'ANCIENT EGYPT',
     subtitle: 'Ontvang jullie eigen krachten bij de Egyptische steen.',
-    teamwork: 'Gebruik kennis en kracht samen om de ingang te openen.',
+    teamwork: 'De één begrijpt het, de ander krijgt het in beweging. Samen komen jullie verder.',
     players: EGYPT_POWERS.map(({ role, skill, weakness }) => ({ role, skill, weakness })),
   },
 };

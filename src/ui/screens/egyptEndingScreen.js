@@ -1,7 +1,7 @@
 import { button } from '../components/button.js';
 import { Player } from '../../entities/player/createPlayer.js';
 import { drawExterior } from '../../stages/stage03/stage03View.js';
-import { mountTransitionVideo } from '../transitionVideo.js';
+import { fillCodeTablet, level5AccessView } from '../level5Access.js';
 export function levelCompleteView(
   {
     title = 'LEVEL 1 COMPLETED',
@@ -32,9 +32,10 @@ export function levelCompleteView(
     ['blue', 'green', 'gold']
       .map(
         (c, i) =>
-          '<span style="color:' +
-          ['#74dfff', '#85edab', '#f4d276'][i] +
-          '" aria-label="' +
+          (c === 'gold' && !gems.gold
+            ? '<span class="mystery-gem"'
+            : '<span style="color:' + ['#74dfff', '#85edab', '#f4d276'][i] + '"') +
+          ' aria-label="' +
           c +
           ': ' +
           !!gems[c] +
@@ -51,15 +52,17 @@ export function levelCompleteView(
   );
 }
 export function secretEndingView(destination) {
-  return (
-    '<div class="sheet egypt-ending secret-ending"><canvas id="level-ending-canvas" width="1200" height="660" aria-hidden="true"></canvas><div class="ending-copy"><p class="eyebrow">THE GATE BETWEEN WORLDS</p><h2>ANOTHER WORLD</h2><p>De drie sterren hebben de weg naar Level 5 geopend.</p><div id="level-transition-video"><video playsinline controls hidden></video><div data-video-fallback hidden><p>Een nieuwe wereld wacht...</p><small>De reis kan verder zodra de volgende wereld is aangesloten.</small></div></div>' +
-    (destination.enter ? button('enter-destination', 'GA VERDER NAAR LEVEL 5', 'primary') : '') +
-    button('replay', 'Stage 3 opnieuw', 'ghost') +
-    button('main-menu', 'Hoofdmenu', 'ghost') +
-    '<p id="destination-status" aria-live="polite"></p></div></div>'
+  return level5AccessView(
+    (destination.enter ? button('enter-destination', 'GA NAAR LEVEL 5', 'primary') : '') +
+      button('replay', 'Stage 3 opnieuw', 'ghost') +
+      button('main-menu', 'Hoofdmenu', 'ghost'),
   );
 }
-export function animateEgyptEnding(root, characters, destination) {
+export function animateEgyptEnding(root, characters, destination, worldGate) {
+  if (destination.route === 'alternate') {
+    fillCodeTablet(root);
+    return worldGate?.open(characters, destination) ?? { stop() {} };
+  }
   const canvas = root?.querySelector?.('#level-ending-canvas'),
     ctx = canvas?.getContext?.('2d');
   const reduced = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -72,7 +75,7 @@ export function animateEgyptEnding(root, characters, destination) {
     const t = reduced ? 0 : (now - start) / 1000;
     if (ctx) {
       drawExterior(ctx, t);
-      ctx.fillStyle = destination.route === 'alternate' ? '#162343bb' : '#0c1824bb';
+      ctx.fillStyle = '#0c1824bb';
       ctx.fillRect(0, 0, 1200, 660);
       for (let i = 0; i < 42; i++) {
         ctx.fillStyle = i % 2 ? '#ead28c' : '#76d7e7';
@@ -93,17 +96,10 @@ export function animateEgyptEnding(root, characters, destination) {
     if (!reduced) frame = requestAnimationFrame(draw);
   };
   if (ctx) frame = requestAnimationFrame(draw);
-  const video =
-    destination.route === 'alternate'
-      ? mountTransitionVideo(root?.querySelector?.('#level-transition-video'), {
-          src: destination.videoSrc ?? null,
-        })
-      : null;
   return {
     stop() {
       stopped = true;
       if (frame) cancelAnimationFrame(frame);
-      video?.stop();
     },
   };
 }

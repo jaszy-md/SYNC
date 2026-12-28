@@ -29,13 +29,29 @@ export function shootInstruction(method = { type: 'keyboard', layout: 1 }) {
   return `Oh ja! Met ${labels.unknown ? 'X-knop of rechter trigger' : `${labels.west} of ${labels.trigger}`} kan ik schieten!`;
 }
 
-export function interactionBindings(assignments, weaponOwner = null, sessions = new Map()) {
+// The relic gauntlet of Stage 3 has its own button: Q or right Ctrl, and on a controller the
+// same buttons that fire the staff.
+export const GAUNTLET_KEYS = ['KeyQ', 'ControlRight'];
+export function gauntletInstruction(method = { type: 'keyboard', layout: 1 }) {
+  if (method.type === 'keyboard')
+    return `Sterk! Met ${method.layout === 0 ? 'Q' : 'Ctrl'} schiet ik een straal. Vasthouden tilt stenen op.`;
+  const labels = controllerButtons(method.controllerId);
+  return `Sterk! Met ${labels.unknown ? 'X-knop of rechter trigger' : `${labels.west} of ${labels.trigger}`} schiet ik een straal. Vasthouden tilt stenen op.`;
+}
+
+export function interactionBindings(
+  assignments,
+  weaponOwner = null,
+  sessions = new Map(),
+  gauntletOwner = null,
+) {
   return inputMethods(assignments).map((method, player) => {
     if (method.type === 'controller') {
       const buttons = controllerButtons(sessions.get(method.index)?.id);
       return {
         kind: 'controller',
-        label: player === weaponOwner ? buttons.interact : buttons.west,
+        label: [weaponOwner, gauntletOwner].includes(player) ? buttons.interact : buttons.west,
+        ...(player === gauntletOwner ? { gauntletLabel: buttons.west } : {}),
         moveLabel: 'Stick / D-pad',
         jumpLabel: buttons.jump,
       };
@@ -46,6 +62,7 @@ export function interactionBindings(assignments, weaponOwner = null, sessions = 
     return {
       kind: 'keyboard',
       label: display(keys.interact),
+      ...(player === gauntletOwner ? { gauntletLabel: method.layout === 0 ? 'Q' : 'Ctrl' } : {}),
       moveLabel: `${display(keys.left)} / ${display(keys.right)}`,
       jumpLabel: display(keys.jump),
     };
@@ -248,7 +265,7 @@ export class InputManager {
       },
     };
   }
-  sample(weaponOwner = null) {
+  sample(weaponOwner = null, gauntletOwner = null) {
     const pads = this.pads();
     const active = this.isGameplayActive() && !this.textInputFocused;
     if (!active) {
@@ -263,7 +280,8 @@ export class InputManager {
       const buttons = pad?.buttons.map((b) => b.pressed || b.value > 0.5) ?? [];
       const previous = this.previousPads.get(index) ?? [];
       const armed = index === weaponOwner;
-      const interactButton = armed ? GAMEPAD_SHOOT.interact : GAMEPAD_INTERACT.button;
+      const gloved = index === gauntletOwner;
+      const interactButton = armed || gloved ? GAMEPAD_SHOOT.interact : GAMEPAD_INTERACT.button;
       this.previousPads.set(index, buttons);
       const axis = pad?.axes[0] ?? 0;
       const padMove = Math.abs(axis) > 0.22 ? axis : (buttons[15] ? 1 : 0) - (buttons[14] ? 1 : 0);
@@ -281,6 +299,15 @@ export class InputManager {
           ((!!mapping && this.pressed.has(SHOOT_KEYS[method.layout])) ||
             !!(buttons[GAMEPAD_SHOOT.button] && !previous[GAMEPAD_SHOOT.button]) ||
             !!(buttons[GAMEPAD_SHOOT.trigger] && !previous[GAMEPAD_SHOOT.trigger])),
+        ...(gloved
+          ? {
+              gauntletHeld:
+                active &&
+                ((!!mapping && this.keys.has(GAUNTLET_KEYS[method.layout])) ||
+                  !!buttons[GAMEPAD_SHOOT.button] ||
+                  !!buttons[GAMEPAD_SHOOT.trigger]),
+            }
+          : {}),
       };
     });
   }

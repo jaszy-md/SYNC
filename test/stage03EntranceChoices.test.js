@@ -11,10 +11,12 @@ import {
 import { ENTRANCE as E } from '../src/stages/stage03/foundationLayout.js';
 import { ENTRANCE_SYMBOLS } from '../src/stages/stage03/entranceSymbols.js';
 import {
-  readerHint,
-  strengthScale,
-  powerDialogue,
-} from '../src/stages/stage03/egyptPowerPresentation.js';
+  COLLAPSE_END,
+  LOCK_RESTART_DELAY,
+  collapseStones,
+  collapsePose,
+} from '../src/stages/stage03/entranceCollapse.js';
+import { strengthScale } from '../src/stages/stage03/egyptPowerPresentation.js';
 const dt = 1 / 120;
 const tick = (s, n, a = () => [{}, {}]) => {
   for (let i = 0; i < n; i++) s.update(dt, a(i));
@@ -68,7 +70,7 @@ test('all three supplied signs have independent legal puzzles and only the hare 
     assert.equal(s.entrance.failure?.kind, choice === 2 ? undefined : ENTRANCE_SYMBOLS[choice].id);
   }
 });
-test('the seal closes the pyramid, freezes controls, shows game-over and restarts only after interaction', () => {
+test('the seal collapses the entrance and automatically restarts three seconds after game-over', () => {
   const s = make();
   s.session.gems.blue = true;
   choose(s, 1);
@@ -86,11 +88,35 @@ test('the seal closes the pyramid, freezes controls, shows game-over and restart
     s.health.map((h) => h.value),
     [4, 4],
   );
-  s.update(dt, [{ interact: true }, {}]);
+  assert.equal(s.entrance.failure.impacted, true);
+  assert.ok(collapseStones.every((stone) => collapsePose(stone, COLLAPSE_END).landed));
+  const remaining = COLLAPSE_END + LOCK_RESTART_DELAY - s.entrance.failure.elapsed;
+  tick(s, Math.floor(remaining / dt) - 1);
+  assert.ok(s.entrance.failure, 'game-over stays visible for the full three seconds');
+  tick(s, 3);
   assert.equal(s.entrance.failure, null);
   assert.equal(s.scene, 'exterior');
   assert.equal(s.powers.granted, false);
   assert.equal(s.session.gems.blue, true);
+});
+
+test('collapse stones fall from above and settle at the doorway at 30, 60 and 120 fps', () => {
+  for (const fps of [30, 60, 120]) {
+    const s = make();
+    choose(s, 1);
+    solve(s);
+    assert.ok(
+      collapseStones.some((stone) => {
+        const p = collapsePose(stone, 0.5);
+        return p.alpha > 0 && !p.landed && p.y < stone.y;
+      }),
+    );
+    for (let i = 0; i < Math.ceil((COLLAPSE_END + LOCK_RESTART_DELAY + 0.1) * fps); i++)
+      s.update(1 / fps, [{}, {}]);
+    assert.equal(s.entrance.failure, null);
+    assert.equal(s.entrance.glyph.phase, 'choose');
+    assert.ok(collapseStones.every((stone) => collapsePose(stone, COLLAPSE_END, true).angle === 0));
+  }
 });
 test('danger releases snakes from the door and the attack kills both characters once before respawning', () => {
   const s = make();
@@ -154,20 +180,11 @@ test('wrong roles receive explicit readable feedback without operating machinery
   assert.equal(s.entrance.progress, 0);
   assert.match(s.talk.text, /te zwaar/);
 });
-test('the reception hint dwells on the hare and strength growth changes presentation without physics', () => {
-  const counts = new Map(ENTRANCE_SYMBOLS.map((s) => [s.glyph, 0]));
-  for (let i = 0; i < 160; i++) {
-    const symbol = readerHint(i / 100);
-    counts.set(symbol, counts.get(symbol) + 1);
-  }
-  assert.ok(counts.get('𓃹') > counts.get('𓆗') * 2);
-  assert.ok(counts.get('𓃹') > counts.get('𓋩') * 2);
+test('strength growth changes presentation without physics', () => {
   const s = make(),
     p = s.players[1],
     size = [p.w, p.h, p.abilities.jumpSpeed];
   s.time = s.energy.grantedAt + 0.9;
-  s.talk = { id: 0, text: s.powers.definitions[0].receptionLine };
-  assert.match(powerDialogue(s), /𓃹/);
   assert.equal(strengthScale(s, 0), 1);
   s.time = s.energy.grantedAt + 4.4;
   assert.ok(strengthScale(s, 1) > 1);
@@ -176,6 +193,31 @@ test('the reception hint dwells on the hare and strength growth changes presenta
   assert.deepEqual([p.w, p.h, p.abilities.jumpSpeed], size);
   assert.match(s.powers.definitions[1].receptionLine, /supersterk/);
   assert.doesNotMatch(s.powers.definitions[1].receptionLine, /steen/);
+});
+test('the hare is no longer in the speech bubble but hops past once on arrival', () => {
+  const s = new Stage3(CHARACTERS.slice(0, 2));
+  for (const { receptionLine } of s.powers.definitions)
+    assert.ok(!ENTRANCE_SYMBOLS.some(({ glyph }) => receptionLine.includes(glyph)));
+  // It waits until the portal of the arrival has closed.
+  s.opening = { active: true };
+  tick(s, 240);
+  assert.equal(s.hare.visible, false);
+  s.opening = null;
+  let last = -Infinity,
+    seen = 0;
+  for (let i = 0; i < 12 * 120 && !s.hare.gone; i++) {
+    s.update(dt, [{}, {}]);
+    if (!s.hare.visible) continue;
+    const { x, y } = s.hare.pose;
+    assert.ok(x >= last - 1e-6 && y <= 2600);
+    if (x > s.camera.x - 600 && x < s.camera.x + 600) seen++;
+    last = x;
+  }
+  assert.equal(s.hare.gone, true);
+  assert.ok(last > s.camera.x + 600);
+  assert.ok(seen > 3 * 120);
+  s.reset();
+  assert.equal(s.hare.gone, false);
 });
 test('the exterior moves right while the approved interior door remains fixed and both directions still work', () => {
   const s = make();

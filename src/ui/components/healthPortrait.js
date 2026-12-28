@@ -1,3 +1,4 @@
+import { drawItemSlots, healthLayout } from './itemHolder.js';
 import { getCharacterImage } from '../../entities/player/characterAssets.js';
 
 // Crop the original front-facing sprite; the asset cache is shared with the players.
@@ -28,11 +29,12 @@ export function drawHealthPortrait(ctx, character, x, y) {
 }
 
 export function drawHealth(ctx, stage) {
+  const panels = healthLayout(stage);
   ctx.save();
   stage.health.forEach((health, index) => {
-    const x = 18 + index * 170;
+    const { x, w } = panels[index];
     ctx.fillStyle = '#0b1725e6';
-    ctx.fillRect(x, 14, 154, 30);
+    ctx.fillRect(x, 14, w, 30);
     drawHealthPortrait(ctx, stage.players[index]?.character, x + 5, 17);
     for (let pip = 0; pip < health.max; pip++) {
       ctx.fillStyle =
@@ -41,4 +43,5 @@ export function drawHealth(ctx, stage) {
     }
   });
   ctx.restore();
+  drawItemSlots(ctx, stage, panels);
 }

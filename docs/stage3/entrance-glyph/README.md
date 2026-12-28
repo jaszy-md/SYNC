@@ -9,7 +9,7 @@ Op de deur staan `𓆗 𓋩 𓃹` horizontaal naast elkaar, duidelijk zichtbaar 
 | Teken       | Regel in deze game | Gevolg na oplossen                                                                                                                                                                                                                                     |
 | ----------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `𓆗` · cobra | Gevaar             | De drie onderste deurstenen worden donker. Slangen kruipen uit deze openingen naar beide spelers en vallen aan. Beiden verliezen één healthblokje en gebruiken de bestaande doods-/respawnpresentatie. Daarna kan de entree opnieuw worden geprobeerd. |
-| `𓋩` · zegel | Vergrendeling      | Het deurmechanisme wordt afgesloten, beweging stopt en GAME OVER verschijnt. Na een korte wachttijd start interactie een nieuwe poging; sessiediamanten blijven behouden.                                                                              |
+| `𓋩` · zegel | Vergrendeling      | Zandstenen brokstukken vallen van boven en sluiten de ingang af. Daarna verschijnt GAME OVER met een licht donkere, transparante overlay. Drie seconden na die tekst begint de stage automatisch opnieuw; sessiediamanten blijven behouden.            |
 | `𓃹` · haas  | Openen             | Alleen het haasteken op de deur licht op. Het kettingwiel wordt vrijgegeven; de sterke speler kan het deurblok omhoog draaien.                                                                                                                         |
 
 Deze betekenissen zijn spelregels, geen vertaalreferentie voor historische hiërogliefen. Er staan bewust geen oplossingslabels op het keuzepaneel. De eerdere één-puzzelversie is als echte procesgeschiedenis behouden in [screenshots](screenshots/).
@@ -20,7 +20,7 @@ Bij een poging aan een hendel door de lezer volgt “Dit is te zwaar voor mij!�
 
 ## Krachtintro
 
-De bestaande krachtsteen, energiebanen en het gezamenlijke toekenningsmoment blijven behouden. Beide spelers ontvangen hun kracht tegelijk. Ze lopen eerst met gewone beweging iets uit elkaar; daarna verschijnen beide ontvangstteksten gelijktijdig. De volledige Stage 03-ontvangst duurt 7,1 seconden, met besturing geblokkeerd tot beide teksten zijn afgelopen. Bewegen, springen, bukken en interactie worden tijdens die ontvangst niet door de spelers bediend. Tijdens de ontvangsttekst van de lezer wisselen de drie tekens: cobra en zegel ieder 0,3 seconden, haas 1 seconde, herhaald in een cyclus. Dat is de subtiele hint voor de goede keuze.
+De bestaande krachtsteen, energiebanen en het gezamenlijke toekenningsmoment blijven behouden. Beide spelers ontvangen hun kracht tegelijk. Ze lopen eerst met gewone beweging iets uit elkaar; daarna verschijnen beide ontvangstteksten gelijktijdig. De volledige Stage 03-ontvangst duurt 7,1 seconden, met besturing geblokkeerd tot beide teksten zijn afgelopen. Bewegen, springen, bukken en interactie worden tijdens die ontvangst niet door de spelers bediend. De praatwolk van de lezer toont geen teken meer. De subtiele hint voor de goede keuze is een haas die bij binnenkomst één keer langshopt, even rondkijkt en rechts uit beeld verdwijnt.
 
 De sterke speler zegt “Wow, ik voel me supersterk!”. Vanaf het ontvangen van de energiestroom groeit het character in circa 1,1 seconden vloeiend naar 112% van de normale weergave, met een kleine puls. De beide praatwolkjes volgen de zichtbare spritehoofden, inclusief deze groei. De spelers staan circa 220 pixels uit elkaar zodat hun teksten niet overlappen. De groei verandert alleen de Stage 03-presentatie: fysieke hitbox, spronghoogte en controllerbesturing blijven gelijk. Reduced-motion schakelt de puls uit.
 
@@ -45,7 +45,7 @@ De drie bron-PNG’s staan in `public/assets/images/stage03/entrance/` als `hare
 - Kettingwiel: ingedrukte interactie door de sterke speler, pas na de complete haas.
 - Binnenkomen: beide spelers vóór de geopende deur; één interactie start de bestaande overgang.
 
-Autoplay pompt en kiest de haas via normale keuze-input, hervat de actuele schuifstand en bedient daarna het wiel. Stoppen geeft beweging terug zonder de puzzelstand te wissen; een nog lopende krachtontvangst wordt eerst afgemaakt. Verkeerde routes annuleren autoplay; game-over vereist een nieuwe interactie om opnieuw te beginnen.
+Autoplay pompt en kiest de haas via normale keuze-input, hervat de actuele schuifstand en bedient daarna het wiel. Stoppen geeft beweging terug zonder de puzzelstand te wissen; een nog lopende krachtontvangst wordt eerst afgemaakt. Verkeerde routes annuleren autoplay; game-over na het vergrendelingszegel start na drie seconden automatisch opnieuw.
 
 ## Bestanden
 
@@ -143,3 +143,7 @@ Vervolgens is het vloerluik op verzoek vervangen door openingen in de onderste d
 6. [Vrij lopen met actieve puzzelbediening](revision-06/06-free-reader-active-puzzle.png).
 
 De browsercontrole bevestigt KIES met een echte muisklik, laat de lezer zelfstandig lopen en openen terwijl alleen de helper pompt, en verschuift daarna een tegel met keyboard. Eerdere vloerluik- en vallende-steenbeelden blijven uitsluitend procesgeschiedenis.
+
+## Vergrendeling: instorting
+
+`entranceCollapse.js` bevat reproduceerbare brokstukken, vallende bewegingen, stof en een variant voor minder animatie. `entranceFailure.js` toont de lichte transparante game-overpresentatie na 1,6 seconden instorting en reset de stage drie seconden later. De 24 gerichte entree-, ontvangst- en afwerkingstests slagen, inclusief automatische herstart op 30, 60 en 120 fps en behoud van diamanten. De browseropname en commit/push van deze aanvullende wijziging zijn nog niet uitgevoerd: de automatische goedkeuringscontrole kon de browserstart vanwege een gebruikslimiet niet uitvoeren.

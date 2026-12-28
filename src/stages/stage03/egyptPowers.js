@@ -9,16 +9,16 @@ export const EGYPT_POWERS = [
     receptionLine: 'Ik kan de oude Egyptische tekens begrijpen!',
     skill: {
       icon: 'link',
-      title: 'OUDE KENNIS',
+      title: 'KAN HIËROGLIEFEN LEZEN',
       description: [
-        'Ontvangt Egyptische kennis via de krachtsteen.',
-        'Leest en herstelt de schuifbare hiëroglief bij de ingang.',
+        'Ziet een verhaal waar een ander alleen krasjes ziet.',
+        'Weet dingen die al drieduizend jaar vergeten zijn.',
       ],
     },
     weakness: {
       icon: 'warning',
-      title: 'GEEN ZWARE ARMKRACHT',
-      description: 'Heeft de andere speler nodig om zware mechanismen in beweging te brengen.',
+      title: 'DOODSBANG VOOR KAKKERLAKKEN',
+      description: 'Mummies? Prima. Maar iets met zes pootjes en alle wijsheid is weg.',
     },
   },
   {
@@ -29,17 +29,16 @@ export const EGYPT_POWERS = [
     receptionLine: 'Wow, ik voel me supersterk!',
     skill: {
       icon: 'link',
-      title: 'MECHANISCHE KRACHT',
+      title: 'IS BEERSTERK',
       description: [
-        'Ontvangt kracht via de Egyptische steen.',
-        'Pompt de blauwe hendel zodat de lezer kan puzzelen.',
-        'Draait daarna het vrijgegeven kettingwiel.',
+        'Beweegt dingen waar vroeger honderd man voor nodig was.',
+        'Vastgeroest bestaat niet, alleen niet hard genoeg geduwd.',
       ],
     },
     weakness: {
       icon: 'warning',
-      title: 'GEEN MAGISCHE KENNIS',
-      description: 'Heeft de andere speler nodig om oude tekens en energie te begrijpen.',
+      title: 'LAAT NIETS HEEL',
+      description: 'Kan niet langs iets breekbaars lopen zonder dat het breekt. Oeps.',
     },
   },
 ];

@@ -1,11 +1,14 @@
 import { CROWN, INTERIOR, outerHalfWidth } from './foundationLayout.js';
 import { PYRAMID_DIM } from './pyramidPalette.js';
 
+import { TOMB_LAMPS } from './tomb/tombLayout.js';
+
 export const BRAZIERS = [
   { x: 980, y: 2440 },
   { x: 1150, y: 2420 },
   { x: 1450, y: 2400 },
   { x: 1700, y: 2290 },
+  ...TOMB_LAMPS,
 ];
 export class PyramidAtmosphere {
   constructor() {
@@ -35,8 +38,13 @@ export function drawPyramidAtmosphere(ctx, stage) {
   ctx.lineTo(INTERIOR.center + outerHalfWidth(bottom), bottom);
   ctx.closePath();
   ctx.clip();
+  // The hidden chamber brings its own torchlight.
+  ctx.save();
+  ctx.globalAlpha = stage.tomb?.dim ?? 1;
   ctx.fillStyle = PYRAMID_DIM;
-  ctx.fillRect(stage.camera.x - 600, stage.camera.y - 330, 1200, 660);
+  const top = stage.camera.y - 330;
+  ctx.fillRect(stage.camera.x - 600, top, 1200, Math.max(0, bottom - top));
+  ctx.restore();
   BRAZIERS.forEach((b, i) => {
     const light = stage.atmosphere.lights[i];
     if (light.strength > 0) {

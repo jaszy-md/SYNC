@@ -307,7 +307,7 @@ try {
         if(s.opening?.active)s.opening.update(1/120);else s.update(1/120,[]);const g=s.entrance.glyph;
         if((['--entrance-glyph-open','--entrance-glyph-inactive','--entrance-glyph-inputs','--entrance-glyph-panel-inputs'].includes('${mode}')&&g.visible&&g.phase==='slide'&&g.revealed)||
            ('${mode}'==='--entrance-glyph-crumble'&&g.visible&&g.phase==='slide'&&g.revealAge>.3)||
-           (['--entrance-glyph-choice','--entrance-glyph-lever-cue','--entrance-glyph-wheel-lock','--entrance-glyph-door-inputs','--entrance-glyph-lock','--entrance-glyph-danger','--entrance-glyph-snakes','--entrance-glyph-snakes-kill'].includes('${mode}')&&g.visible&&g.phase==='choose')||
+           (['--entrance-glyph-choice','--entrance-glyph-lever-cue','--entrance-glyph-wheel-lock','--entrance-glyph-door-inputs','--entrance-glyph-lock','--entrance-glyph-lock-over','--entrance-glyph-danger','--entrance-glyph-snakes','--entrance-glyph-snakes-kill'].includes('${mode}')&&g.visible&&g.phase==='choose')||
            ('${mode}'==='--entrance-glyph-solved'&&g.solved)||
            ('${mode}'==='--entrance-glyph-door'&&s.entrance.progress>.6)){
           reached=true;break;
@@ -339,6 +339,7 @@ try {
   if (
     [
       '--entrance-glyph-lock',
+      '--entrance-glyph-lock-over',
       '--entrance-glyph-danger',
       '--entrance-glyph-snakes',
       '--entrance-glyph-snakes-kill',
@@ -347,7 +348,7 @@ try {
     await evaluate(`(async()=>{
       const s=window.previewStage,g=s.entrance.glyph;
       const {glyphSolution,choiceConfirmRect,doorSymbolPoint}=await import('/src/stages/stage03/entranceGlyph.js');const {ENTRANCE:E}=await import('/src/stages/stage03/foundationLayout.js');
-      const choice='${mode}'==='--entrance-glyph-lock'?1:0;
+      const choice=['--entrance-glyph-lock','--entrance-glyph-lock-over'].includes('${mode}')?1:0;
       g.pointerDown(doorSymbolPoint(choice));
       s.update(1/120,[{}, {interact:true}]);
       const confirm=choiceConfirmRect(choice);g.pointerDown({x:confirm.x+confirm.w/2,y:confirm.y+confirm.h/2});
@@ -358,7 +359,7 @@ try {
         for(let i=0;i<24;i++)s.update(1/120,[{}, {interact:i%12===0}]);
       }
       if(!s.entrance.failure)throw Error('Selected glyph did not trigger a consequence');
-      const target=choice===1?1.5:'${mode}'==='--entrance-glyph-snakes-kill'?2.05:'${mode}'==='--entrance-glyph-snakes'?1.65:.6;
+      const target=choice===1?('${mode}'==='--entrance-glyph-lock-over'?2.3:.85):'${mode}'==='--entrance-glyph-snakes-kill'?2.05:'${mode}'==='--entrance-glyph-snakes'?1.65:.6;
       while(s.entrance.failure.elapsed<target)s.update(1/120,[{},{}]);
       window.previewPaused=true;
     })()`);

@@ -8,7 +8,7 @@ const diamondByStage = new Map([
 ]);
 const [number, ...options] = process.argv.slice(2);
 const stageId = Number(number);
-const usage = `Usage: npm run stage${stageId} -- [--diamond | --diamonds=stage1] [--at=${stageId === 3 ? 'exterior|counterweight|solar|secret|chamber' : 'bridge|gate|portal|maze|diamond|windtempel|lier'}] [--check]`;
+const usage = `Usage: npm run stage${stageId} -- [--diamond | --diamonds=stage1] [--at=${stageId === 3 ? 'exterior|counterweight|solar|secret|chamber|staf|mummie|kist|terras|top' : 'bridge|gate|portal|maze|diamond|windtempel|lier'}] [--check]`;
 // Stage 2 test shortcuts: skip straight to a later point of the stage.
 const SKIP_POINTS = ['bridge', 'gate', 'portal', 'maze', 'diamond', 'windtempel', 'lier'];
 const info = (message) => console.log(`[SYNC DEV] ${message}`);
@@ -37,7 +37,20 @@ async function launch() {
   if (unknown !== undefined) return fail(`Unknown option: ${unknown}`, usage);
   if (diamondOptions.length > 1) return fail('Specify at most one diamond option.', usage);
   const skips =
-    stageId === 3 ? ['exterior', 'counterweight', 'solar', 'secret', 'chamber'] : SKIP_POINTS;
+    stageId === 3
+      ? [
+          'exterior',
+          'counterweight',
+          'solar',
+          'secret',
+          'chamber',
+          'staf',
+          'mummie',
+          'kist',
+          'terras',
+          'top',
+        ]
+      : SKIP_POINTS;
   if (atOption && (![2, 3].includes(stageId) || !skips.includes(at)))
     return fail(`Unknown skip point: ${atOption}`, usage);
   if (!AVAILABLE_STAGES.includes(stageId)) {

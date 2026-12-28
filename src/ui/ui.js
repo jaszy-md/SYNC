@@ -1,5 +1,6 @@
 import { createEgyptSurround } from './egyptSurround.js';
 import { animateEgyptEnding } from './screens/egyptEndingScreen.js';
+import { createWorldGate } from './worldGate.js';
 import { updateCharacterAvatars } from './components/avatar.js';
 import { animateJungleIntro, completeView } from './screens/completeScreen.js';
 import { menuView } from './screens/menuScreen.js';
@@ -79,6 +80,7 @@ export function createUI({
     deviceDraft = [null, null],
     deviceSessions = new Map();
   const egyptSurround = createEgyptSurround(app);
+  const worldGate = createWorldGate(app);
   screen.addEventListener('focusin', (event) => {
     if (event.target.matches('.character-option')) {
       event.target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -222,6 +224,7 @@ export function createUI({
         screen,
         getStage()?.players?.map((p) => p.character) ?? selected.map((i) => CHARACTERS[i]),
         destination,
+        worldGate,
       );
       bind('replay', () => {
         destination = null;
@@ -243,6 +246,7 @@ export function createUI({
             level: destination.level,
             route: destination.route,
             gems: { ...destination.gems },
+            items: destination.items ?? [[], []],
           });
         } catch {
           if (document.getElementById('enter-destination') !== node) return;
@@ -422,11 +426,12 @@ export function createUI({
     if (egypt)
       rows =
         controlsTab === 'keyboard'
-          ? inputMethods(input.assignments).map((method, id) =>
+          ? inputMethods(input.assignments).map((method) =>
               method.type === 'keyboard'
                 ? [
                     ...keyboardRows[method.layout],
-                    ...(id === 0 ? [method.layout === 0 ? 'F' : 'Rechter Ctrl'] : []),
+                    method.layout === 0 ? 'F' : 'Rechter Ctrl',
+                    method.layout === 0 ? 'Q' : 'Rechter Ctrl',
                   ]
                 : null,
             )
@@ -435,11 +440,11 @@ export function createUI({
                 'Stick / D-pad',
                 'A / ✕',
                 'B / ○',
-                getStage()?.weaponOwner === 0 ? 'LB / L1 / L' : 'X / □ / Y',
+                'X / □ / Y, met wapen LB / L1 / L',
+                'X / □ / Y of RT / R2 / ZR',
                 'X / □ / Y of RT / R2 / ZR',
               ],
-              ['Stick / D-pad', 'A / ✕', 'B / ○', 'X / □ / Y'],
-            ];
+            ].flatMap((row) => [row, row]);
     screen.innerHTML = controlsView(
       jungle ? rows.map((keys) => keys?.slice(0, 4)) : rows,
       controlsTab,
@@ -673,11 +678,15 @@ export function createUI({
   });
   return {
     render,
+    followEnding: worldGate.follow,
     closePanel,
     prepareStage,
     prepareDestination(next) {
       destination = next;
       state.set(State.STAGE_COMPLETE);
+      // The door already is the way to Level 2: once that is connected, go straight there.
+      if (next.route === 'regular' && next.enter)
+        document.getElementById('enter-destination')?.click();
     },
     navigate({ direction, confirm, back, menu }) {
       if (direction || confirm) screen.classList.toggle('navigating', true);

@@ -1,6 +1,8 @@
 import { drawAnubisWorld } from './scalesOfAnubis.js';
 import { drawPyramidSky } from './pyramidSky.js';
-import { drawDoorway } from './pyramidDoorway.js';
+import { drawSummit } from './tomb/summitView.js';
+import { drawTomb } from './tomb/tombView.js';
+import { drawDoorFrame, drawDoorway } from './pyramidDoorway.js';
 import { PYRAMID_STONE as STONE } from './pyramidPalette.js';
 import { drawEntrance } from './foundationEntranceView.js';
 import { drawPowerStone } from './egyptEnergy.js';
@@ -11,10 +13,10 @@ import {
   CROWN,
   outerHalfWidth,
   INTERIOR,
-  exteriorLeftWall,
 } from './foundationLayout.js';
 import { polygon } from './egyptAssets.js';
-export function drawSahara(ctx) {
+import { drawBirds, drawCamel, duneY } from './desertLife.js';
+export function drawSahara(ctx, time = 0) {
   const g = ctx.createLinearGradient(0, 950, 0, WORLD.ground);
   g.addColorStop(0, '#28364a');
   g.addColorStop(0.58, '#b67e63');
@@ -25,6 +27,7 @@ export function drawSahara(ctx) {
   ctx.beginPath();
   ctx.arc(340, 2150, 70, 0, Math.PI * 2);
   ctx.fill();
+  drawBirds(ctx, time);
   for (const [x, w, h] of [
     [80, 460, 340],
     [390, 590, 440],
@@ -51,10 +54,10 @@ export function drawSahara(ctx) {
   }
   for (let layer = 0; layer < 3; layer++) {
     const points = [[-900, 2700]];
-    for (let x = -900; x <= 3900; x += 80)
-      points.push([x, 2500 + layer * 40 + Math.sin(x * 0.004 + layer * 2) * 28]);
+    for (let x = -900; x <= 3900; x += 80) points.push([x, duneY(x, layer)]);
     points.push([3900, 2800]);
     polygon(ctx, points, ['#c8a576', '#d7b783', '#e6c690'][layer]);
+    if (layer === 0) drawCamel(ctx, time);
   }
 }
 function triangle(ctx) {
@@ -121,16 +124,22 @@ function drawInterior(ctx, s) {
     true,
   );
   drawDoorway(ctx, s, E.innerGate);
-  for (const x of [E.innerGate.x - 12, E.innerGate.x + E.innerGate.w])
-    s.assets.sandstone(ctx, x, E.innerGate.y, 12, E.innerGate.h);
-  const header = E.innerHeader;
-  s.assets.sandstone(ctx, header.x, header.y, header.w, header.h, true);
+  // The header's lower part overlaps the opening, so the frame starts at its underside.
+  const header = E.innerHeader,
+    opening = header.y + header.h;
+  drawDoorFrame(
+    ctx,
+    { ...E.innerGate, y: opening, h: E.innerGate.y + E.innerGate.h - opening },
+    { jamb: 12, lintel: header.h, overhang: E.innerGate.x - header.x },
+  );
   drawAnubisWorld(ctx, s);
   if (s.scales?.done) s.doorSpikes.draw(ctx);
+  drawTomb(ctx, s);
   ctx.restore();
+  drawSummit(ctx, s);
 }
 function drawExterior(ctx, s) {
-  drawSahara(ctx);
+  drawSahara(ctx, s.motion?.matches ? 0 : s.time);
   ctx.save();
   triangle(ctx);
   ctx.clip();
@@ -144,17 +153,16 @@ function drawExterior(ctx, s) {
     ],
     '#5b493d55',
   );
+  // The sun catches the edge over its full length, down to the sand.
+  ctx.strokeStyle = '#e2c480aa';
+  ctx.lineWidth = 8;
+  ctx.beginPath();
+  ctx.moveTo(P.left, P.ground);
+  ctx.lineTo(P.center, P.tip);
+  ctx.stroke();
   ctx.restore();
   drawPowerStone(ctx, s);
   s.assets.sandstone(ctx, P.left, WORLD.ground, P.right - P.left, 22, true);
-  ctx.strokeStyle = '#d5b77d';
-  ctx.lineWidth = P.wall * 2;
-  ctx.lineJoin = 'round';
-  ctx.beginPath();
-  ctx.moveTo(exteriorLeftWall(2470), 2470);
-  ctx.lineTo(P.center, P.tip);
-  ctx.lineTo(P.right, P.ground);
-  ctx.stroke();
   drawEntrance(ctx, s);
   ctx.fillStyle = '#e3c28e';
   ctx.fillRect(-100, WORLD.ground + 22, WORLD.width + 200, 250);

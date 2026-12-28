@@ -1,0 +1,159 @@
+{
+  "conclusion": "success",
+  "databaseId": 52385170185,
+  "headSha": "6f1033e5679bbf1242d625f2811cf50083d4250f",
+  "jobs": [
+    {
+      "completedAt": "2026-12-28T21:04:35Z",
+      "conclusion": "success",
+      "databaseId": 162035453077,
+      "name": "test-and-build",
+      "startedAt": "2026-12-28T21:04:04Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-12-28T21:04:05Z",
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "startedAt": "2026-12-28T21:04:04Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-28T21:04:09Z",
+          "conclusion": "success",
+          "name": "Checkout repository",
+          "number": 2,
+          "startedAt": "2026-12-28T21:04:05Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-28T21:04:10Z",
+          "conclusion": "success",
+          "name": "Install Node.js",
+          "number": 3,
+          "startedAt": "2026-12-28T21:04:09Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-28T21:04:12Z",
+          "conclusion": "success",
+          "name": "Install dependencies",
+          "number": 4,
+          "startedAt": "2026-12-28T21:04:10Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-28T21:04:14Z",
+          "conclusion": "success",
+          "name": "Run ESLint",
+          "number": 5,
+          "startedAt": "2026-12-28T21:04:12Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-28T21:04:19Z",
+          "conclusion": "success",
+          "name": "Check formatting",
+          "number": 6,
+          "startedAt": "2026-12-28T21:04:14Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-28T21:04:28Z",
+          "conclusion": "success",
+          "name": "Run automated tests",
+          "number": 7,
+          "startedAt": "2026-12-28T21:04:19Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-28T21:04:30Z",
+          "conclusion": "success",
+          "name": "Build game with Vite",
+          "number": 8,
+          "startedAt": "2026-12-28T21:04:28Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-28T21:04:33Z",
+          "conclusion": "success",
+          "name": "Upload GitHub Pages artifact",
+          "number": 9,
+          "startedAt": "2026-12-28T21:04:30Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-28T21:04:34Z",
+          "conclusion": "success",
+          "name": "Post Install Node.js",
+          "number": 17,
+          "startedAt": "2026-12-28T21:04:33Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-28T21:04:34Z",
+          "conclusion": "success",
+          "name": "Post Checkout repository",
+          "number": 18,
+          "startedAt": "2026-12-28T21:04:34Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-28T21:04:34Z",
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 19,
+          "startedAt": "2026-12-28T21:04:34Z",
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/jaszy-md/SYNC/actions/runs/52385170185/job/162035453077"
+    },
+    {
+      "completedAt": "2026-12-28T21:04:55Z",
+      "conclusion": "success",
+      "databaseId": 162035821735,
+      "name": "deploy",
+      "startedAt": "2026-12-28T21:04:44Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-12-28T21:04:46Z",
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "startedAt": "2026-12-28T21:04:45Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-28T21:04:47Z",
+          "conclusion": "success",
+          "name": "Configure GitHub Pages",
+          "number": 2,
+          "startedAt": "2026-12-28T21:04:46Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-28T21:04:53Z",
+          "conclusion": "success",
+          "name": "Deploy GitHub Pages",
+          "number": 3,
+          "startedAt": "2026-12-28T21:04:47Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-28T21:04:53Z",
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 4,
+          "startedAt": "2026-12-28T21:04:53Z",
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/jaszy-md/SYNC/actions/runs/52385170185/job/162035821735"
+    }
+  ],
+  "status": "completed",
+  "url": "https://github.com/jaszy-md/SYNC/actions/runs/52385170185"
+}

@@ -4,10 +4,13 @@ import {
   InputManager,
   inputMethods,
   KEYBOARD,
+  gauntletInstruction,
   interactionBindings,
   shootInstruction,
 } from '../src/core/input.js';
 import { directionalTarget } from '../src/ui/ui.js';
+import { Stage2 } from '../src/stages/stage02/stage02.js';
+import { CHARACTERS } from '../src/entities/player/characters.js';
 
 const nodeAt = (left, top, width = 80, height = 40) => ({
   getBoundingClientRect: () => ({
@@ -47,13 +50,75 @@ function setup(t, pads) {
   return {
     input,
     emit,
-    key: (code) => {
-      const event = new Event('keydown', { cancelable: true });
+    key: (code, type = 'keydown') => {
+      const event = new Event(type, { cancelable: true });
       event.code = code;
       target.dispatchEvent(event);
     },
   };
 }
+
+test('the jungle vine accepts the mapped keyboard and controller buttons and shows their labels', (t) => {
+  const pad = padAt(0, 'Sony DualSense');
+  const { input, key } = setup(t, [pad]);
+  input.assignments = [null, 0];
+  const stage = new Stage2(CHARACTERS.slice(0, 2));
+  stage.players.forEach((p, i) =>
+    Object.assign(p, {
+      x: stage.vine.grip.x - 6 + i * 4,
+      y: stage.vine.grip.y - 12,
+      grounded: false,
+    }),
+  );
+  const bindings = interactionBindings(input.assignments, null, input.padSessions);
+  assert.deepEqual(
+    stage.getVineHints(bindings).map(({ binding }) => binding.label),
+    ['Enter', '□'],
+  );
+  const step = () => {
+    stage.update(1 / 120, input.sample());
+    input.endFrame();
+  };
+  pad.buttons[2].pressed = true;
+  step();
+  assert.equal(stage.vine.occupant?.id, 1);
+  assert.deepEqual(stage.getVineHints(bindings), []);
+  step();
+  assert.equal(stage.vine.occupant?.id, 1, 'holding the interact button does not drop the player');
+  pad.buttons[0].pressed = true;
+  step();
+  assert.equal(stage.vine.occupant, null);
+  assert.ok(stage.players[1].vy < 0);
+  key('Enter');
+  step();
+  assert.equal(stage.vine.occupant?.id, 0);
+  key('Enter', 'keyup');
+  step();
+  key('Enter');
+  step();
+  assert.equal(stage.vine.occupant, null);
+  assert.ok(stage.players[0].vy > 0);
+
+  input.assignments = [0, null];
+  const controlled = new Stage2(CHARACTERS.slice(0, 2));
+  const player = controlled.players[0];
+  Object.assign(player, controlled.vine.hangingBounds(player), { grounded: false });
+  const stepControlled = () => {
+    controlled.update(1 / 120, input.sample());
+    input.endFrame();
+  };
+  pad.buttons[0].pressed = pad.buttons[2].pressed = false;
+  stepControlled();
+  pad.buttons[2].pressed = true;
+  stepControlled();
+  assert.equal(controlled.vine.occupant, player);
+  pad.buttons[2].pressed = false;
+  stepControlled();
+  pad.buttons[2].pressed = true;
+  stepControlled();
+  assert.equal(controlled.vine.occupant, null);
+  assert.ok(player.vy > 0);
+});
 
 test('gameplay keys prevent browser defaults, ignore menus/text entry and clear on blur', (t) => {
   setup(t, []);
@@ -123,11 +188,13 @@ test('armed keyboard layout uses right Ctrl while unarmed controller retains wes
   key('Enter');
   assert.equal(input.sample(1)[1].shoot, false, 'F is not the arrow-layout shoot key');
   input.endFrame();
+  key('ArrowDown');
   key('ControlRight');
   const actions = input.sample(1);
   assert.equal(actions[0].shoot, false);
   assert.ok(actions[0].interactHeld);
   assert.ok(actions[1].shoot);
+  assert.ok(actions[1].crouch);
   assert.ok(actions[1].interactHeld);
   input.endFrame();
   assert.ok(
@@ -137,10 +204,12 @@ test('armed keyboard layout uses right Ctrl while unarmed controller retains wes
 
 test('WASD uses F and shoot ownership follows the sampled owner instead of a fixed player index', (t) => {
   const { input, key } = setup(t, []);
+  key('KeyS');
   key('KeyF');
   key('ControlRight');
   const actions = input.sample(0);
   assert.equal(actions[0].shoot, true);
+  assert.equal(actions[0].crouch, true);
   assert.equal(actions[1].shoot, false);
   input.endFrame();
   assert.equal(input.sample(0)[0].shoot, false);
@@ -159,8 +228,10 @@ test('armed west/analog trigger share shoot, LB interacts and pickup press never
   input.sample(1);
   pads[0].buttons[2].pressed = true;
   pads[0].buttons[7].value = 0.7;
+  pads[0].buttons[1].pressed = true;
   const shoot = input.sample(1)[1];
   assert.equal(shoot.shoot, true);
+  assert.equal(shoot.crouch, true);
   assert.equal(shoot.interact, false);
   assert.equal(shoot.interactHeld, false);
   assert.equal(input.sample(1)[1].shoot, false);
@@ -275,6 +346,7 @@ test('assignments determine one input source and unique keyboard layouts for eve
     move: 0,
     jump: false,
     crouch: false,
+    up: false,
     interact: false,
     interactHeld: false,
     shoot: false,
@@ -320,6 +392,7 @@ test('assignments determine one input source and unique keyboard layouts for eve
               move: 1,
               jump: true,
               crouch: true,
+              up: true,
               interact: true,
               interactHeld: true,
               shoot: false,
@@ -348,6 +421,7 @@ test('assignments determine one input source and unique keyboard layouts for eve
     move: 1,
     jump: true,
     crouch: true,
+    up: false,
     interact: true,
     interactHeld: true,
     shoot: false,
@@ -382,4 +456,43 @@ test('disconnect restores Arrow Keys for the remaining keyboard player and WASD/
     input.sample().map((action) => action.move),
     [0, 1],
   );
+});
+
+test('the gauntlet has its own button for either player, on keyboard and controller', (t) => {
+  const pads = [padAt(2, 'DualSense')];
+  const { input, key } = setup(t, pads);
+  input.assignments = [null, null];
+  for (const [owner, code, other] of [
+    [0, 'KeyQ', 'ControlRight'],
+    [1, 'ControlRight', 'KeyQ'],
+  ]) {
+    key(other);
+    assert.equal(input.sample(1 - owner, owner)[owner].gauntletHeld, false);
+    key(other, 'keyup');
+    key(code);
+    const actions = input.sample(1 - owner, owner);
+    assert.equal(actions[owner].gauntletHeld, true);
+    assert.equal(actions[owner].shoot, false);
+    assert.equal(actions[1 - owner].gauntletHeld, undefined);
+    // It stays on for as long as the key is down.
+    assert.equal(input.sample(1 - owner, owner)[owner].gauntletHeld, true);
+    key(code, 'keyup');
+    assert.equal(input.sample(1 - owner, owner)[owner].gauntletHeld, false);
+  }
+  input.assignments = [2, null];
+  for (const button of [2, 7]) {
+    pads[0].buttons[button].pressed = true;
+    const [first] = input.sample(1, 0);
+    assert.equal(first.gauntletHeld, true);
+    assert.equal(first.interact, false);
+    pads[0].buttons[button].pressed = false;
+    input.sample(1, 0);
+  }
+  pads[0].buttons[4].pressed = true;
+  assert.equal(input.sample(1, 0)[0].interact, true);
+  const labels = interactionBindings([2, null], 1, new Map([[2, { id: 'DualSense' }]]), 0);
+  assert.equal(labels[0].label, 'L1');
+  assert.equal(labels[0].gauntletLabel, '□');
+  assert.match(gauntletInstruction({ type: 'keyboard', layout: 0 }), /Met Q /);
+  assert.match(gauntletInstruction({ type: 'keyboard', layout: 1 }), /Met Ctrl /);
 });

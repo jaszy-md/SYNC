@@ -5,6 +5,24 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
+    "stage1": "node scripts/dev-stage.mjs 1",
+    "stage2": "node scripts/dev-stage.mjs 2",
+    "stage2:diamond": "node scripts/dev-stage.mjs 2 --diamond",
+    "stage2:bridge": "node scripts/dev-stage.mjs 2 --at=bridge",
+    "stage2:gate": "node scripts/dev-stage.mjs 2 --at=gate",
+    "stage2:portal": "node scripts/dev-stage.mjs 2 --at=portal",
+    "stage2:maze": "node scripts/dev-stage.mjs 2 --at=maze",
+    "stage2:bridge-diamond": "node scripts/dev-stage.mjs 2 --at=diamond --diamond",
+    "stage2:windtempel": "node scripts/dev-stage.mjs 2 --at=windtempel",
+    "stage2:lier": "node scripts/dev-stage.mjs 2 --at=lier",
+    "stage3": "node scripts/dev-stage.mjs 3",
+    "stage3:diamond": "node scripts/dev-stage.mjs 3 --diamond",
+    "stage3:staf": "node scripts/dev-stage.mjs 3 --at=staf",
+    "stage3:mummie": "node scripts/dev-stage.mjs 3 --at=mummie",
+    "stage3:kist": "node scripts/dev-stage.mjs 3 --at=kist",
+    "stage3:terras": "node scripts/dev-stage.mjs 3 --at=terras",
+    "stage3:top": "node scripts/dev-stage.mjs 3 --at=top --diamonds=stage1,stage2",
+    "stage3:top-zonder": "node scripts/dev-stage.mjs 3 --at=top",
     "clean": "node -e \"for (const path of ['dist', 'node_modules/.vite']) require('node:fs').rmSync(path, { recursive: true, force: true })\"",
     "reinstall": "npm ci",
     "build": "vite build",
@@ -14,14 +32,30 @@
     "format:check": "prettier . --check",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "check": "npm run lint && npm run format:check && npm test && npm run build"
+    "check": "npm run lint && npm run format:check && npm test && npm run build",
+    "test:coverage": "node --test --experimental-test-coverage",
+    "prepare": "husky"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "eslint": "^10.11.0",
     "eslint-config-prettier": "^10.1.8",
     "globals": "^17.12.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^16.4.0",
     "prettier": "^3.9.9",
     "vite": "^7.1.0"
+  },
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  },
+  "lint-staged": {
+    "*.{js,mjs,cjs}": [
+      "eslint",
+      "prettier --check"
+    ],
+    "*.{json,md,css,html,yml,yaml}": [
+      "prettier --check"
+    ]
   }
 }

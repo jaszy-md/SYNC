@@ -1,15 +1,20 @@
-import { PortalOpening } from './stages/stage01/portalOpening.js';
+import { PortalOpening } from './shared/portal/portalOpening.js';
 import { createFacilityHud } from './ui/facilityHud.js';
 import './ui/facilityHud.css';
+import './ui/jungleTheme.css';
+import './ui/egyptTheme.css';
 import { State, GameState } from './core/gameState.js';
 import { InputManager, interactionBindings } from './core/input.js';
 import { CHARACTERS } from './entities/player/characters.js';
 import { preloadCharacterSprites, preloadImage } from './entities/player/characterAssets.js';
 import { BLASTER_GUN_SPRITE } from './stages/stage01/stage01CombatConfig.js';
+import { STAGE2_BACKGROUND } from './stages/stage02/stage02.js';
 import { StageManager } from './core/stageManager.js';
 import { createUI } from './ui/ui.js';
 import { preloadTravelerSprites } from './ui/menuTravelers.js';
 import { gameplayAudio, homepageMusic } from './core/audio.js';
+import { bindCraftingInput } from './ui/craftingInput.js';
+import { preloadCraftAssets } from './shared/crafting/assetGeometry.js';
 
 gameplayAudio.initialize(window);
 homepageMusic.initialize(window);
@@ -32,13 +37,22 @@ let stage,
   accumulator = 0,
   lastTime = 0;
 const state = new GameState(() => {
+  if (state.current !== State.PLAYING) stage?.crafting?.cancelPointer();
   input.clear();
   ui.render();
   hud.sync(state.current);
 });
 const hud = createFacilityHud({ state, getStage: () => stage, returnToWorld });
+const craftingInput = bindCraftingInput(
+  canvas,
+  () => stage,
+  () => state.current === State.PLAYING && !stage?.opening?.active && !hud.controlsFocused,
+  // Keep the partner's held movement keys intact while the mouse is on the workbench.
+  () => input.pressed.delete('Escape'),
+);
+if (import.meta.hot) import.meta.hot.dispose(() => craftingInput.destroy());
 let starting = false;
-async function start() {
+async function start(stageId) {
   gameplayAudio.unlock();
   if (starting) return;
   starting = true;
@@ -47,13 +61,19 @@ async function start() {
   try {
     await Promise.all([
       preloadCharacterSprites(characters),
-      preloadImage(BLASTER_GUN_SPRITE),
+      stageId === 3
+        ? Promise.resolve()
+        : preloadImage(stageId === 1 ? BLASTER_GUN_SPRITE : STAGE2_BACKGROUND),
       gameplayAudio.preload(),
+      stageId === 2 ? preloadCraftAssets() : Promise.resolve(),
     ]);
     if (state.current !== startingState) return;
     input.clear();
     accumulator = 0;
-    stage = manager.newRun(1, characters);
+    stage = stageId === 1 ? manager.newRun(stageId, characters) : manager.load(stageId, characters);
+    // Dev-only shortcut (npm run stage2:gate etc.); never present in production builds.
+    if (import.meta.env.DEV && devLaunch?.at && stageId === devLaunch.stageId)
+      stage.devSkip?.(devLaunch.at);
     stage.opening = new PortalOpening();
     hud.reset();
     ui.resetPanel();
@@ -70,7 +90,7 @@ function resume() {
 function returnToWorld() {
   canvas.focus({ preventScroll: true });
   input.clear();
-  input.sample(stage?.blaster.owner);
+  input.sample(stage?.weaponOwner ?? stage?.blaster?.owner, stage?.gauntletOwner);
   input.endFrame();
   accumulator = 0;
 }
@@ -89,9 +109,16 @@ function pause() {
   if (state.current === State.PLAYING && !stage.exitAnimation) state.set(State.PAUSED);
 }
 canvas.tabIndex = -1;
-canvas.addEventListener('pointerdown', () => {
+canvas.addEventListener('pointerdown', (event) => {
   canvas.focus({ preventScroll: true });
   input.clear();
+  if (state.current === State.PLAYING && !stage?.opening?.active && stage?.pointerDown) {
+    const area = canvas.getBoundingClientRect();
+    stage.pointerDown(
+      ((event.clientX - area.left) / area.width) * canvas.width,
+      ((event.clientY - area.top) / area.height) * canvas.height,
+    );
+  }
 });
 document.querySelector('#pause').addEventListener('click', pause);
 document.querySelector('.brand').addEventListener('click', (event) => {
@@ -109,10 +136,19 @@ document.addEventListener('visibilitychange', () => {
 function updateSimulation() {
   // Fixed substeps keep AABB collision stable; button edges are consumed once.
   if (accumulator >= FIXED_STEP) {
-    const actions = input.sample(stage.blaster.owner);
+    const actions = input.sample(stage.weaponOwner ?? stage.blaster?.owner, stage.gauntletOwner);
     stage.players.forEach((player) => {
       player.inputMethod = input.methodFor(player.id);
     });
+    if (stage.crafting?.busy && stage.crafting.owners) {
+      for (const owner of stage.crafting.owners)
+        actions[owner].crafting = input.sampleCrafting(owner);
+    } else if (stage.crafting?.busy && stage.crafting.owner !== null) {
+      const owner = stage.crafting.owner;
+      actions[owner].crafting = input.sampleCrafting(owner);
+    }
+    // Stage 2 pipe cleaning: Agility (slot 0) aims with the crafting stick and switches tools.
+    if (stage.temple?.unclog?.visible) actions[0].crafting = input.sampleCrafting(0);
     while (accumulator >= FIXED_STEP) {
       const requestedHint = stage.helpMarker;
       stage.update(FIXED_STEP, actions);
@@ -125,9 +161,21 @@ function updateSimulation() {
         a.jump = false;
         a.interact = false;
         a.shoot = false;
+        if (a.crafting) {
+          a.crafting.primary = false;
+          a.crafting.cancel = false;
+          a.crafting.close = false;
+          a.crafting.targetStep = 0;
+        }
       });
+      if (stage.opening?.active) {
+        hud.reset();
+        accumulator = 0;
+        break;
+      }
       if (stage.complete) {
-        state.set(State.STAGE_COMPLETE);
+        if (stage.id === 3) ui.prepareDestination(stage.destination);
+        else ui.prepareStage(stage.id + 1);
         break;
       }
     }
@@ -136,11 +184,18 @@ function updateSimulation() {
 }
 
 function renderGame(elapsed) {
+  if (state.current === State.PLAYING) stage.setRenderFraction?.(accumulator / FIXED_STEP);
   stage.draw(
     ctx,
     debug,
-    interactionBindings(input.assignments, stage.blaster.owner, input.padSessions),
+    interactionBindings(
+      input.assignments,
+      stage.weaponOwner ?? stage.blaster?.owner,
+      input.padSessions,
+      stage.gauntletOwner,
+    ),
   );
+  ui.followEnding(stage, canvas);
   hud.update(elapsed);
   if (debug) drawDebugOverlay(elapsed);
 }
@@ -158,8 +213,12 @@ function drawDebugOverlay(elapsed) {
           `${p.character.name}: ${p.x.toFixed(0)},${p.y.toFixed(0)} ${p.grounded ? 'ground' : 'air'}`,
       )
       .join(' | '),
-    `phase ${stage.phase} | cell ${stage.cell.state} | charge ${stage.charge.toFixed(1)} | door ${stage.door.state}`,
-    `bridge ${stage.bridge.active} | sluices ${stage.gateA.active} / ${stage.gateB.active} | help ${!!stage.helpMarker}`,
+    ...(stage.id === 1
+      ? [
+          `phase ${stage.phase} | cell ${stage.cell.state} | charge ${stage.charge.toFixed(1)} | door ${stage.door.state}`,
+          `bridge ${stage.bridge.active} | sluices ${stage.gateA.active} / ${stage.gateB.active} | help ${!!stage.helpMarker}`,
+        ]
+      : [`Stage ${stage.id} | solids ${stage.solids.length}`]),
   ].forEach((line, i) => ctx.fillText(line, 24, 34 + i * 21));
 }
 
@@ -169,7 +228,13 @@ function frame(time) {
   lastTime = time;
   const navigation = input.sampleUI();
   const panelButton = input.pads().some((pad) => pad.buttons[8]?.pressed);
-  if (state.current === State.PLAYING && !stage.exitAnimation && panelButton && !panelButtonHeld) {
+  if (
+    state.current === State.PLAYING &&
+    !stage.exitAnimation &&
+    !stage.crafting?.busy &&
+    panelButton &&
+    !panelButtonHeld
+  ) {
     if (hud.controlsFocused) returnToWorld();
     else {
       hud.focusControls();
@@ -179,11 +244,14 @@ function frame(time) {
   panelButtonHeld = panelButton;
   if (state.current === State.MAP) hud.navigate(navigation);
   else if (state.current === State.PLAYING) {
-    if (navigation.menu && !stage.exitAnimation) document.querySelector('#pause').click();
+    if (navigation.menu && !stage.exitAnimation && !stage.crafting?.busy)
+      document.querySelector('#pause').click();
   } else ui.navigate(navigation);
   if (input.pressed.has('Escape') && !(state.current === State.PLAYING && stage?.exitAnimation)) {
     if (state.current === State.MAP) hud.closeMap();
-    else if (state.current === State.PLAYING && hud.controlsFocused) returnToWorld();
+    else if (state.current === State.PLAYING && stage.crafting?.busy) {
+      /* Owned crafting input handles Escape. */
+    } else if (state.current === State.PLAYING && hud.controlsFocused) returnToWorld();
     else if (state.current === State.PLAYING && hud.speechVisible) hud.dismissSpeech();
     else if (state.current === State.PLAYING) pause();
     else if (!ui.closePanel() && state.current === State.PAUSED) resume();
@@ -193,13 +261,13 @@ function frame(time) {
     if (stage.opening?.active) {
       stage.opening.update(elapsed);
       accumulator = 0;
-      input.sample(stage.blaster.owner);
+      input.sample(stage.weaponOwner ?? stage.blaster?.owner, stage.gauntletOwner);
       input.endFrame();
       if (!stage.opening.active) input.clear();
     } else if (controlsFocused) {
       hud.navigate(navigation);
       accumulator = 0;
-      input.sample(stage.blaster.owner);
+      input.sample(stage.weaponOwner ?? stage.blaster?.owner, stage.gauntletOwner);
       input.endFrame();
     } else {
       accumulator += elapsed;
@@ -213,5 +281,11 @@ function frame(time) {
   requestAnimationFrame(frame);
 }
 document.querySelector('#app').hidden = false;
-ui.render();
+const devLaunch = import.meta.env.DEV ? import.meta.env.SYNC_DEV_LAUNCH : undefined;
+if (devLaunch) {
+  for (const gem of devLaunch.gems) manager.session.gems[gem] = true;
+  // A skip point (npm run stage2:portal etc.) opens straight into the game with the default characters.
+  if (devLaunch.at) start(devLaunch.stageId);
+  else ui.prepareStage(devLaunch.stageId);
+} else ui.render();
 requestAnimationFrame(frame);

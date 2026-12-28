@@ -1,5 +1,8 @@
+import { createEgyptSurround } from './egyptSurround.js';
+import { animateEgyptEnding } from './screens/egyptEndingScreen.js';
+import { createWorldGate } from './worldGate.js';
 import { updateCharacterAvatars } from './components/avatar.js';
-import { completeView } from './screens/completeScreen.js';
+import { animateJungleIntro, completeView } from './screens/completeScreen.js';
 import { menuView } from './screens/menuScreen.js';
 import { rolesView } from './screens/rolesScreen.js';
 import { characterSelectView } from './screens/characterSelectScreen.js';
@@ -12,6 +15,13 @@ import { inputMethods } from '../core/input.js';
 import { createAnimatedWorldBackground } from './animatedWorldBackground.js';
 import { systemMenuView } from './screens/systemMenuScreen.js';
 import { homepageMusic as defaultHomepageMusic } from '../core/audio.js';
+import { getStageBriefing } from './stageBriefings.js';
+import { egyptIntroView, animateEgyptIntro, destinationView } from './screens/egyptIntroScreen.js';
+
+const stageTransitions = {
+  2: { view: completeView, animate: animateJungleIntro },
+  3: { view: egyptIntroView, animate: animateEgyptIntro },
+};
 
 export function directionalTarget(nodes, current, direction) {
   if (!nodes.includes(current)) return nodes[0];
@@ -54,16 +64,23 @@ export function createUI({
 }) {
   const world = createBackground(selected);
   const screen = document.querySelector('#screen'),
-    game = document.querySelector('#game');
+    game = document.querySelector('#game'),
+    app = document.querySelector('#app');
   let panel = null,
+    destination = null,
+    animateEnd = null,
     returnPanel = null,
     editingSelect = null,
     setupStep = 0,
+    setupStage = 1,
+    intro,
     activePlayer = 0,
     typingTimer,
     scanTimer,
     deviceDraft = [null, null],
     deviceSessions = new Map();
+  const egyptSurround = createEgyptSurround(app);
+  const worldGate = createWorldGate(app);
   screen.addEventListener('focusin', (event) => {
     if (event.target.matches('.character-option')) {
       event.target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -97,6 +114,7 @@ export function createUI({
   const unsubscribeMusic = homepageMusic.subscribe(syncMusicToggle);
   if (import.meta.hot)
     import.meta.hot.dispose(() => {
+      egyptSurround.dispose();
       unsubscribeMusic();
       musicToggle?.removeEventListener('click', onMusicToggle);
       homepageMusic.setActive(false);
@@ -144,22 +162,43 @@ export function createUI({
     )?.focus({ preventScroll: true });
   }
   function render() {
+    if (intro && state.current === State.STAGE_COMPLETE) return;
     // Enforce the exact home view before any background/layout render can fail.
+    animateEnd?.stop();
+    animateEnd = null;
     homepageMusic.setActive(state.current === State.MENU && !panel);
     syncMusicToggle();
     closeDeviceSelect(true);
     resizeObserver.disconnect();
     clearInterval(typingTimer);
     clearTimeout(scanTimer);
+    intro?.stop();
+    intro = null;
     input.clear();
     const playing = state.current === State.PLAYING,
       paused = state.current === State.PAUSED,
-      mapping = state.current === State.MAP;
-    world.setView(!playing && !paused && !mapping, state.current === State.MENU && !panel);
-    document
-      .querySelector('#app')
-      .classList.toggle('facility-session', playing || paused || mapping);
-    game.hidden = !playing && !paused && !mapping;
+      mapping = state.current === State.MAP,
+      inGame = playing || paused || mapping,
+      complete = state.current === State.STAGE_COMPLETE,
+      jungle =
+        (complete && setupStage === 2 && !destination) ||
+        (inGame ? getStage()?.id === 2 : state.current === State.SETUP && setupStage === 2);
+    world.setView(!inGame && !jungle, state.current === State.MENU && !panel);
+    app.classList.toggle('facility-session', inGame && !jungle);
+    app.classList.toggle('jungle-session', jungle);
+    const egypt = inGame
+      ? getStage()?.id === 3
+      : (state.current === State.SETUP || complete) && (setupStage === 3 || !!destination);
+    app.classList.toggle('egypt-session', egypt);
+    egyptSurround.bindStage(inGame && getStage()?.id === 3 ? getStage() : null);
+    const levelLabel = document.getElementById('level-label');
+    if (levelLabel)
+      levelLabel.innerHTML = egypt
+        ? 'STAGE 03 <i>/</i> ANCIENT EGYPT'
+        : jungle
+          ? 'LEVEL 2 <i>/</i> JUNGLE'
+          : 'LEVEL 1 <i>/</i> ONTDEKKEN';
+    game.hidden = !inGame;
     document.querySelector('#pause').hidden = !playing;
     screen.hidden = playing || mapping;
     const navigating = screen.classList.contains('navigating');
@@ -178,9 +217,68 @@ export function createUI({
     else if (state.current === State.MENU) renderMenu();
     else if (state.current === State.SETUP) renderSetup();
     else if (paused) renderPause();
-    else if (state.current === State.STAGE_COMPLETE) {
-      screen.innerHTML = completeView();
-      bind('replay', start);
+    else if (complete && destination) {
+      screen.innerHTML = destinationView(destination);
+      animateEnd?.stop();
+      animateEnd = animateEgyptEnding(
+        screen,
+        getStage()?.players?.map((p) => p.character) ?? selected.map((i) => CHARACTERS[i]),
+        destination,
+        worldGate,
+      );
+      bind('replay', () => {
+        destination = null;
+        start(3);
+      });
+      bind('main-menu', mainMenu);
+      bind('enter-destination', async () => {
+        const node = document.getElementById('enter-destination');
+        if (node.disabled) return;
+        node.disabled = true;
+        try {
+          if (!destination.enter) {
+            document.getElementById('destination-status').textContent =
+              'Ready for Level 2! De volgende wereld is nog niet aangesloten.';
+            node.disabled = false;
+            return;
+          }
+          await destination.enter({
+            level: destination.level,
+            route: destination.route,
+            gems: { ...destination.gems },
+            items: destination.items ?? [[], []],
+          });
+        } catch {
+          if (document.getElementById('enter-destination') !== node) return;
+          document.getElementById('destination-status').textContent =
+            'De volgende wereld is even niet bereikbaar. Probeer opnieuw.';
+          node.disabled = false;
+        }
+      });
+    } else if (complete) {
+      const stageId = setupStage;
+      const transition = stageTransitions[stageId];
+      screen.innerHTML = transition.view();
+      const completedStage = getStage();
+      intro = transition.animate(
+        document.getElementById('jungle-intro-scene'),
+        document.getElementById('jungle-intro-crew'),
+        completedStage?.players.map(({ character }) => character) ??
+          selected.map((i) => CHARACTERS[i]),
+        app,
+      );
+      const startId = `start-stage-${stageId}`;
+      const startButton = document.getElementById(startId);
+      bind(startId, () => {
+        if (startButton.disabled || state.current !== State.STAGE_COMPLETE) return;
+        startButton.disabled = true;
+        intro.teleport(() => {
+          if (state.current !== State.STAGE_COMPLETE || getStage() !== completedStage) return;
+          setupStep = 1;
+          state.set(State.SETUP);
+        });
+      });
+      bind('replay', () => start(stageId - 1));
       bind('main-menu', mainMenu);
     }
     refreshAvatars();
@@ -195,7 +293,14 @@ export function createUI({
     if (sheet) resizeObserver.observe(sheet);
     focusReturnAction();
   }
+  function prepareStage(stageId) {
+    destination = null;
+    setupStage = stageId;
+    setupStep = 0;
+    state.set(stageId === 1 ? State.SETUP : State.STAGE_COMPLETE);
+  }
   function mainMenu() {
+    destination = null;
     panel = null;
     returnPanel = null;
     state.set(State.MENU);
@@ -212,10 +317,7 @@ export function createUI({
         if (index === phrase.length) clearInterval(typingTimer);
       }, 42);
     }
-    bind('start', () => {
-      setupStep = 0;
-      state.set(State.SETUP);
-    });
+    bind('start', () => prepareStage(1));
     bind('controls', () => open('controls'));
     bind('controllers', () => open('controllers'));
   }
@@ -236,12 +338,19 @@ export function createUI({
         }),
       );
     } else {
-      screen.innerHTML = rolesView(selected, input.assignments);
+      const briefing = getStageBriefing(setupStage);
+      screen.innerHTML = rolesView(
+        selected,
+        input.assignments,
+        briefing,
+        setupStage === 2 ? '← Jungle-intro' : undefined,
+      );
       bind('setup-menu', () => open('system'));
-      bind('play', start);
+      bind('play', () => start(briefing.id));
     }
     bind('back', () => {
-      if (setupStep === 0) mainMenu();
+      if (setupStage !== 1) prepareStage(setupStage);
+      else if (setupStep === 0) mainMenu();
       else {
         setupStep--;
         render();
@@ -253,16 +362,23 @@ export function createUI({
     });
   }
   function renderPause() {
-    screen.innerHTML = pauseView();
+    const stageId = getStage().id;
+    screen.innerHTML = pauseView(stageId, !!getStage().autoplay?.active);
     bind('resume', resume);
+    bind('autoplay', () => {
+      const current = getStage();
+      if (current.autoplay?.active) current.stopAutoplay();
+      else current.startAutoplay();
+      resume();
+    });
     bind('hint', () => {
       resume();
       if (onHint) onHint();
-      else getStage().requestHint();
+      else getStage().requestHint?.();
     });
     bind('controls', () => open('controls'));
     bind('controllers', () => open('controllers'));
-    bind('restart', start);
+    bind('restart', () => start(stageId));
     bind('main-menu', mainMenu);
   }
   let controlsTab = 'keyboard';
@@ -277,11 +393,17 @@ export function createUI({
   }
 
   function renderControls() {
+    const egypt =
+      (state.current === State.SETUP && setupStage === 3) ||
+      (state.current === State.PAUSED && getStage().id === 3);
+    const jungle =
+      (state.current === State.SETUP && setupStage === 2) ||
+      (state.current === State.PAUSED && getStage().id === 2);
     const keyboardRows = [
       ['A / D', 'W', 'S', 'E'],
       ['← / →', '↑', '↓', 'Enter'],
     ];
-    const rows =
+    let rows =
       controlsTab === 'keyboard'
         ? inputMethods(input.assignments).map((method, player) =>
             method.type === 'keyboard'
@@ -292,16 +414,43 @@ export function createUI({
               : null,
           )
         : [
-            ['Stick / D-pad', 'A / ✕', 'B / ○', 'X / □'],
+            ['Stick / D-pad', 'A / ✕', 'B / ○', jungle ? 'X / □ / Y' : 'X / □'],
             [
               'Stick / D-pad',
               'A / ✕',
               'B / ○',
-              getStage()?.blaster.owner === 1 ? 'LB / L1 / L' : 'X / □ / Y',
+              getStage()?.blaster?.owner === 1 ? 'LB / L1 / L' : 'X / □ / Y',
               'X / □ / Y of RT / R2 / ZR',
             ],
           ];
-    screen.innerHTML = controlsView(rows, controlsTab);
+    if (egypt)
+      rows =
+        controlsTab === 'keyboard'
+          ? inputMethods(input.assignments).map((method) =>
+              method.type === 'keyboard'
+                ? [
+                    ...keyboardRows[method.layout],
+                    method.layout === 0 ? 'F' : 'Rechter Ctrl',
+                    method.layout === 0 ? 'Q' : 'Rechter Ctrl',
+                  ]
+                : null,
+            )
+          : [
+              [
+                'Stick / D-pad',
+                'A / ✕',
+                'B / ○',
+                'X / □ / Y, met wapen LB / L1 / L',
+                'X / □ / Y of RT / R2 / ZR',
+                'X / □ / Y of RT / R2 / ZR',
+              ],
+            ].flatMap((row) => [row, row]);
+    screen.innerHTML = controlsView(
+      jungle ? rows.map((keys) => keys?.slice(0, 4)) : rows,
+      controlsTab,
+      jungle,
+      egypt,
+    );
     ['keyboard', 'gamepad'].forEach((t) =>
       bind(`tab-${t}`, () => {
         controlsTab = t;
@@ -529,7 +678,16 @@ export function createUI({
   });
   return {
     render,
+    followEnding: worldGate.follow,
     closePanel,
+    prepareStage,
+    prepareDestination(next) {
+      destination = next;
+      state.set(State.STAGE_COMPLETE);
+      // The door already is the way to Level 2: once that is connected, go straight there.
+      if (next.route === 'regular' && next.enter)
+        document.getElementById('enter-destination')?.click();
+    },
     navigate({ direction, confirm, back, menu }) {
       if (direction || confirm) screen.classList.toggle('navigating', true);
       if (panel === 'controllers') refreshPads();

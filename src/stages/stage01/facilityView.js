@@ -1,5 +1,6 @@
+import { assetUrl } from '../../core/assetUrl.js';
 let background;
-const backgroundUrl = '/assets/images/stage01/background_test_facility.png';
+const backgroundUrl = assetUrl('/assets/images/stage01/background_test_facility.png');
 
 export function drawFacilityBackground(ctx, time) {
   if (backgroundUrl && !background && typeof Image !== 'undefined') {

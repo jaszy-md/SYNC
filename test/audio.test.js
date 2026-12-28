@@ -67,7 +67,11 @@ test('preloads once, unlocks on gesture, overlaps voices and releases ended sour
   env.voices[0].onended();
   assert.ok(disconnected);
   await audio.preload();
-  assert.deepEqual(env.paths, ['/assets/sounds/jump.flac', '/assets/sounds/laser.wav']);
+  assert.deepEqual(env.paths, [
+    '/assets/sounds/jump-soft.wav',
+    '/assets/sounds/laser.wav',
+    '/assets/sounds/pot-break.wav',
+  ]);
 });
 
 test('unavailable audio, failed fetches, unsupported codecs and rejected unlock are harmless', async () => {

@@ -1,6 +1,8 @@
+import { assetUrl } from './assetUrl.js';
 const SOUND_PATHS = {
-  jump: '/assets/sounds/jump.flac',
-  shoot: '/assets/sounds/laser.wav',
+  jump: assetUrl('/assets/sounds/jump-soft.wav'),
+  shoot: assetUrl('/assets/sounds/laser.wav'),
+  pot: assetUrl('/assets/sounds/pot-break.wav'),
 };
 
 // One decoded buffer per sound, with an independent voice for every action.
@@ -203,7 +205,7 @@ export class HomepageMusic {
     if (!this.allowed) return;
     try {
       if (!this.audio) {
-        this.audio = new this.environment.Audio('/assets/sounds/Escape_the_Chain.mp3');
+        this.audio = new this.environment.Audio(assetUrl('/assets/sounds/Escape_the_Chain.mp3'));
         this.audio.id = 'homepage-music-audio';
         this.audio.hidden = true;
         this.audio.loop = true;

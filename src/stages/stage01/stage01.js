@@ -12,10 +12,16 @@ import { SecurityDrone } from './objects/securityDrone.js';
 import { EnergyBlaster } from './objects/energyBlaster.js';
 import { createSessionState } from '../../core/gameState.js';
 import { MINI_GUARD, MINI_GUARD_SPAWN_DELAY } from './stage01CombatConfig.js';
+import { PortalOpening } from '../../shared/portal/portalOpening.js';
+import { Stage1Autoplay } from './stage01Autoplay.js';
+
+export const STAGE1_TASKS = ['SYMBOLS', 'ENTRY', 'TRANSFER', 'CHARGE', 'KEY', 'EXIT'];
 
 // Energy relay: the same physical cell must be moved between two sockets.
 // Opening a passage requires a partner to remain at a remote control.
 export class Stage1 {
+  id = 1;
+
   constructor(characters, random = Math.random, session = createSessionState()) {
     this.session = session;
     this.players = characters.map(
@@ -44,7 +50,13 @@ export class Stage1 {
 
     this.symbolPuzzle = new SymbolPuzzle(random);
     this.energyPuzzle = new EnergyPuzzle(this);
-    this.guardian = new SecurityDrone();
+    const { gateA } = this;
+    this.guardian = new SecurityDrone({
+      onSpawn: () => {
+        gateA.permanentlyOpen = true;
+        gateA.active = false;
+      },
+    });
     this.miniGuards = [];
     this.miniSpawnElapsed = null;
     this.lastMiniDefeated = null;
@@ -64,6 +76,7 @@ export class Stage1 {
     this.helpMarker = null;
     this.message = '';
     this.ping = null;
+    this.autoplay = null;
   }
 
   get guardsEnabled() {
@@ -103,6 +116,16 @@ export class Stage1 {
   update(dt, inputs) {
     if (this.complete) return;
     this.time += dt;
+    // Each finished phase is a task: show "TASK 0n / COMPLETE!" when the phase moves on.
+    const done = STAGE1_TASKS.indexOf(this.lastPhase ?? this.phase);
+    if (STAGE1_TASKS.indexOf(this.phase) > done)
+      this.taskBanner = { task: done + 1, at: this.time };
+    this.lastPhase = this.phase;
+    // The blue diamond is Stage 1's secret task: its banner shows once it lands in the HUD.
+    const gem = this.blaster?.gem?.state;
+    if (gem === 'collected' && this.lastGemState === 'flying')
+      this.taskBanner = { secret: true, at: this.time };
+    this.lastGemState = gem;
     this.symbolPuzzle.update(dt);
     if (this.exitAnimation) {
       this.blaster.updateSpeech(dt);
@@ -118,6 +141,7 @@ export class Stage1 {
       if (this.exitAnimation.elapsed >= stage01Config.exitAnimation.duration) this.complete = true;
       return;
     }
+    if (this.autoplay?.active) inputs = this.autoplay.sample();
     const effectiveInputs = inputs.map((input, index) => {
       const player = this.players[index];
       player.facilityStun = Math.max(0, (player.facilityStun || 0) - dt);
@@ -252,7 +276,7 @@ export class Stage1 {
   }
 
   setGate(gate, open) {
-    if (open) {
+    if (open || gate.permanentlyOpen) {
       gate.active = false;
       return;
     }
@@ -363,6 +387,17 @@ export class Stage1 {
     this.blaster.stage = this;
   }
 
+  // Pause menu demo: restarts the stage and plays both players through normal inputs.
+  startAutoplay() {
+    this.reset();
+    this.opening = new PortalOpening();
+    this.autoplay = new Stage1Autoplay(this);
+  }
+
+  stopAutoplay() {
+    this.autoplay = null;
+  }
+
   requestHint() {
     if (this.exitAnimation || this.complete) return;
     this.hintRequested = true;
@@ -373,5 +408,6 @@ export class Stage1 {
 
   draw(ctx, debug = false, bindings = []) {
     drawStage1(ctx, this, debug, bindings);
+    this.autoplay?.draw(ctx);
   }
 }

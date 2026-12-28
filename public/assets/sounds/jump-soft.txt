@@ -1,0 +1,4 @@
+jump-soft.wav is made from cloth3.ogg in "RPG Audio" by Kenney (www.kenney.nl).
+Source: https://opengameart.org/content/50-rpg-sound-effects
+License: CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/
+Shortened, softened and made quieter for SYNC.

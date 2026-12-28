@@ -1,3 +1,4 @@
+import { createItems } from './inventory.js';
 export const State = Object.freeze({
   MENU: 'MENU',
   SETUP: 'SETUP',
@@ -18,4 +19,7 @@ export class GameState {
   }
 }
 
-export const createSessionState = () => ({ gems: { blue: false, green: false, gold: false } });
+export const createSessionState = () => ({
+  gems: { blue: false, green: false, gold: false },
+  items: createItems(),
+});

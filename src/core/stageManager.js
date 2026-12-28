@@ -1,6 +1,9 @@
 import { Stage1 } from '../stages/stage01/stage01.js';
+import { Stage2 } from '../stages/stage02/stage02.js';
+import { Stage3 } from '../stages/stage03/stage03.js';
 import { createSessionState } from './gameState.js';
-const stages = { 1: Stage1 };
+const stages = { 1: Stage1, 2: Stage2, 3: Stage3 };
+export const AVAILABLE_STAGES = Object.freeze(Object.keys(stages).map(Number));
 export class StageManager {
   constructor() {
     this.session = createSessionState();

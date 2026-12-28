@@ -1,0 +1,240 @@
+TAP version 13
+# Subtest: slender boards preserve plank path length, connectors and nails fit the assembled boards
+ok 1 - slender boards preserve plank path length, connectors and nails fit the assembled boards
+  ---
+  duration_ms: 3.717
+  ...
+# Subtest: rotated and scaled hit testing rejects points outside the true plank shape and rendering uses the same pose
+ok 2 - rotated and scaled hit testing rejects points outside the true plank shape and rendering uses the same pose
+  ---
+  duration_ms: 1.3282
+  ...
+# Subtest: one click picks up, pointer movement without buttons carries, a second click places, cancellation restores
+ok 3 - one click picks up, pointer movement without buttons carries, a second click places, cancellation restores
+  ---
+  duration_ms: 3.056
+  ...
+# Subtest: object feedback disappears after 550ms while permanent checkmarks only belong to completed steps
+ok 4 - object feedback disappears after 550ms while permanent checkmarks only belong to completed steps
+  ---
+  duration_ms: 79.0026
+  ...
+# Subtest: all rack materials render in the first phase but cannot be selected before their step
+ok 5 - all rack materials render in the first phase but cannot be selected before their step
+  ---
+  duration_ms: 38.6158
+  ...
+# Subtest: virtual cursor has deadzone, bounds, continuous movement and does not jump when switching devices
+ok 6 - virtual cursor has deadzone, bounds, continuous movement and does not jump when switching devices
+  ---
+  duration_ms: 31.5429
+  ...
+# Subtest: held A yields a single edge and other controllers cannot act
+ok 7 - held A yields a single edge and other controllers cannot act
+  ---
+  duration_ms: 8.4419
+  ...
+# Subtest: keyboard input respects the owning layout and mixed-controller assignments
+ok 8 - keyboard input respects the owning layout and mixed-controller assignments
+  ---
+  duration_ms: 1.5055
+  ...
+# Subtest: invalid hammer action has no progress; impact target remains fixed if the cursor moves
+ok 9 - invalid hammer action has no progress; impact target remains fixed if the cursor moves
+  ---
+  duration_ms: 6.9994
+  ...
+# Subtest: gamepad A does not repeat a hammer stroke when held through a complete animation
+ok 10 - gamepad A does not repeat a hammer stroke when held through a complete animation
+  ---
+  duration_ms: 12.9524
+  ...
+# Subtest: two simulated controllers complete every crafting step, twelve impacts, plank placement and partner crossing through real input
+ok 11 - two simulated controllers complete every crafting step, twelve impacts, plank placement and partner crossing through real input
+  ---
+  duration_ms: 471.5326
+  ...
+# Subtest: logical interface frame and cursor bounds remain consistent at desktop and smaller resolutions
+ok 12 - logical interface frame and cursor bounds remain consistent at desktop and smaller resolutions
+  ---
+  duration_ms: 31.9292
+  ...
+# Subtest: the full build and crossing also work using only the two assigned keyboard layouts
+ok 13 - the full build and crossing also work using only the two assigned keyboard layouts
+  ---
+  duration_ms: 225.8461
+  ...
+# Subtest: closing before impact cancels a stroke, and a different player cannot close the owned workbench
+ok 14 - closing before impact cancels a stroke, and a different player cannot close the owned workbench
+  ---
+  duration_ms: 2.2123
+  ...
+# Subtest: discovery has exclusive ownership, faces the boards, shows dialogue before opening and freezes only the crafter
+ok 15 - discovery has exclusive ownership, faces the boards, shows dialogue before opening and freezes only the crafter
+  ---
+  duration_ms: 20.7984
+  ...
+# Subtest: dragging has offset, tolerance, locked placement and invalid drops give no progress
+ok 16 - dragging has offset, tolerance, locked placement and invalid drops give no progress
+  ---
+  duration_ms: 12.228
+  ...
+# Subtest: connectors precede nails and nails can choose any unoccupied hole without duplicates
+ok 17 - connectors precede nails and nails can choose any unoccupied hole without duplicates
+  ---
+  duration_ms: 6.4849
+  ...
+# Subtest: moving a held hammer never drives nails; only an action starts a timed strike
+ok 18 - moving a held hammer never drives nails; only an action starts a timed strike
+  ---
+  duration_ms: 10.3279
+  ...
+# Subtest: each nail needs three actions with impact feedback, no overlap and no over-hammering
+ok 19 - each nail needs three actions with impact feedback, no overlap and no over-hammering
+  ---
+  duration_ms: 7.8558
+  ...
+# Subtest: closing saves placements, cancels drags, allows a partner to resume without repeating dialogue
+ok 20 - closing saves placements, cancels drags, allows a partner to resume without repeating dialogue
+  ---
+  duration_ms: 11.3963
+  ...
+# Subtest: local respawn keeps crafting progress, including individual nail depths, and full reset removes it
+ok 21 - local respawn keeps crafting progress, including individual nail depths, and full reset removes it
+  ---
+  duration_ms: 11.6897
+  ...
+# Subtest: completion shows success before transferring the crossing planks and cannot be triggered early
+ok 22 - completion shows success before transferring the crossing planks and cannot be triggered early
+  ---
+  duration_ms: 41.6986
+  ...
+# Subtest: materials have separate rotations and fit above the ground outside the stone wall
+ok 23 - materials have separate rotations and fit above the ground outside the stone wall
+  ---
+  duration_ms: 5.7304
+  ...
+# Subtest: every overlay phase renders without characters and all step titles and success text are present
+ok 24 - every overlay phase renders without characters and all step titles and success text are present
+  ---
+  duration_ms: 155.6593
+  ...
+# Subtest: replacement images use the asset manager and never alter placement bounds
+ok 25 - replacement images use the asset manager and never alter placement bounds
+  ---
+  duration_ms: 34.5021
+  ...
+# Subtest: pointer mapping is independent of viewport scale and canvas position
+ok 26 - pointer mapping is independent of viewport scale and canvas position
+  ---
+  duration_ms: 1.0048
+  ...
+# Subtest: canvas input consumes overlay events, ignores pause, releases capture and removes every listener
+ok 27 - canvas input consumes overlay events, ignores pause, releases capture and removes every listener
+  ---
+  duration_ms: 17.4641
+  ...
+# Subtest: two simultaneous fatal health states replace the whole crafting model exactly once
+ok 28 - two simultaneous fatal health states replace the whole crafting model exactly once
+  ---
+  duration_ms: 27.1105
+  ...
+# Subtest: model can be created without browser globals or installed dependencies
+ok 29 - model can be created without browser globals or installed dependencies
+  ---
+  duration_ms: 0.5742
+  ...
+# Subtest: both jungle players retain the same neutral movement, jump and facing
+ok 30 - both jungle players retain the same neutral movement, jump and facing
+  ---
+  duration_ms: 21.7443
+  ...
+# Subtest: a running jump from the very edge falls short and sinks before a local respawn
+ok 31 - a running jump from the very edge falls short and sinks before a local respawn
+  ---
+  duration_ms: 58.0116
+  ...
+# Subtest: either player reaches the far shore from the log using a timed jump, grab and swing
+ok 32 - either player reaches the far shore from the log using a timed jump, grab and swing
+  ---
+  duration_ms: 40.9254
+  ...
+# Subtest: Player 1 slips past the midpoint and keeps the recovery reply for after respawn
+ok 33 - Player 1 slips past the midpoint and keeps the recovery reply for after respawn
+  ---
+  duration_ms: 83.4347
+  ...
+# Subtest: Player 1 can drop safely above the log or steer back to it from above the sand
+ok 34 - Player 1 can drop safely above the log or steer back to it from above the sand
+  ---
+  duration_ms: 30.8711
+  ...
+# Subtest: Player 1 can drop into quicksand before or during the automatic grip loss
+ok 35 - Player 1 can drop into quicksand before or during the automatic grip loss
+  ---
+  duration_ms: 47.3392
+  ...
+# Subtest: the Ancient Crossing keeps its existing coordinates and collision surfaces
+ok 36 - the Ancient Crossing keeps its existing coordinates and collision surfaces
+  ---
+  duration_ms: 0.9501
+  ...
+# Subtest: an early press is consumed on approach during ascent, descent, and horizontal travel
+ok 37 - an early press is consumed on approach during ascent, descent, and horizontal travel
+  ---
+  duration_ms: 2.2573
+  ...
+# Subtest: an expired press and a held key cannot attach, while a new press works near the apex
+ok 38 - an expired press and a held key cannot attach, while a new press works near the apex
+  ---
+  duration_ms: 1.7439
+  ...
+# Subtest: a short grazing pass can grab, but an obstructed snap cannot
+ok 39 - a short grazing pass can grab, but an obstructed snap cannot
+  ---
+  duration_ms: 1.3412
+  ...
+# Subtest: hint range has hysteresis and stays wider than the actual reach
+ok 40 - hint range has hysteresis and stays wider than the actual reach
+  ---
+  duration_ms: 1.0405
+  ...
+# Subtest: a held direction swings through both sides and timed input builds more speed
+ok 41 - a held direction swings through both sides and timed input builds more speed
+  ---
+  duration_ms: 66.6479
+  ...
+# Subtest: release uses both tangent components and extends a jump past the normal range
+ok 42 - release uses both tangent components and extends a jump past the normal range
+  ---
+  duration_ms: 15.5356
+  ...
+# Subtest: either player loses exactly one pip, then returns to their start while their partner stays in play
+ok 43 - either player loses exactly one pip, then returns to their start while their partner stays in play
+  ---
+  duration_ms: 21.3545
+  ...
+# Subtest: zero HP for either player or both in one step starts exactly one fresh Stage 2
+ok 44 - zero HP for either player or both in one step starts exactly one fresh Stage 2
+  ---
+  duration_ms: 5.2173
+  ...
+# Subtest: a local portal draws one arrival ring without dimming or flashing the canvas
+ok 45 - a local portal draws one arrival ring without dimming or flashing the canvas
+  ---
+  duration_ms: 3.0384
+  ...
+# Subtest: gameplay draws a jungle fallback, then uses the loaded image behind the players with the trail at floor height
+ok 46 - gameplay draws a jungle fallback, then uses the loaded image behind the players with the trail at floor height
+  ---
+  duration_ms: 27.5711
+  ...
+1..46
+# tests 46
+# suites 0
+# pass 46
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1821.2045

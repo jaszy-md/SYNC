@@ -1,0 +1,222 @@
+HOME SYNC – Escape Chain
+AFTER_START 01 / CHOOSE YOUR LOOK
+Wie zijn jullie?
+
+Je character bepaalt je look. Je rol blijft hetzelfde.
+
+Player 1Jaszy · Explorer
+Player 2Maikel · Tech
+Jaszy
+P1 ✓
+Maikel
+P2 ✓
+Max
+Lucas
+Tim
+Koen
+Enes
+PLAYER 1 / SELECTED
+Jaszy
+← Hoofdmenu
+TEAM UP →
+FLOW "next"
+FLOW "play"
+FINAL SYNC
+ESCAPE CHAIN
+LEVEL 1 / ONTDEKKEN
+HINT
+◇
+◇
+◇
+TAB / VIEW · ESC / B
+LOCAL CO-OP · 2 SPELERS · ÉÉN SCHERM
+{
+  "errors": [],
+  "failed": [],
+  "assets": [
+    {
+      "url": "http://127.0.0.1:4174/sync/assets/index-xrRmMbKS.css",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:4174/sync/assets/index-7t5Y7E2S.js",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:4174/sync/assets/sounds/jump-soft.wav",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:4174/sync/assets/sounds/laser.wav",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:4174/sync/assets/sounds/pot-break.wav",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:4174/sync/assets/images/shared/map-icon.png",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:4174/sync/assets/images/shared/map.png",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:4174/sync/assets/characters/character-jaszy/idle.png",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:4174/sync/assets/characters/character-jaszy/walk-left.png",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:4174/sync/assets/characters/character-jaszy/walk-right.png",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:4174/sync/assets/characters/character-jaszy/jump.png",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:4174/sync/assets/characters/character-maikel/idle.png",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:4174/sync/assets/characters/character-maikel/walk-left.png",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:4174/sync/assets/characters/character-maikel/walk-right.png",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:4174/sync/assets/characters/character-maikel/jump.png",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:4174/sync/assets/characters/character-max/idle.png",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:4174/sync/assets/characters/character-max/walk-left.png",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:4174/sync/assets/characters/character-max/walk-right.png",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:4174/sync/assets/characters/character-max/jump.png",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:4174/sync/assets/characters/character-lucas/idle.png",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:4174/sync/assets/characters/character-lucas/walk-left.png",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:4174/sync/assets/characters/character-lucas/walk-right.png",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:4174/sync/assets/characters/character-lucas/jump.png",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:4174/sync/assets/characters/character-tim/idle.png",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:4174/sync/assets/characters/character-tim/walk-left.png",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:4174/sync/assets/characters/character-tim/walk-right.png",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:4174/sync/assets/characters/character-tim/jump.png",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:4174/sync/assets/characters/character-koen/idle.png",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:4174/sync/assets/characters/character-koen/walk-left.png",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:4174/sync/assets/characters/character-koen/walk-right.png",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:4174/sync/assets/characters/character-koen/jump.png",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:4174/sync/assets/characters/character-enes/idle.png",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:4174/sync/assets/characters/character-enes/walk-left.png",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:4174/sync/assets/characters/character-enes/walk-right.png",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:4174/sync/assets/characters/character-enes/jump.png",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:4174/sync/assets/images/shared/map-icon.png",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:4174/sync/assets/characters/character-jaszy/crouch.png",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:4174/sync/assets/characters/character-jaszy/back.png",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:4174/sync/assets/characters/character-maikel/crouch.png",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:4174/sync/assets/characters/character-maikel/back.png",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:4174/sync/assets/images/stage01/gun.png",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:4174/sync/assets/images/stage01/gameplay-surround.svg",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:4174/sync/assets/images/stage01/background_test_facility.png",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:4174/sync/assets/images/stage01/switch_off.png",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:4174/sync/assets/images/stage01/symbol_screen.png",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:4174/sync/assets/images/stage01/symbol_robot.png",
+      "status": 200
+    }
+  ]
+}

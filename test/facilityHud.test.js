@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import { createFacilityHud } from '../src/ui/facilityHud.js';
 import { GameState, State } from '../src/core/gameState.js';
 import { Stage1 } from '../src/stages/stage01/stage01.js';
+import { Stage2 } from '../src/stages/stage02/stage02.js';
 import { CHARACTERS } from '../src/entities/player/characters.js';
 
 // Small DOM adapter: exercises the actual HUD handlers with controller UI actions.
-function setup(t) {
+function setup(t, Stage = Stage1) {
   const document = { activeElement: null };
   const nodes = new Map();
   function node(id) {
@@ -76,6 +77,9 @@ function setup(t) {
     '.map-icon-fallback',
     '#map-image',
     '#map-fallback',
+    '#map-title',
+    '#world-map-content',
+    '#jungle-map-content',
   ])
     node(selector);
   const controls = nodes.get('#game-controls');
@@ -108,7 +112,7 @@ function setup(t) {
   });
   const state = new GameState(() => {});
   state.set(State.PLAYING);
-  const stage = new Stage1(CHARACTERS.slice(0, 2), () => 0);
+  const stage = new Stage(CHARACTERS.slice(0, 2), () => 0);
   const hud = createFacilityHud({
     state,
     getStage: () => stage,
@@ -116,6 +120,29 @@ function setup(t) {
   });
   return { hud, stage, state, nodes, document };
 }
+
+test('jungle reuses the map and Mica with neutral speech and accumulated gems', (t) => {
+  const { hud, stage, state, nodes } = setup(t, Stage2);
+  stage.session.gems.blue = true;
+  hud.reset();
+  hud.update(0);
+  assert.ok(nodes.get('#gem-blue').classList.contains('collected'));
+  assert.equal(nodes.get('#gem-flight').hidden, true);
+  nodes.get('#helper').click();
+  assert.match(nodes.get('#helper-announcement').textContent, /Jungleverbinding actief/);
+  assert.equal(hud.speechVisible, true);
+  const [player] = stage.players;
+  Object.assign(player, { x: stage.vine.grip.x - 6, y: stage.vine.grip.y + 40 });
+  nodes.get('#helper').click();
+  assert.match(nodes.get('#helper-announcement').textContent, /Spring op het juiste moment/);
+  nodes.get('#map').click();
+  assert.equal(state.current, State.MAP);
+  assert.equal(nodes.get('#facility-map').open, true);
+  assert.equal(nodes.get('#world-map-content').hidden, true);
+  assert.equal(nodes.get('#jungle-map-content').hidden, false);
+  hud.closeMap();
+  assert.equal(state.current, State.PLAYING);
+});
 
 test('map navigation, Escape and outside clicks close the overlay and restore world focus', (t) => {
   const { hud, state, nodes, document } = setup(t);
@@ -126,6 +153,8 @@ test('map navigation, Escape and outside clicks close the overlay and restore wo
   hud.navigate({ confirm: true });
   assert.equal(state.current, State.MAP);
   assert.equal(nodes.get('#facility-map').open, true);
+  assert.equal(nodes.get('#world-map-content').hidden, false);
+  assert.equal(nodes.get('#jungle-map-content').hidden, true);
   assert.equal(document.activeElement, nodes.get('#close-map'));
   hud.navigate({ direction: 'right' });
   assert.equal(state.current, State.MAP);

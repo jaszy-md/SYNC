@@ -1,3 +1,4 @@
+import { assetUrl } from '../../core/assetUrl.js';
 const images = new Map();
 
 // Public assets load lazily; a missing image leaves the Canvas fallback available.
@@ -5,7 +6,7 @@ export function stage01Image(name) {
   if (typeof Image === 'undefined') return null;
   if (!images.has(name)) {
     const image = new Image();
-    image.src = `/assets/images/stage01/${name}.png`;
+    image.src = assetUrl(`/assets/images/stage01/${name}.png`);
     images.set(name, image);
   }
   const image = images.get(name);

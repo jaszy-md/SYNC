@@ -1,0 +1,26 @@
+src/core/physics/movement.js 136ms (unchanged)
+src/entities/player/playerMovement.js 24ms (unchanged)
+src/stages/stage02/crafting/assetConfig.js 21ms (unchanged)
+src/stages/stage02/crafting/assetGeometry.js 79ms (unchanged)
+src/stages/stage02/crafting/craftingAssets.js 101ms (unchanged)
+src/stages/stage02/crafting/craftingAudio.js 9ms (unchanged)
+src/stages/stage02/crafting/craftingChrome.js 98ms (unchanged)
+src/stages/stage02/crafting/craftingConfig.js 56ms
+src/stages/stage02/crafting/craftingView.js 113ms (unchanged)
+src/stages/stage02/crafting/dragPlacement.js 22ms (unchanged)
+src/stages/stage02/crafting/hammerEquipment.js 43ms (unchanged)
+src/stages/stage02/crafting/hammerInteraction.js 45ms (unchanged)
+src/stages/stage02/crafting/objectTransform.js 7ms (unchanged)
+src/stages/stage02/crafting/plankCrafting.js 88ms (unchanged)
+src/stages/stage02/crafting/visualConfig.js 18ms (unchanged)
+src/stages/stage02/jungleView.js 37ms (unchanged)
+src/stages/stage02/objects/plank.js 57ms (unchanged)
+src/stages/stage02/objects/plankConfig.js 6ms (unchanged)
+src/stages/stage02/objects/vine.js 24ms (unchanged)
+src/stages/stage02/stage02.js 98ms (unchanged)
+src/stages/stage02/stage02Layout.js 12ms (unchanged)
+src/stages/stage02/stage02View.js 51ms (unchanged)
+test/craftingV7.test.js 55ms
+test/plankCrossing.test.js 40ms
+test-support/craftingPilot.js 8ms (unchanged)
+test-support/crafting-preview.html 281ms

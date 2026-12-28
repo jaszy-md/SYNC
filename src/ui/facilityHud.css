@@ -17,6 +17,27 @@
   color: #74e99e;
 }
 .gem-slot.gold {
+  color: #b9b4a6;
+}
+/* The colour of the true stone is a riddle, so this one shimmers through all of them. */
+.gem-slot.gold:not(.collected),
+.mystery-gem {
+  color: transparent;
+  background: linear-gradient(115deg, #ff6275, #ffa04a, #4bd98a, #55b4ff, #b378f5, #ff6275);
+  background-size: 300% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  animation: mystery-shimmer 6s linear infinite;
+}
+.gem-slot.gold:not(.collected) {
+  opacity: 0.75;
+}
+@keyframes mystery-shimmer {
+  to {
+    background-position: -300% 0;
+  }
+}
+.gem-slot.gold.collected {
   color: #efcb6c;
 }
 .gem-slot.collected {
@@ -34,6 +55,10 @@
   text-shadow: 0 0 10px #64d8ff;
   transform: translate(-50%, -50%);
 }
+.gem-flight.green {
+  color: #74e99e;
+  text-shadow: 0 0 14px #74e99e;
+}
 .gem-flight[hidden] {
   display: none;
 }
@@ -48,6 +73,8 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .gem-slot.gold,
+  .mystery-gem,
   .gem-slot.collected {
     animation: none;
   }
@@ -123,6 +150,14 @@
 #helper svg {
   width: 42px;
   height: 42px;
+}
+/* Mica only glows when the players seem stuck; the explanation waits for a request. */
+#helper.calling svg {
+  filter: drop-shadow(0 0 7px #ffd76a);
+  animation: helper-calling 1.5s ease-in-out infinite;
+}
+#helper.calling .helper-label {
+  color: #ffd76a;
 }
 .helper-label {
   font:
@@ -331,6 +366,9 @@
   background: transparent;
   border: 0;
 }
+#world-map-content {
+  display: contents;
+}
 #map-fallback {
   min-height: 0;
 }
@@ -367,6 +405,12 @@
   to {
     opacity: 1;
     transform: translate(0, 0) scale(1) rotate(0);
+  }
+}
+@keyframes helper-calling {
+  50% {
+    filter: drop-shadow(0 0 15px #ffd76a);
+    transform: scale(1.1);
   }
 }
 @keyframes helper-arrival {
@@ -409,6 +453,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .map-document.unfolding,
+  #helper.calling svg,
   .helper-bubble {
     animation: none;
   }

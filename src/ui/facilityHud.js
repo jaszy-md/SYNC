@@ -16,23 +16,40 @@ export function createFacilityHud({ state, getStage, returnToWorld }) {
     node: root.querySelector(`#gem-${color}`),
   }));
   function updateGems(stage) {
-    const gem = stage.blaster.gem;
+    const gem = stage.blaster?.gem;
     gemSlots.forEach(({ color, node }) => {
       const collected = stage.session.gems[color];
       node.classList.toggle('collected', collected);
       node.textContent = collected ? '◆' : '◇';
       node.setAttribute(
         'aria-label',
-        `${color} Gem: ${collected ? 'verzameld' : 'niet verzameld'}`,
+        `${color === 'gold' && !collected ? 'Hidden' : color} Gem: ${collected ? 'verzameld' : 'niet verzameld'}`,
       );
     });
-    gemFlight.hidden = state.current !== State.PLAYING || gem.state !== 'flying';
+    // Stage 1's blue gem from the blaster, or any stage's own flight (stage.gemFlight).
+    const flight =
+      stage.gemFlight ??
+      (gem?.state === 'flying'
+        ? {
+            color: 'blue',
+            x: gem.x + gem.w / 2,
+            y: gem.y + gem.h / 2,
+            t: gem.elapsed / GEM_FLIGHT_DURATION,
+          }
+        : null);
+    gemFlight.hidden = state.current !== State.PLAYING || !flight;
     if (gemFlight.hidden) return;
     const rect = canvas.getBoundingClientRect();
-    const slot = gemSlots[0].node.getBoundingClientRect();
-    const startX = rect.left + ((gem.x + gem.w / 2) * rect.width) / stage01Config.width;
-    const startY = rect.top + ((gem.y + gem.h / 2) * rect.height) / stage01Config.height;
-    const t = Math.min(1, gem.elapsed / GEM_FLIGHT_DURATION);
+    const slotIndex = Math.max(
+      0,
+      gemSlots.findIndex(({ color }) => color === flight.color),
+    );
+    const slot = gemSlots[slotIndex].node.getBoundingClientRect();
+    gemFlight.classList?.toggle('green', flight.color === 'green');
+    gemFlight.classList?.toggle('gold', flight.color === 'gold');
+    const startX = rect.left + (flight.x * rect.width) / stage01Config.width;
+    const startY = rect.top + (flight.y * rect.height) / stage01Config.height;
+    const t = Math.min(1, flight.t);
     const eased = t * t * (3 - 2 * t);
     gemFlight.style.left = `${startX + (slot.left + slot.width / 2 - startX) * eased}px`;
     gemFlight.style.top = `${startY + (slot.top + slot.height / 2 - startY) * eased - Math.sin(t * Math.PI) * 35}px`;
@@ -62,13 +79,24 @@ export function createFacilityHud({ state, getStage, returnToWorld }) {
     bubble.hidden = false;
   };
   function requestHint() {
-    if (getStage().exitAnimation) return;
-    getStage().requestHint();
-    speak(getStage01Communication(getStage()));
+    const stage = getStage();
+    if (stage.exitAnimation) return;
+    if (stage.id === 1) {
+      stage.requestHint();
+      speak(getStage01Communication(stage));
+    } else
+      speak(
+        stage.getHintMessage?.() ?? 'Jungleverbinding actief. Jullie kunnen samen op verkenning.',
+      );
     restore();
   }
   function openMap() {
-    if (state.current !== State.PLAYING || getStage().exitAnimation) return;
+    const stage = getStage();
+    if (state.current !== State.PLAYING || stage.exitAnimation) return;
+    const jungle = stage.id === 2;
+    root.querySelector('#map-title').textContent = jungle ? 'Stage 2 · Jungle' : 'Escape Chain';
+    root.querySelector('#world-map-content').hidden = jungle;
+    root.querySelector('#jungle-map-content').hidden = !jungle;
     const icon = map.getBoundingClientRect();
     state.set(State.MAP);
     dialog.showModal();
@@ -198,6 +226,12 @@ export function createFacilityHud({ state, getStage, returnToWorld }) {
       bubble.hidden = true;
       previousStage = getStage();
       previouslyUnlocked = false;
+      const jungle = previousStage.id === 2;
+      map.setAttribute(
+        'aria-label',
+        jungle ? 'Open de junglekaart' : 'Open de Escape Chain-wereldkaart',
+      );
+      map.setAttribute('title', jungle ? 'Junglekaart' : 'Escape Chain-wereldkaart');
     },
     sync(current) {
       if (current !== State.PLAYING) gemFlight.hidden = true;
@@ -212,18 +246,19 @@ export function createFacilityHud({ state, getStage, returnToWorld }) {
       const stage = getStage();
       if (!stage) return;
       updateGems(stage);
-      if (previousStage !== stage || (previouslyUnlocked && !stage.progress.hintUnlocked)) {
+      const unlocked = stage.progress?.hintUnlocked ?? false;
+      if (previousStage !== stage || (previouslyUnlocked && !unlocked)) {
         speech.dismiss();
         previousStage = stage;
         previouslyUnlocked = false;
       }
-      if (!previouslyUnlocked && stage.progress.hintUnlocked)
-        speak(stage01Config.hints.unlockMessage);
-      previouslyUnlocked = stage.progress.hintUnlocked;
-      helper.classList.toggle('linked', stage.progress.hintUnlocked);
+      if (!previouslyUnlocked && unlocked) speak(stage01Config.hints.unlockMessage);
+      previouslyUnlocked = unlocked;
+      helper.classList.toggle('linked', unlocked);
       if (state.current === State.PLAYING) speech.update(dt);
       bubble.hidden = state.current !== State.PLAYING || !speech.visible;
       text.textContent = speech.visibleText;
+      helper.classList.toggle('calling', !!stage.needsHint && !speech.visible);
       helper.classList.toggle('mouth-open', speech.mouthOpen);
       bubble.classList.toggle('helper-typing', speech.speaking);
     },

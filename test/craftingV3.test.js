@@ -12,8 +12,8 @@ import {
   HAMMER_STORAGE,
   nailHead,
   benchFrame,
-} from '../src/stages/stage02/crafting/craftingConfig.js';
-import { partPose, withObjectTransform } from '../src/stages/stage02/crafting/objectTransform.js';
+} from '../src/shared/crafting/craftingConfig.js';
+import { partPose, withObjectTransform } from '../src/shared/crafting/objectTransform.js';
 import { drawCrafting } from '../src/stages/stage02/crafting/craftingView.js';
 import { CraftingPilot, simulatedPad } from '../test-support/craftingPilot.js';
 import { placeCraftPart, settleHammer } from '../test-support/crafting.js';

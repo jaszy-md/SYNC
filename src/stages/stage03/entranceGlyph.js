@@ -1,5 +1,5 @@
-import { inReach } from '../stage02/gate/forgottenGate.js';
-import { gateSounds } from '../stage02/gate/gateAudio.js';
+import { inReach } from '../../shared/gate/forgottenGate.js';
+import { gateSounds } from '../../shared/gate/gateAudio.js';
 import { ENTRANCE_SYMBOLS } from './entranceSymbols.js';
 import { ENTRANCE as E } from './foundationLayout.js';
 

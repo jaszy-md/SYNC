@@ -1,6 +1,6 @@
 import { COUNTERWEIGHT as C, SOLAR as S, SECRET as G } from './stage03Layout.js';
-import { inReach } from '../stage02/gate/forgottenGate.js';
-import { gateSounds } from '../stage02/gate/gateAudio.js';
+import { inReach } from '../../shared/gate/forgottenGate.js';
+import { gateSounds } from '../../shared/gate/gateAudio.js';
 import { EgyptPuzzlePanel } from './egyptPuzzlePanel.js';
 export const available = (s, id) => !s.respawns[id]?.active;
 export const using = (s, id, r, a) =>

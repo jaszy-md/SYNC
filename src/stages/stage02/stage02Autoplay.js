@@ -1,8 +1,8 @@
 import { Autoplay, centerX, feet, standsOn } from '../../core/autoplay.js';
-import { HAMMER_STORAGE, MATERIALS } from './crafting/craftingConfig.js';
+import { HAMMER_STORAGE, MATERIALS } from '../../shared/crafting/craftingConfig.js';
 import { hammerActionPoint } from './crafting/hammerInteraction.js';
 import { MAZE_EXIT, MAZE_MAP, MAZE_RUNES, ORIGIN_Y, TILE } from './maze/diamondMaze.js';
-import { AGILITY, STRENGTH } from './powers/ancientEnergy.js';
+import { AGILITY, STRENGTH } from '../../shared/powers/ancientEnergy.js';
 import { CROSSING, GATE, LAND, WIND_TEMPLE } from './stage02Layout.js';
 import { TOOLS } from './windTemple/unclogTask.js';
 

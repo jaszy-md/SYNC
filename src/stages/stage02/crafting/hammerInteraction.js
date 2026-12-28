@@ -1,6 +1,15 @@
-import { HITS_REQUIRED } from './craftingConfig.js';
-import { ASSET_GEOMETRY, HAMMER_MOTION as M, TOOL_VISUALS } from './assetConfig.js';
-import { assetAnchor, nailHeadPoint, worldAnchor, hitAsset } from './assetGeometry.js';
+import { HITS_REQUIRED } from '../../../shared/crafting/craftingConfig.js';
+import {
+  ASSET_GEOMETRY,
+  HAMMER_MOTION as M,
+  TOOL_VISUALS,
+} from '../../../shared/crafting/assetConfig.js';
+import {
+  assetAnchor,
+  nailHeadPoint,
+  worldAnchor,
+  hitAsset,
+} from '../../../shared/crafting/assetGeometry.js';
 
 export const STRIKE_DURATION = M.duration;
 export const IMPACT_TIME = M.impactTime;

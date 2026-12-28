@@ -30,11 +30,21 @@ import { Plank } from './objects/plank.js';
 import { PlankCrafting } from './crafting/plankCrafting.js';
 import { drawCrafting } from './crafting/craftingView.js';
 import { playWoodImpact } from './crafting/craftingAudio.js';
-import { PortalOpening } from '../stage01/portalOpening.js';
-import { AGILITY, AncientEnergy, createPowers, STRENGTH } from './powers/ancientEnergy.js';
-import { ForgottenGate, RESIZE_TIME, SHRINK_SCALE, setPlayerScale } from './gate/forgottenGate.js';
+import { PortalOpening } from '../../shared/portal/portalOpening.js';
+import {
+  AGILITY,
+  AncientEnergy,
+  createPowers,
+  STRENGTH,
+} from '../../shared/powers/ancientEnergy.js';
+import {
+  ForgottenGate,
+  RESIZE_TIME,
+  SHRINK_SCALE,
+  setPlayerScale,
+} from '../../shared/gate/forgottenGate.js';
 import { overlaps } from '../../core/physics/collision.js';
-import { gateSounds } from './gate/gateAudio.js';
+import { gateSounds } from '../../shared/gate/gateAudio.js';
 import { DiamondMaze } from './maze/diamondMaze.js';
 import { drawChasmMonster, SPIT, spitPose } from './chasm/chasmMonster.js';
 import {
@@ -52,7 +62,7 @@ import {
   drawGateScene,
   drawIntroRunes,
   drawScaledPlayer,
-} from './gate/gateView.js';
+} from '../../shared/gate/gateView.js';
 import { Stage2Autoplay } from './stage02Autoplay.js';
 
 const { width: WIDTH, height: HEIGHT, trailY: GROUND } = WORLD;

@@ -1,8 +1,8 @@
-import { benchFrame } from '../crafting/craftingConfig.js';
-import { drawDecorativeFrame } from '../crafting/craftingChrome.js';
-import { CRAFT_UI } from '../crafting/visualConfig.js';
+import { benchFrame } from '../../../shared/crafting/craftingConfig.js';
+import { drawDecorativeFrame } from '../../../shared/crafting/craftingChrome.js';
+import { CRAFT_UI } from '../../../shared/crafting/visualConfig.js';
 import { getCharacterImage } from '../../../entities/player/characterAssets.js';
-import { AGILITY, STRENGTH } from '../powers/ancientEnergy.js';
+import { AGILITY, STRENGTH } from '../../../shared/powers/ancientEnergy.js';
 import { TOOL_SLOTS, TOOLS, UNCLOG, VIEW, VIEW_CENTER } from './unclogTask.js';
 
 // Agility's point of view inside the pipe: a riveted tunnel that scrolls with Strength's rope,

@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PlankCrafting } from '../src/stages/stage02/crafting/plankCrafting.js';
-import { HAMMER_STORAGE } from '../src/stages/stage02/crafting/craftingConfig.js';
+import { HAMMER_STORAGE } from '../src/shared/crafting/craftingConfig.js';
 import { hammerActionPoint, hitHammer } from '../src/stages/stage02/crafting/hammerInteraction.js';
-import { nailHeadPoint } from '../src/stages/stage02/crafting/assetGeometry.js';
+import { nailHeadPoint } from '../src/shared/crafting/assetGeometry.js';
 import { drawCrafting, stepGlow } from '../src/stages/stage02/crafting/craftingView.js';
 import { placeCraftPart, settleHammer } from '../test-support/crafting.js';
 import { WORLD } from '../src/stages/stage02/stage02Layout.js';

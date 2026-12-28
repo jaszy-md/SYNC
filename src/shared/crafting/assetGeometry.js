@@ -1,4 +1,4 @@
-import { getCharacterImage, preloadImage } from '../../../entities/player/characterAssets.js';
+import { getCharacterImage, preloadImage } from '../../entities/player/characterAssets.js';
 import { ASSET_GEOMETRY, CRAFT_ASSETS, TOOL_VISUALS } from './assetConfig.js';
 import { localPoint } from './objectTransform.js';
 

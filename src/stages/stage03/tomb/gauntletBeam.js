@@ -1,4 +1,4 @@
-import { gateSounds } from '../../stage02/gate/gateAudio.js';
+import { gateSounds } from '../../../shared/gate/gateAudio.js';
 import { gauntletHand } from './gauntletView.js';
 
 const REACH = 190,

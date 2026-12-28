@@ -1,9 +1,9 @@
 import { drawTaskBanner, taskLabel } from '../../../ui/components/taskBanner.js';
 import { drawEnergyPortal } from '../../../ui/portalEffect.js';
 import { WIND_TEMPLE } from '../stage02Layout.js';
-import { drawAsset } from '../gate/gateAssets.js';
-import { runeStone, stone } from '../gate/gateView.js';
-import { AGILITY } from '../powers/ancientEnergy.js';
+import { drawAsset } from '../../../shared/gate/gateAssets.js';
+import { runeStone, stone } from '../../../shared/gate/gateView.js';
+import { AGILITY } from '../../../shared/powers/ancientEnergy.js';
 import { BURST_TIME, ENTRY } from './windTemple.js';
 
 // Stage 1 machine palette, overgrown: weathered metal, moss and creepers.

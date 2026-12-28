@@ -12,7 +12,7 @@ import { SecurityDrone } from './objects/securityDrone.js';
 import { EnergyBlaster } from './objects/energyBlaster.js';
 import { createSessionState } from '../../core/gameState.js';
 import { MINI_GUARD, MINI_GUARD_SPAWN_DELAY } from './stage01CombatConfig.js';
-import { PortalOpening } from './portalOpening.js';
+import { PortalOpening } from '../../shared/portal/portalOpening.js';
 import { Stage1Autoplay } from './stage01Autoplay.js';
 
 export const STAGE1_TASKS = ['SYMBOLS', 'ENTRY', 'TRANSFER', 'CHARGE', 'KEY', 'EXIT'];

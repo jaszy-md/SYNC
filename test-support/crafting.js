@@ -2,7 +2,7 @@ import { hammerActionPoint } from '../src/stages/stage02/crafting/hammerInteract
 import assert from 'node:assert/strict';
 import { idle } from './stage.js';
 import { LAND } from '../src/stages/stage02/stage02Layout.js';
-import { HAMMER_HOME } from '../src/stages/stage02/crafting/craftingConfig.js';
+import { HAMMER_HOME } from '../src/shared/crafting/craftingConfig.js';
 
 export function placeCraftPart(craft, part, point = part.target) {
   craft.pointerDown({ x: part.x, y: part.y });

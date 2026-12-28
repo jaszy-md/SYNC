@@ -1,6 +1,6 @@
-import { inReach } from '../stage02/gate/forgottenGate.js';
+import { inReach } from '../../shared/gate/forgottenGate.js';
 import { overlaps } from '../../core/physics/collision.js';
-import { gateSounds } from '../stage02/gate/gateAudio.js';
+import { gateSounds } from '../../shared/gate/gateAudio.js';
 import { SOLAR } from './stage03Layout.js';
 export const STAFF_STAND = SOLAR.staff;
 export class SunStaff {

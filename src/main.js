@@ -1,4 +1,4 @@
-import { PortalOpening } from './stages/stage01/portalOpening.js';
+import { PortalOpening } from './shared/portal/portalOpening.js';
 import { createFacilityHud } from './ui/facilityHud.js';
 import './ui/facilityHud.css';
 import './ui/jungleTheme.css';
@@ -14,7 +14,7 @@ import { createUI } from './ui/ui.js';
 import { preloadTravelerSprites } from './ui/menuTravelers.js';
 import { gameplayAudio, homepageMusic } from './core/audio.js';
 import { bindCraftingInput } from './ui/craftingInput.js';
-import { preloadCraftAssets } from './stages/stage02/crafting/assetGeometry.js';
+import { preloadCraftAssets } from './shared/crafting/assetGeometry.js';
 
 gameplayAudio.initialize(window);
 homepageMusic.initialize(window);

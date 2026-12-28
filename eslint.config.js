@@ -13,5 +13,53 @@ export default [
     files: ['test/**/*.js', 'test-support/**/*.js', 'scripts/*.mjs', '*.config.js'],
     languageOptions: { globals: globals.node },
   },
+  {
+    files: ['src/stages/stage01/**/*.js'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['**/stage02/**', '**/stage03/**'],
+              message: 'Gebruik core, entities, ui of shared; importeer geen andere stage.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['src/stages/stage02/**/*.js'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['**/stage01/**', '**/stage03/**'],
+              message: 'Gebruik core, entities, ui of shared; importeer geen andere stage.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['src/stages/stage03/**/*.js'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['**/stage01/**', '**/stage02/**'],
+              message: 'Gebruik core, entities, ui of shared; importeer geen andere stage.',
+            },
+          ],
+        },
+      ],
+    },
+  },
   prettier,
 ];

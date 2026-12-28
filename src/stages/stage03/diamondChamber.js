@@ -1,9 +1,9 @@
 import { CHAMBER_LAYOUT as CHAMBER } from './stage03Layout.js';
 import { using } from './pyramidPuzzles.js';
-import { inReach } from '../stage02/gate/forgottenGate.js';
+import { inReach } from '../../shared/gate/forgottenGate.js';
 import { destinationFor } from './stage03Transitions.js';
 import { EgyptPuzzlePanel } from './egyptPuzzlePanel.js';
-import { gateSounds } from '../stage02/gate/gateAudio.js';
+import { gateSounds } from '../../shared/gate/gateAudio.js';
 export { CHAMBER };
 export class DiamondChamber {
   unlockedAt = null;

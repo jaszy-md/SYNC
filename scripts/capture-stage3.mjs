@@ -653,7 +653,7 @@ try {
     await evaluate('window.anubisPads.forEach(p=>p.buttons[0].pressed=false)');
     const screenPoint = async (x, y) =>
       evaluate(
-        `(async()=>{const {benchFrame}=await import('/src/stages/stage02/crafting/craftingConfig.js');const c=document.querySelector('canvas'),r=c.getBoundingClientRect(),f=benchFrame(c);return {x:r.left+(f.x+${x}*f.scale)*r.width/c.width,y:r.top+(f.y+${y}*f.scale)*r.height/c.height};})()`,
+        `(async()=>{const {benchFrame}=await import('/src/shared/crafting/craftingConfig.js');const c=document.querySelector('canvas'),r=c.getBoundingClientRect(),f=benchFrame(c);return {x:r.left+(f.x+${x}*f.scale)*r.width/c.width,y:r.top+(f.y+${y}*f.scale)*r.height/c.height};})()`,
       );
     const click = async (x, y, button = 'left') => {
       const point = await screenPoint(x, y);

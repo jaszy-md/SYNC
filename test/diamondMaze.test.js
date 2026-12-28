@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Stage2 } from '../src/stages/stage02/stage02.js';
 import { GATE } from '../src/stages/stage02/stage02Layout.js';
-import { AGILITY, STRENGTH } from '../src/stages/stage02/powers/ancientEnergy.js';
+import { AGILITY, STRENGTH } from '../src/shared/powers/ancientEnergy.js';
 import { MAZE_EXIT, TILE } from '../src/stages/stage02/maze/diamondMaze.js';
 import { CHARACTERS } from '../src/entities/player/characters.js';
 import { idle } from '../test-support/stage.js';

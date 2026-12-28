@@ -1,4 +1,4 @@
-import { gateSounds } from '../../stage02/gate/gateAudio.js';
+import { gateSounds } from '../../../shared/gate/gateAudio.js';
 import { rect } from '../foundationLayout.js';
 
 export const SAW_BAR = { radius: 20, hits: 2 };

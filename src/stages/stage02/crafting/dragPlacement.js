@@ -1,6 +1,6 @@
-import { SNAP_DISTANCE } from './craftingConfig.js';
-import { partPose } from './objectTransform.js';
-import { hitAsset } from './assetGeometry.js';
+import { SNAP_DISTANCE } from '../../../shared/crafting/craftingConfig.js';
+import { partPose } from '../../../shared/crafting/objectTransform.js';
+import { hitAsset } from '../../../shared/crafting/assetGeometry.js';
 
 export function hitPart(point, part) {
   return hitAsset(point, partPose(part));

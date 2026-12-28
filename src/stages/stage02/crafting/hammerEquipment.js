@@ -1,6 +1,6 @@
-import { HAMMER_STORAGE } from './craftingConfig.js';
-import { HAMMER_MOTION as M, ASSET_GEOMETRY } from './assetConfig.js';
-import { assetAnchor, worldAnchor } from './assetGeometry.js';
+import { HAMMER_STORAGE } from '../../../shared/crafting/craftingConfig.js';
+import { HAMMER_MOTION as M, ASSET_GEOMETRY } from '../../../shared/crafting/assetConfig.js';
+import { assetAnchor, worldAnchor } from '../../../shared/crafting/assetGeometry.js';
 import { readyPose, updateStrike, hammerPose, smooth } from './hammerInteraction.js';
 
 function rackPose() {

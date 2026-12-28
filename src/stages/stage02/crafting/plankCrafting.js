@@ -6,7 +6,7 @@ import {
   HAMMER_STORAGE,
   HITS_REQUIRED,
   contains,
-} from './craftingConfig.js';
+} from '../../../shared/crafting/craftingConfig.js';
 import { hitPart, snapPart, placementTarget } from './dragPlacement.js';
 import {
   startStrike,

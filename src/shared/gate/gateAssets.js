@@ -1,4 +1,4 @@
-import { getCharacterImage } from '../../../entities/player/characterAssets.js';
+import { getCharacterImage } from '../../entities/player/characterAssets.js';
 
 // Optional replacement art for the drawn Stage 2 placeholders. Drop a PNG/WebP at one of
 // these paths (or change the path) to replace a drawing; gameplay sizes stay in GATE/INTRO_RUNES.

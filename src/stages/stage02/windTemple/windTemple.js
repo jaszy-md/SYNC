@@ -1,7 +1,12 @@
 import { overlaps } from '../../../core/physics/collision.js';
 import { LAND, WIND_TEMPLE } from '../stage02Layout.js';
-import { AGILITY, STRENGTH } from '../powers/ancientEnergy.js';
-import { createShrinkState, inReach, setPlayerScale, updateShrink } from '../gate/forgottenGate.js';
+import { AGILITY, STRENGTH } from '../../../shared/powers/ancientEnergy.js';
+import {
+  createShrinkState,
+  inReach,
+  setPlayerScale,
+  updateShrink,
+} from '../../../shared/gate/forgottenGate.js';
 import { UnclogTask } from './unclogTask.js';
 
 export const BURST_TIME = 1.6;

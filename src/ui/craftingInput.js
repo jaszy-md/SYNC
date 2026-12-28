@@ -1,4 +1,4 @@
-import { benchFrame } from '../stages/stage02/crafting/craftingConfig.js';
+import { benchFrame } from '../shared/crafting/craftingConfig.js';
 
 export function craftingPoint(canvas, event) {
   const rect = canvas.getBoundingClientRect();

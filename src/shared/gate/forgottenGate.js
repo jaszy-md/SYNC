@@ -1,10 +1,10 @@
-import { overlaps } from '../../../core/physics/collision.js';
+import { overlaps } from '../../core/physics/collision.js';
 import {
   PLAYER_CROUCH_HEIGHT,
   PLAYER_HEIGHT,
   PLAYER_WIDTH,
-} from '../../../entities/player/playerConfig.js';
-import { GATE, WORLD } from '../stage02Layout.js';
+} from '../../entities/player/playerConfig.js';
+import { GATE, WORLD } from './gateLayout.js';
 import { AGILITY, STRENGTH } from '../powers/ancientEnergy.js';
 
 export const SHRINK_SCALE = 0.4;

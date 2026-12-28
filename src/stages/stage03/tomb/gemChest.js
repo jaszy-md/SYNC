@@ -1,4 +1,4 @@
-import { gateSounds } from '../../stage02/gate/gateAudio.js';
+import { gateSounds } from '../../../shared/gate/gateAudio.js';
 import { CHAMBER as C } from './tombLayout.js';
 
 export const CHEST_TIMES = { rise: 0.7, open: 1.2, shut: 1.6 };

@@ -1,5 +1,5 @@
-import { drawAsset } from '../gate/gateAssets.js';
-import { drawPortal, runeStone } from '../gate/gateView.js';
+import { drawAsset } from '../../../shared/gate/gateAssets.js';
+import { drawPortal, runeStone } from '../../../shared/gate/gateView.js';
 import {
   MAZE_EXIT,
   MAZE_MAP,

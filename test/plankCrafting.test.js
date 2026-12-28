@@ -12,8 +12,8 @@ import {
   CLOSE,
   nailHead,
   benchFrame,
-} from '../src/stages/stage02/crafting/craftingConfig.js';
-import { CRAFT_ASSETS, drawCraftAsset } from '../src/stages/stage02/crafting/craftingAssets.js';
+} from '../src/shared/crafting/craftingConfig.js';
+import { CRAFT_ASSETS, drawCraftAsset } from '../src/shared/crafting/craftingAssets.js';
 import { drawCrafting, drawMaterials } from '../src/stages/stage02/crafting/craftingView.js';
 import { craftingPoint, bindCraftingInput } from '../src/ui/craftingInput.js';
 import { idle } from '../test-support/stage.js';

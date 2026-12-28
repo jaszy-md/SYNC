@@ -1,10 +1,10 @@
-import { drawTaskBanner } from '../../../ui/components/taskBanner.js';
+import { drawTaskBanner } from '../../ui/components/taskBanner.js';
 import {
   PLAYER_CROUCH_HEIGHT,
   PLAYER_HEIGHT,
   PLAYER_WIDTH,
-} from '../../../entities/player/playerConfig.js';
-import { GATE, INTRO_RUNES } from '../stage02Layout.js';
+} from '../../entities/player/playerConfig.js';
+import { GATE, INTRO_RUNES } from './gateLayout.js';
 import { AGILITY, INTRO_TIMING, STRENGTH } from '../powers/ancientEnergy.js';
 import { drawAsset } from './gateAssets.js';
 

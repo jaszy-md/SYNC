@@ -9,7 +9,7 @@ import {
   MAX_SWING_SPEED,
   Vine,
 } from '../src/stages/stage02/objects/vine.js';
-import { PortalOpening } from '../src/stages/stage01/portalOpening.js';
+import { PortalOpening } from '../src/shared/portal/portalOpening.js';
 import { CHARACTERS } from '../src/entities/player/characters.js';
 import { preloadImage } from '../src/entities/player/characterAssets.js';
 import { interactionBindings } from '../src/core/input.js';

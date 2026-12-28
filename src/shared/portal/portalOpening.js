@@ -1,10 +1,10 @@
-import { stage01Config } from './stage01Config.js';
+import { portalOpeningConfig } from './portalConfig.js';
 
 // Presentation-only entry portal. Replace this renderer with portal assets later.
 export class PortalOpening {
   constructor({ local = false } = {}) {
     this.elapsed = 0;
-    this.duration = stage01Config.opening.duration;
+    this.duration = portalOpeningConfig.duration;
     this.local = local;
   }
   get active() {

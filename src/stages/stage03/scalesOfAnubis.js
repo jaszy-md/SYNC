@@ -2,7 +2,7 @@ import { drawDoorFrame, drawDoorway } from './pyramidDoorway.js';
 import { drawBalance } from './anubisView.js';
 import { ANUBIS } from './anubisConfig.js';
 import { AnubisPanel } from './anubisPanel.js';
-import { inReach } from '../stage02/gate/forgottenGate.js';
+import { inReach } from '../../shared/gate/forgottenGate.js';
 import { drawSpeechBubble } from '../../ui/components/speechBubble.js';
 export class ScalesOfAnubis {
   constructor() {

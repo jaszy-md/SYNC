@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readPng } from '../test-support/pngImage.js';
 import { PlankCrafting } from '../src/stages/stage02/crafting/plankCrafting.js';
-import { CRAFT_ASSETS } from '../src/stages/stage02/crafting/assetConfig.js';
-import { CRAFT_UI as UI } from '../src/stages/stage02/crafting/visualConfig.js';
-import { benchFrame, CLOSE } from '../src/stages/stage02/crafting/craftingConfig.js';
-import { assetLayout } from '../src/stages/stage02/crafting/assetGeometry.js';
+import { CRAFT_ASSETS } from '../src/shared/crafting/assetConfig.js';
+import { CRAFT_UI as UI } from '../src/shared/crafting/visualConfig.js';
+import { benchFrame, CLOSE } from '../src/shared/crafting/craftingConfig.js';
+import { assetLayout } from '../src/shared/crafting/assetGeometry.js';
 import { drawCrafting } from '../src/stages/stage02/crafting/craftingView.js';
 import {
   drawDecorativeFrame,
@@ -13,7 +13,7 @@ import {
   drawProgression,
   progressionState,
   trackerNodes,
-} from '../src/stages/stage02/crafting/craftingChrome.js';
+} from '../src/shared/crafting/craftingChrome.js';
 import { preloadImage } from '../src/entities/player/characterAssets.js';
 import { placeCraftPart } from '../test-support/crafting.js';
 

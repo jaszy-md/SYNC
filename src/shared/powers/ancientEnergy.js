@@ -1,4 +1,4 @@
-import { INTRO_RUNES } from '../stage02Layout.js';
+import { INTRO_RUNES } from '../gate/gateLayout.js';
 
 // Stage 2 powers belong to player slots, never to the chosen character.
 export const AGILITY = 0;

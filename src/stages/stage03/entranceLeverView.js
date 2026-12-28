@@ -1,6 +1,6 @@
 import { ENTRANCE as E } from './foundationLayout.js';
 import { GLYPH } from './entranceGlyph.js';
-import { inReach } from '../stage02/gate/forgottenGate.js';
+import { inReach } from '../../shared/gate/forgottenGate.js';
 export function leverNeedsHelp(s) {
   const g = s.entrance.glyph,
     p = s.players[0];

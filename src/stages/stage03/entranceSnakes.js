@@ -1,5 +1,5 @@
 import { WORLD, ENTRANCE as E } from './foundationLayout.js';
-import { gateSounds } from '../stage02/gate/gateAudio.js';
+import { gateSounds } from '../../shared/gate/gateAudio.js';
 const clamp = (t) => Math.max(0, Math.min(1, t));
 const smooth = (t) => {
   t = clamp(t);

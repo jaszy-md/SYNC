@@ -1,5 +1,5 @@
 import { overlaps } from '../../../core/physics/collision.js';
-import { gateSounds } from '../../stage02/gate/gateAudio.js';
+import { gateSounds } from '../../../shared/gate/gateAudio.js';
 import { CHAMBER as C, LEFT, RIGHT } from './tombLayout.js';
 
 export const MUMMY = { height: 140, headLine: 129, halfBody: 30, bodyTop: 116 };

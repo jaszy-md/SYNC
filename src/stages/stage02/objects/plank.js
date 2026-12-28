@@ -1,7 +1,7 @@
 import { LAND, QUICKSAND } from '../stage02Layout.js';
-import { drawCraftAsset } from '../crafting/craftingAssets.js';
+import { drawCraftAsset } from '../../../shared/crafting/craftingAssets.js';
 import { drawMaterials } from '../crafting/craftingView.js';
-import { MATERIALS } from '../crafting/craftingConfig.js';
+import { MATERIALS } from '../../../shared/crafting/craftingConfig.js';
 
 import { PLANK_WORLD as W, crossingGeometry } from './plankConfig.js';
 

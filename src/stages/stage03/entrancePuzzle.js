@@ -1,8 +1,8 @@
 import { ENTRANCE as E } from './stage03Layout.js';
 import { using } from './pyramidPuzzles.js';
-import { inReach } from '../stage02/gate/forgottenGate.js';
+import { inReach } from '../../shared/gate/forgottenGate.js';
 import { EgyptPuzzlePanel } from './egyptPuzzlePanel.js';
-import { gateSounds } from '../stage02/gate/gateAudio.js';
+import { gateSounds } from '../../shared/gate/gateAudio.js';
 export class EntrancePuzzle {
   progress = 0;
   done = false;

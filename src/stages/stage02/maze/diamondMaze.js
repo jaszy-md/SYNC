@@ -1,6 +1,10 @@
 import { overlaps } from '../../../core/physics/collision.js';
-import { AGILITY, STRENGTH } from '../powers/ancientEnergy.js';
-import { createShrinkState, setPlayerScale, updateShrink } from '../gate/forgottenGate.js';
+import { AGILITY, STRENGTH } from '../../../shared/powers/ancientEnergy.js';
+import {
+  createShrinkState,
+  setPlayerScale,
+  updateShrink,
+} from '../../../shared/gate/forgottenGate.js';
 
 // Hidden diamond maze behind the Forgotten Gate. Grid gameplay only; mazeView.js draws it.
 export const TILE = 40;

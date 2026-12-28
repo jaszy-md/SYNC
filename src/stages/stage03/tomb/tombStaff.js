@@ -1,6 +1,6 @@
 import { overlaps } from '../../../core/physics/collision.js';
 import { giveItem, itemOwner } from '../../../core/inventory.js';
-import { gateSounds } from '../../stage02/gate/gateAudio.js';
+import { gateSounds } from '../../../shared/gate/gateAudio.js';
 
 const COOLDOWN = 0.45,
   SPEED = 620,

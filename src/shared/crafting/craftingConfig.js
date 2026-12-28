@@ -1,6 +1,6 @@
 import { connectorHole, nailHeadPoint } from './assetGeometry.js';
 import { CRAFT_UI } from './visualConfig.js';
-import { PLANK_WORLD } from '../objects/plankConfig.js';
+import { MATERIAL_WORLD } from './materialLayout.js';
 export const CRAFT_STATES = Object.freeze({
   AVAILABLE: 'available',
   INTRO: 'intro',
@@ -19,7 +19,7 @@ export const MATERIAL_POSES = [
   { x: 652, y: 474, angle: -1.3, w: 118, h: 12 },
   { x: 669, y: 477, angle: -1.39, w: 110, h: 12 },
 ].map((pose) => {
-  const scale = PLANK_WORLD.materialScale;
+  const scale = MATERIAL_WORLD.scale;
   const w = pose.w * scale,
     h = pose.h * scale;
   return {
@@ -27,7 +27,7 @@ export const MATERIAL_POSES = [
     w,
     h,
     y:
-      PLANK_WORLD.materialGroundY -
+      MATERIAL_WORLD.groundY -
       (Math.abs(Math.sin(pose.angle)) * w + Math.abs(Math.cos(pose.angle)) * h) / 2,
   };
 });

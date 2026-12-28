@@ -1,4 +1,4 @@
-import { getCharacterImage } from '../../../entities/player/characterAssets.js';
+import { getCharacterImage } from '../../entities/player/characterAssets.js';
 import { CRAFT_ASSETS } from './assetConfig.js';
 import { CRAFT_UI as UI } from './visualConfig.js';
 import { drawCraftAsset } from './craftingAssets.js';

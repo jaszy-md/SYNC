@@ -1,5 +1,5 @@
 import { hammerActionPoint } from '../src/stages/stage02/crafting/hammerInteraction.js';
-import { HAMMER_STORAGE } from '../src/stages/stage02/crafting/craftingConfig.js';
+import { HAMMER_STORAGE } from '../src/shared/crafting/craftingConfig.js';
 
 export const simulatedPad = (index, id = 'Xbox 045e') => ({
   index,

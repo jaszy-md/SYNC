@@ -3,14 +3,28 @@ import {
   drawDecorativeFrame,
   drawFrameTitle,
   drawCloseButton,
-} from './craftingChrome.js';
-import { CRAFT_UI } from './visualConfig.js';
-import { HAMMER_STORAGE, RACK, benchFrame, MATERIAL_POSES } from './craftingConfig.js';
-import { drawCraftAsset, drawHammer, drawAssetHighlight } from './craftingAssets.js';
-import { partPose, withObjectTransform } from './objectTransform.js';
+} from '../../../shared/crafting/craftingChrome.js';
+import { CRAFT_UI } from '../../../shared/crafting/visualConfig.js';
+import {
+  HAMMER_STORAGE,
+  RACK,
+  benchFrame,
+  MATERIAL_POSES,
+} from '../../../shared/crafting/craftingConfig.js';
+import {
+  drawCraftAsset,
+  drawHammer,
+  drawAssetHighlight,
+} from '../../../shared/crafting/craftingAssets.js';
+import { partPose, withObjectTransform } from '../../../shared/crafting/objectTransform.js';
 import { hammerPose, hammerImagePose } from './hammerInteraction.js';
-import { assetKind, assetLayout, nailVisual, nailHeadPoint } from './assetGeometry.js';
-import { TOOL_VISUALS } from './assetConfig.js';
+import {
+  assetKind,
+  assetLayout,
+  nailVisual,
+  nailHeadPoint,
+} from '../../../shared/crafting/assetGeometry.js';
+import { TOOL_VISUALS } from '../../../shared/crafting/assetConfig.js';
 
 // Three clear invitation pulses, then the quiet continuous required-object glow.
 export function stepGlow(age, reducedMotion = false) {

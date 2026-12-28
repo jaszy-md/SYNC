@@ -1,6 +1,6 @@
 import { SnakeAmbush } from './entranceSnakes.js';
 import { COLLAPSE_END, LOCK_RESTART_DELAY, drawEntranceCollapse } from './entranceCollapse.js';
-import { gateSounds } from '../stage02/gate/gateAudio.js';
+import { gateSounds } from '../../shared/gate/gateAudio.js';
 
 export class EntranceFailure {
   elapsed = 0;

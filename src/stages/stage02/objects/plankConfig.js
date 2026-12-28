@@ -1,8 +1,9 @@
 import { LAND, QUICKSAND } from '../stage02Layout.js';
+import { MATERIAL_WORLD } from '../../../shared/crafting/materialLayout.js';
 
 export const PLANK_WORLD = {
-  materialScale: 0.82,
-  materialGroundY: LAND.lower.y,
+  materialScale: MATERIAL_WORLD.scale,
+  materialGroundY: MATERIAL_WORLD.groundY,
   thickness: 10,
   overlap: 24,
   placement: { turn: 0.3, duration: 0.95, arc: 0.18 },

@@ -1,6 +1,6 @@
-import { benchFrame } from '../stage02/crafting/craftingConfig.js';
+import { benchFrame } from '../../shared/crafting/craftingConfig.js';
 import { polygon } from './egyptAssets.js';
-import { gateSounds } from '../stage02/gate/gateAudio.js';
+import { gateSounds } from '../../shared/gate/gateAudio.js';
 export class EgyptPuzzlePanel {
   constructor(mode, onSolved) {
     this.kind = 'egypt';

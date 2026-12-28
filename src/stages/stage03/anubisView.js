@@ -1,6 +1,6 @@
 import { drawHealthPortrait } from '../../ui/components/healthPortrait.js';
 import { scaleHome, scalePan } from './anubisConfig.js';
-import { drawCloseButton, bevelRect } from '../stage02/crafting/craftingChrome.js';
+import { drawCloseButton, bevelRect } from '../../shared/crafting/craftingChrome.js';
 import { controllerButtons } from '../../core/input.js';
 const grad = (ctx, x, y, h, colors) => {
   const g = ctx.createLinearGradient(x, y, x + h * 0.3, y + h);

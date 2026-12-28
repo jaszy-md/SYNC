@@ -1,9 +1,9 @@
-import { benchFrame, CLOSE, contains } from '../stage02/crafting/craftingConfig.js';
-import { CRAFT_UI } from '../stage02/crafting/visualConfig.js';
+import { benchFrame, CLOSE, contains } from '../../shared/crafting/craftingConfig.js';
+import { CRAFT_UI } from '../../shared/crafting/visualConfig.js';
 import { AnubisBalance } from './anubisBalance.js';
 import { SCALE_ITEMS, ANUBIS, scaleHome, scalePan, balancedSelections } from './anubisConfig.js';
 import { drawAnubisPanel } from './anubisView.js';
-import { gateSounds } from '../stage02/gate/gateAudio.js';
+import { gateSounds } from '../../shared/gate/gateAudio.js';
 export class AnubisPanel {
   constructor(onSolved, items = SCALE_ITEMS) {
     this.kind = 'anubis';

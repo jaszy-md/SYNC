@@ -9,7 +9,7 @@ import {
   CRAFT_ASSETS,
   HAMMER_MOTION as M,
   TOOL_VISUALS,
-} from '../src/stages/stage02/crafting/assetConfig.js';
+} from '../src/shared/crafting/assetConfig.js';
 import {
   assetLayout,
   assetAnchor,
@@ -19,8 +19,8 @@ import {
   nailVisual,
   worldAnchor,
   preloadCraftAssets,
-} from '../src/stages/stage02/crafting/assetGeometry.js';
-import { createCraftParts, HAMMER_STORAGE } from '../src/stages/stage02/crafting/craftingConfig.js';
+} from '../src/shared/crafting/assetGeometry.js';
+import { createCraftParts, HAMMER_STORAGE } from '../src/shared/crafting/craftingConfig.js';
 import {
   hammerPose,
   impactPoint,
@@ -28,7 +28,7 @@ import {
   readyPose,
 } from '../src/stages/stage02/crafting/hammerInteraction.js';
 import { requiredObjects, drawCrafting } from '../src/stages/stage02/crafting/craftingView.js';
-import { drawCraftAsset } from '../src/stages/stage02/crafting/craftingAssets.js';
+import { drawCraftAsset } from '../src/shared/crafting/craftingAssets.js';
 import { WORLD } from '../src/stages/stage02/stage02Layout.js';
 import { placeCraftPart, settleHammer } from '../test-support/crafting.js';
 

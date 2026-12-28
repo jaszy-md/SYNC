@@ -1,3 +1,4 @@
+import { portalOpeningConfig } from '../../shared/portal/portalConfig.js';
 import { PLAYER_WIDTH, PLAYER_HEIGHT } from '../../entities/player/playerConfig.js';
 import { stage01LayoutConfig } from './stage01LayoutConfig.js';
 
@@ -16,7 +17,7 @@ export const stage01Config = {
     lockedMessage: 'Vind eerst mijn geheugenmodule in de wereld. Dan help ik jullie graag verder.',
     unlockMessage: 'Geheugenmodule verbonden! Spreek me aan als jullie vastlopen.',
   },
-  opening: { duration: 1.5 },
+  opening: portalOpeningConfig,
   exitAnimation: { duration: 1.25 },
   spawn: {
     x: 30,

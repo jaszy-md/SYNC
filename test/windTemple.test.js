@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Stage2 } from '../src/stages/stage02/stage02.js';
 import { LAND, WIND_TEMPLE } from '../src/stages/stage02/stage02Layout.js';
-import { AGILITY, STRENGTH } from '../src/stages/stage02/powers/ancientEnergy.js';
+import { AGILITY, STRENGTH } from '../src/shared/powers/ancientEnergy.js';
 import { CHARACTERS } from '../src/entities/player/characters.js';
 import { idle } from '../test-support/stage.js';
 import { TOOL_SLOTS, TOOLS, UNCLOG } from '../src/stages/stage02/windTemple/unclogTask.js';

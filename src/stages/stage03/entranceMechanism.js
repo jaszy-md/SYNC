@@ -1,6 +1,6 @@
 import { ENTRANCE as E } from './foundationLayout.js';
-import { inReach } from '../stage02/gate/forgottenGate.js';
-import { gateSounds } from '../stage02/gate/gateAudio.js';
+import { inReach } from '../../shared/gate/forgottenGate.js';
+import { gateSounds } from '../../shared/gate/gateAudio.js';
 import { EntranceGlyph, GLYPH } from './entranceGlyph.js';
 import { EntranceFailure } from './entranceFailure.js';
 export class EntranceMechanism {

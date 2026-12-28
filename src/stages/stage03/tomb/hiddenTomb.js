@@ -1,8 +1,8 @@
 import { gauntletInstruction, shootInstruction } from '../../../core/input.js';
 import { giveItem, itemOwner, removeItem } from '../../../core/inventory.js';
-import { PortalOpening } from '../../stage01/portalOpening.js';
-import { inReach } from '../../stage02/gate/forgottenGate.js';
-import { gateSounds } from '../../stage02/gate/gateAudio.js';
+import { PortalOpening } from '../../../shared/portal/portalOpening.js';
+import { inReach } from '../../../shared/gate/forgottenGate.js';
+import { gateSounds } from '../../../shared/gate/gateAudio.js';
 import { rect } from '../foundationLayout.js';
 import { destinationFor } from '../stage03Transitions.js';
 import { GauntletBeam } from './gauntletBeam.js';

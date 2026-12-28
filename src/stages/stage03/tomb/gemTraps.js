@@ -1,4 +1,4 @@
-import { gateSounds } from '../../stage02/gate/gateAudio.js';
+import { gateSounds } from '../../../shared/gate/gateAudio.js';
 import { SawBar } from './sawBar.js';
 import { FallingStones, ScarabSwarm } from './trapHazards.js';
 import { CHAMBER as C, LEFT, RIGHT } from './tombLayout.js';

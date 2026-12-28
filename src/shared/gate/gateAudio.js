@@ -1,4 +1,4 @@
-import { gameplayAudio } from '../../../core/audio.js';
+import { gameplayAudio } from '../../core/audio.js';
 
 // Synthesized placeholders (no new audio files). Optional audio never affects gameplay.
 function tone(type, from, to, duration, volume, delay = 0) {

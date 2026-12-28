@@ -1,4 +1,4 @@
-import { AGILITY, STRENGTH } from '../powers/ancientEnergy.js';
+import { AGILITY, STRENGTH } from '../../../shared/powers/ancientEnergy.js';
 
 // Co-op window "Afzuigbuis": Agility's point of view inside the clogged pipe, hanging on
 // Strength's rope. Strength moves the cleaner deeper or back (hold up / down) and has to keep

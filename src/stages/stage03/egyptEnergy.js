@@ -1,7 +1,7 @@
-import { INTRO_TIMING } from '../stage02/powers/ancientEnergy.js';
-import { INTRO_RUNES } from '../stage02/stage02Layout.js';
-import { drawEnergyFlow } from '../stage02/gate/gateView.js';
-import { gateSounds } from '../stage02/gate/gateAudio.js';
+import { INTRO_TIMING } from '../../shared/powers/ancientEnergy.js';
+import { INTRO_RUNES } from '../../shared/gate/gateLayout.js';
+import { drawEnergyFlow } from '../../shared/gate/gateView.js';
+import { gateSounds } from '../../shared/gate/gateAudio.js';
 import { polygon } from './egyptAssets.js';
 export const POWER_STONE = { x: 315, y: 2510, w: 100, h: 90 };
 export const EGYPT_RECEPTION_END = INTRO_TIMING.grant + 5.2;

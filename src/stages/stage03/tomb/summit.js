@@ -1,5 +1,5 @@
 import { gameplayAudio } from '../../../core/audio.js';
-import { gateSounds } from '../../stage02/gate/gateAudio.js';
+import { gateSounds } from '../../../shared/gate/gateAudio.js';
 import { destinationFor } from '../stage03Transitions.js';
 import { SUMMIT as U, TERRACE as T } from './tombLayout.js';
 

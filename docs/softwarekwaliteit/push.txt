@@ -1,0 +1,7 @@
+remote: 
+remote: Create a pull request for 'chore/softwarekwaliteit' on GitHub by visiting:        
+remote:      https://github.com/jaszy-md/SYNC/pull/new/chore/softwarekwaliteit        
+remote: 
+branch 'chore/softwarekwaliteit' set up to track 'origin/chore/softwarekwaliteit'.
+To github.com:jaszy-md/SYNC.git
+ * [new branch]      chore/softwarekwaliteit -> chore/softwarekwaliteit

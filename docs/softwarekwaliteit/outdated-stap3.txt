@@ -1,0 +1,2 @@
+Package  Current  Wanted  Latest  Location           Depended by
+vite       7.3.8   7.3.8   8.4.6  node_modules/vite  SYNC

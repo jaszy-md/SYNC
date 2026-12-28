@@ -1,0 +1,233 @@
+commit f9a7691
+chore(kwaliteit): leg grafroute vast en herstel opmaak en starttests
+
+M	.gitignore
+M	.prettierignore
+A	docs/SYNC-verslagen-bronnen.zip
+M	docs/stage3/README.md
+M	docs/stage3/entrance-glyph/README.md
+M	docs/stage3/revision17/screenshots/01-fall-then-jump-return.json
+M	docs/stage3/revision18/screenshots/02-autoplay-resume.json
+A	docs/stage3/tomb/README.md
+A	docs/verslagen-bronnen/01-technisch-stage-2.md
+A	docs/verslagen-bronnen/02-technisch-stage-3.md
+A	docs/verslagen-bronnen/03-stakeholderfeedback-en-advies.md
+A	docs/verslagen-bronnen/04-analyse.md
+A	docs/verslagen-bronnen/05-package-json-en-tooling.md
+A	docs/verslagen-bronnen/06-autoplay.md
+A	docs/verslagen-bronnen/07-ui-ux.md
+A	docs/verslagen-bronnen/LEESMIJ.md
+M	eslint.config.js
+M	package.json
+A	public/assets/hints/level3-hint.json
+A	public/assets/images/stage03/tomb/chamber-background.png
+A	public/assets/images/stage03/tomb/mummy-front.png
+A	public/assets/images/stage03/tomb/mummy-side.png
+A	public/assets/images/stage03/tomb/sarcophagus-base.png
+A	public/assets/images/stage03/tomb/sarcophagus-lid.png
+A	public/assets/images/stage03/tomb/sun-staff.png
+A	public/assets/level5/deur.mp4
+A	public/assets/level5/level5.json
+A	public/assets/level5/wereld.jpg
+A	public/assets/level5/wereld.mp4
+A	public/assets/sounds/jump-soft.txt
+A	public/assets/sounds/jump-soft.wav
+D	public/assets/sounds/jump.flac
+A	public/assets/sounds/pot-break.txt
+A	public/assets/sounds/pot-break.wav
+M	scripts/capture-stage3.mjs
+M	scripts/dev-stage.mjs
+M	src/core/audio.js
+M	src/core/gameState.js
+M	src/core/input.js
+A	src/core/inventory.js
+M	src/main.js
+A	src/stages/stage03/desertLife.js
+M	src/stages/stage03/egyptPowerPresentation.js
+M	src/stages/stage03/egyptPowers.js
+A	src/stages/stage03/entranceCollapse.js
+M	src/stages/stage03/entranceFailure.js
+A	src/stages/stage03/entranceHare.js
+M	src/stages/stage03/foundationAutoplay.js
+M	src/stages/stage03/foundationEntranceView.js
+M	src/stages/stage03/foundationLayout.js
+M	src/stages/stage03/foundationView.js
+M	src/stages/stage03/pyramidAtmosphere.js
+M	src/stages/stage03/pyramidDoorway.js
+A	src/stages/stage03/pyramidTip.js
+M	src/stages/stage03/scalesOfAnubis.js
+M	src/stages/stage03/stage03.js
+M	src/stages/stage03/stage03Transitions.js
+A	src/stages/stage03/tomb/gauntletBeam.js
+A	src/stages/stage03/tomb/gauntletView.js
+A	src/stages/stage03/tomb/gemChest.js
+A	src/stages/stage03/tomb/gemTraps.js
+A	src/stages/stage03/tomb/gemView.js
+A	src/stages/stage03/tomb/hangingStoneView.js
+A	src/stages/stage03/tomb/hiddenTomb.js
+A	src/stages/stage03/tomb/mummyBoss.js
+A	src/stages/stage03/tomb/mummyView.js
+A	src/stages/stage03/tomb/pots.js
+A	src/stages/stage03/tomb/potsView.js
+A	src/stages/stage03/tomb/riddle.js
+A	src/stages/stage03/tomb/riddleView.js
+A	src/stages/stage03/tomb/sawBar.js
+A	src/stages/stage03/tomb/summit.js
+A	src/stages/stage03/tomb/summitView.js
+A	src/stages/stage03/tomb/tombAutoplay.js
+A	src/stages/stage03/tomb/tombImages.js
+A	src/stages/stage03/tomb/tombLayout.js
+A	src/stages/stage03/tomb/tombStaff.js
+A	src/stages/stage03/tomb/tombView.js
+A	src/stages/stage03/tomb/trapHazards.js
+A	src/stages/stage03/tomb/trapHazardsView.js
+M	src/ui/components/healthPortrait.js
+A	src/ui/components/itemHolder.js
+M	src/ui/controlHints.js
+M	src/ui/egyptSurround.js
+M	src/ui/egyptTheme.css
+M	src/ui/facilityHud.css
+M	src/ui/facilityHud.js
+M	src/ui/facilityHudView.js
+A	src/ui/level5Access.js
+M	src/ui/screens/controlsScreen.js
+M	src/ui/screens/egyptEndingScreen.js
+M	src/ui/stageBriefings.js
+M	src/ui/ui.js
+A	src/ui/worldGate.js
+M	test/audio.test.js
+M	test/controllers.test.js
+M	test/devStageLauncher.test.js
+M	test/stage03Anubis.test.js
+M	test/stage03EmptyLayout.test.js
+M	test/stage03Ending.test.js
+M	test/stage03EntranceChoices.test.js
+A	test/stage03Tomb.test.js
+commit 3d87473
+chore(packages): werk dependencies bij en leg Node-versie vast
+
+M	.gitignore
+A	.nvmrc
+M	.prettierignore
+M	eslint.config.js
+M	package-lock.json
+M	package.json
+commit a3c452f
+test(coverage): voeg Node-dekkingsrapport toe
+
+M	package.json
+commit 4b4094f
+chore(hooks): controleer gestagede code voor iedere commit
+
+A	.husky/pre-commit
+M	package-lock.json
+M	package.json
+commit 4d6cfbe
+chore(dependabot): controleer npm en GitHub Actions wekelijks
+
+A	.github/dependabot.yml
+commit a287573
+refactor(stages): isoleer gedeelde modules en verbied kruisimports
+
+M	eslint.config.js
+M	scripts/capture-stage3.mjs
+M	src/main.js
+R100	src/stages/stage02/crafting/assetConfig.js	src/shared/crafting/assetConfig.js
+R097	src/stages/stage02/crafting/assetGeometry.js	src/shared/crafting/assetGeometry.js
+R100	src/stages/stage02/crafting/craftingAssets.js	src/shared/crafting/craftingAssets.js
+R098	src/stages/stage02/crafting/craftingChrome.js	src/shared/crafting/craftingChrome.js
+R096	src/stages/stage02/crafting/craftingConfig.js	src/shared/crafting/craftingConfig.js
+A	src/shared/crafting/materialLayout.js
+R100	src/stages/stage02/crafting/objectTransform.js	src/shared/crafting/objectTransform.js
+R100	src/stages/stage02/crafting/visualConfig.js	src/shared/crafting/visualConfig.js
+R098	src/stages/stage02/gate/forgottenGate.js	src/shared/gate/forgottenGate.js
+R094	src/stages/stage02/gate/gateAssets.js	src/shared/gate/gateAssets.js
+R097	src/stages/stage02/gate/gateAudio.js	src/shared/gate/gateAudio.js
+A	src/shared/gate/gateLayout.js
+R099	src/stages/stage02/gate/gateView.js	src/shared/gate/gateView.js
+A	src/shared/portal/portalConfig.js
+R094	src/stages/stage01/portalOpening.js	src/shared/portal/portalOpening.js
+R097	src/stages/stage02/powers/ancientEnergy.js	src/shared/powers/ancientEnergy.js
+M	src/stages/stage01/stage01.js
+M	src/stages/stage01/stage01Config.js
+M	src/stages/stage02/crafting/craftingView.js
+M	src/stages/stage02/crafting/dragPlacement.js
+M	src/stages/stage02/crafting/hammerEquipment.js
+M	src/stages/stage02/crafting/hammerInteraction.js
+M	src/stages/stage02/crafting/plankCrafting.js
+M	src/stages/stage02/maze/diamondMaze.js
+M	src/stages/stage02/maze/mazeView.js
+M	src/stages/stage02/objects/plank.js
+M	src/stages/stage02/objects/plankConfig.js
+M	src/stages/stage02/stage02.js
+M	src/stages/stage02/stage02Autoplay.js
+M	src/stages/stage02/stage02Layout.js
+M	src/stages/stage02/windTemple/unclogTask.js
+M	src/stages/stage02/windTemple/unclogView.js
+M	src/stages/stage02/windTemple/windTemple.js
+M	src/stages/stage02/windTemple/windTempleView.js
+M	src/stages/stage03/anubisPanel.js
+M	src/stages/stage03/anubisView.js
+M	src/stages/stage03/diamondChamber.js
+M	src/stages/stage03/egyptEnergy.js
+M	src/stages/stage03/egyptPuzzlePanel.js
+M	src/stages/stage03/entranceFailure.js
+M	src/stages/stage03/entranceGlyph.js
+M	src/stages/stage03/entranceLeverView.js
+M	src/stages/stage03/entranceMechanism.js
+M	src/stages/stage03/entrancePuzzle.js
+M	src/stages/stage03/entranceSnakes.js
+M	src/stages/stage03/pyramidPuzzles.js
+M	src/stages/stage03/scalesOfAnubis.js
+M	src/stages/stage03/stage03.js
+M	src/stages/stage03/sunStaff.js
+M	src/stages/stage03/tomb/gauntletBeam.js
+M	src/stages/stage03/tomb/gemChest.js
+M	src/stages/stage03/tomb/gemTraps.js
+M	src/stages/stage03/tomb/hiddenTomb.js
+M	src/stages/stage03/tomb/mummyBoss.js
+M	src/stages/stage03/tomb/pots.js
+M	src/stages/stage03/tomb/sawBar.js
+M	src/stages/stage03/tomb/summit.js
+M	src/stages/stage03/tomb/tombStaff.js
+M	src/stages/stage03/tomb/trapHazards.js
+M	src/ui/craftingInput.js
+M	test-support/crafting-preview.html
+M	test-support/crafting.js
+M	test-support/craftingPilot.js
+A	test/architecture.test.js
+M	test/craftingV3.test.js
+M	test/craftingV4.test.js
+M	test/craftingV5.test.js
+M	test/craftingV6.test.js
+M	test/craftingV7.test.js
+M	test/diamondMaze.test.js
+M	test/forgottenGate.test.js
+M	test/plankCrafting.test.js
+M	test/stage02.test.js
+M	test/windTemple.test.js
+commit 6842e56
+feat(deploy): bereid Fontys-upload onder sync voor
+
+M	.github/workflows/ci.yml
+M	index.html
+A	src/core/assetUrl.js
+M	src/core/audio.js
+M	src/entities/player/characters.js
+M	src/shared/crafting/assetConfig.js
+M	src/shared/gate/gateAssets.js
+M	src/stages/stage01/facilityView.js
+M	src/stages/stage01/stage01Assets.js
+M	src/stages/stage01/stage01CombatConfig.js
+M	src/stages/stage02/stage02.js
+M	src/stages/stage03/tomb/pots.js
+M	src/stages/stage03/tomb/tombImages.js
+M	src/ui/components/itemHolder.js
+M	src/ui/level5Access.js
+M	src/ui/sharedAssets.js
+A	test/assetUrl.test.js
+A	vite.config.js
+commit c6a1bf3
+docs(werkwijze): beschrijf kwaliteit en automatische deployment
+
+M	README.md

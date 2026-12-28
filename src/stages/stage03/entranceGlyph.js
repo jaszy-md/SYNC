@@ -85,16 +85,15 @@ export class EntranceGlyph {
     const p = s.players[0];
     return p.grounded && !s.respawns[0]?.active && inReach(p, GLYPH.frame, 35);
   }
+  atDoor(s) {
+    const p = s.players[0];
+    return p.grounded && !s.respawns[0]?.active && inReach(p, GLYPH.interaction, 22);
+  }
   canRead(s) {
     return s.powers.granted && s.powers.definitions[0].id === 'ancient-knowledge';
   }
   near(s) {
-    const p = s.players[0];
-    return (
-      p.grounded &&
-      !s.respawns[0]?.active &&
-      (inReach(p, GLYPH.interaction, 22) || (this.phase === 'slide' && inReach(p, GLYPH.frame, 35)))
-    );
+    return this.atDoor(s) || (this.phase === 'slide' && this.atPanel(s));
   }
   close(manual = true) {
     this.visible = false;
@@ -248,6 +247,21 @@ export class EntranceGlyph {
       }
     }
     if (this.approaching) return;
+    // Back at the door the reader may always change the choice, also without the lever.
+    if (
+      this.phase === 'slide' &&
+      inputs[0]?.interact &&
+      this.canRead(s) &&
+      this.atDoor(s) &&
+      !this.atPanel(s)
+    ) {
+      this.phase = 'choose';
+      this.autoOpen = false;
+      this.visible = true;
+      this.revealAge = 0;
+      this.repeat = 0.2;
+      return;
+    }
     const inPosition = this.phase === 'slide' ? this.atPanel(s) : this.near(s);
     if (!this.canRead(s) || !inPosition || (this.phase === 'slide' && this.charge <= 0)) {
       this.close(false);

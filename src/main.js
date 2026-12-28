@@ -3,13 +3,15 @@ import { createFacilityHud } from './ui/facilityHud.js';
 import './ui/facilityHud.css';
 import './ui/jungleTheme.css';
 import './ui/egyptTheme.css';
-import { State, GameState } from './core/gameState.js';
+import { State, GameState, createSessionState } from './core/gameState.js';
 import { InputManager, interactionBindings } from './core/input.js';
 import { CHARACTERS } from './entities/player/characters.js';
 import { preloadCharacterSprites, preloadImage } from './entities/player/characterAssets.js';
 import { BLASTER_GUN_SPRITE } from './stages/stage01/stage01CombatConfig.js';
 import { STAGE2_BACKGROUND } from './stages/stage02/stage02.js';
-import { StageManager } from './core/stageManager.js';
+import { AVAILABLE_STAGES, StageManager } from './core/stageManager.js';
+import { clearRun, readRun, saveRun } from './core/savedRun.js';
+import { destinationFor } from './stages/stage03/stage03Transitions.js';
 import { createUI } from './ui/ui.js';
 import { preloadTravelerSprites } from './ui/menuTravelers.js';
 import { gameplayAudio, homepageMusic } from './core/audio.js';
@@ -41,6 +43,7 @@ const state = new GameState(() => {
   input.clear();
   ui.render();
   hud.sync(state.current);
+  remember();
 });
 const hud = createFacilityHud({ state, getStage: () => stage, returnToWorld });
 const craftingInput = bindCraftingInput(
@@ -51,12 +54,30 @@ const craftingInput = bindCraftingInput(
   () => input.pressed.delete('Escape'),
 );
 if (import.meta.hot) import.meta.hot.dispose(() => craftingInput.destroy());
+// A test command (npm run stage3:kist etc.) opens at its own point; a refresh continues from there.
+const devLaunch = import.meta.env.DEV ? import.meta.env.SYNC_DEV_LAUNCH : undefined;
+const launch = devLaunch?.id ?? null;
 let starting = false;
-async function start(stageId) {
+// Saves on every pause or screen change and when the page closes, so a refresh can continue.
+function remember() {
+  // While a stage loads, the screen before it is no longer the place to continue.
+  if (starting && state.current !== State.PLAYING) return;
+  const inStage = [State.PLAYING, State.PAUSED, State.MAP].includes(state.current);
+  const position = inStage
+    ? { view: 'stage', stageId: stage.id, progress: stage.saveProgress() }
+    : ui.between;
+  if (position) saveRun({ ...position, selected, session: manager.session, launch });
+  else clearRun();
+}
+async function start(stageId, saved) {
   gameplayAudio.unlock();
   if (starting) return;
   starting = true;
   const startingState = state.current;
+  // Refreshing while the stage still loads must open the stage, not the screen before it.
+  const session = stageId === 1 ? createSessionState() : manager.session;
+  if (!saved && !devLaunch?.at)
+    saveRun({ view: 'stage', stageId, progress: {}, selected, session, launch });
   const characters = selected.map((i) => CHARACTERS[i]);
   try {
     await Promise.all([
@@ -70,9 +91,13 @@ async function start(stageId) {
     if (state.current !== startingState) return;
     input.clear();
     accumulator = 0;
-    stage = stageId === 1 ? manager.newRun(stageId, characters) : manager.load(stageId, characters);
+    stage = saved
+      ? manager.resume(saved, characters)
+      : stageId === 1
+        ? manager.newRun(stageId, characters)
+        : manager.load(stageId, characters);
     // Dev-only shortcut (npm run stage2:gate etc.); never present in production builds.
-    if (import.meta.env.DEV && devLaunch?.at && stageId === devLaunch.stageId)
+    if (import.meta.env.DEV && !saved && devLaunch?.at && stageId === devLaunch.stageId)
       stage.devSkip?.(devLaunch.at);
     stage.opening = new PortalOpening();
     hud.reset();
@@ -80,6 +105,7 @@ async function start(stageId) {
     state.set(State.PLAYING);
   } finally {
     starting = false;
+    remember();
   }
 }
 function resume() {
@@ -281,11 +307,28 @@ function frame(time) {
   requestAnimationFrame(frame);
 }
 document.querySelector('#app').hidden = false;
-const devLaunch = import.meta.env.DEV ? import.meta.env.SYNC_DEV_LAUNCH : undefined;
-if (devLaunch) {
+async function continueRun(run) {
+  selected.splice(0, 2, ...run.selected);
+  try {
+    if (run.view === 'stage') return await start(run.stageId, run);
+    manager.session = run.session;
+    if (run.view === 'intro') ui.prepareStage(run.stageId);
+    else ui.prepareDestination(destinationFor(run.route, run.session));
+  } catch (error) {
+    // A save that does not fit must never block the game.
+    console.warn('Verdergaan is mislukt; het spel begint opnieuw.', error);
+    clearRun();
+    manager.session = createSessionState();
+    state.set(State.MENU);
+  }
+}
+const savedRun = readRun({ stages: AVAILABLE_STAGES, characterCount: CHARACTERS.length, launch });
+if (savedRun) void continueRun(savedRun);
+else if (devLaunch) {
   for (const gem of devLaunch.gems) manager.session.gems[gem] = true;
   // A skip point (npm run stage2:portal etc.) opens straight into the game with the default characters.
   if (devLaunch.at) start(devLaunch.stageId);
   else ui.prepareStage(devLaunch.stageId);
 } else ui.render();
+window.addEventListener('pagehide', remember);
 requestAnimationFrame(frame);

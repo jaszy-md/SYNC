@@ -14,6 +14,13 @@ export class StageManager {
     this.current = new Stage(characters, Math.random, this.session);
     return this.current;
   }
+  // Continues a saved run: the last finished task counts, an unfinished one starts again.
+  resume({ stageId, session, progress }, characters) {
+    this.session = session;
+    const stage = this.load(stageId, characters);
+    stage.restoreProgress(progress);
+    return stage;
+  }
   newRun(id, characters) {
     this.session = createSessionState();
     return this.load(id, characters);

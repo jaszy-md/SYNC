@@ -149,14 +149,15 @@ export const stage01LayoutConfig = {
       height: 44,
     },
     symbolBlocks: {
-      startX: 205,
+      startX: 201,
       y: 566,
-      spacing: 65,
+      spacing: 72,
+      reach: 28, // Player center to robot center; below half the spacing, so zones never overlap.
       width: 44,
       height: 34,
     },
     symbolProgress: {
-      x: 280,
+      x: 285,
       y: 511,
     },
     guard: {

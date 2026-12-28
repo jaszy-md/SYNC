@@ -741,6 +741,12 @@ export function createUI({
     closePanel,
     prepareStage,
     prepareDestination,
+    // Between two stages: the stage whose intro is open, or the route behind Stage 3.
+    get between() {
+      if (![State.SETUP, State.STAGE_COMPLETE].includes(state.current)) return null;
+      if (destination) return { view: 'destination', stageId: 3, route: destination.route };
+      return setupStage > 1 ? { view: 'intro', stageId: setupStage } : null;
+    },
     navigate({ direction, confirm, back, menu }) {
       if (direction || confirm) screen.classList.toggle('navigating', true);
       if (panel === 'controllers') refreshPads();

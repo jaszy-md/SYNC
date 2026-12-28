@@ -6,12 +6,10 @@ export const stage01Config = {
   width: 1200,
   height: 660,
   enemies: { guardsEnabled: true },
-  interactionHintOffsetY: 30,
   interactionVisuals: {
     robotSize: 86,
     terminalSize: 110,
     spriteHeightRatio: 0.92,
-    chargeHintHeight: 40,
   },
   hints: {
     lockedMessage: 'Vind eerst mijn geheugenmodule in de wereld. Dan help ik jullie graag verder.',

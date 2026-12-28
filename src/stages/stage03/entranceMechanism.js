@@ -31,13 +31,6 @@ export class EntranceMechanism {
     if (!this.glyph.solved) {
       this.activePlayers = [helperNear && !!inputs[1]?.interact, false];
       this.moving = false;
-      if (
-        available(0, GLYPH.interaction) &&
-        inputs[0]?.interact &&
-        !this.glyph.visible &&
-        this.glyph.charge <= 0.15
-      )
-        s.say(0, 'Blijf de blauwe hendel pompen, dan kan ik de tekens verschuiven.');
       return;
     }
     this.activePlayers = [false, available(1, E.wheel) && !!inputs[1]?.interactHeld];

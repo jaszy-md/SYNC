@@ -1,4 +1,5 @@
 import { drawSpeechBubble } from '../../../ui/components/speechBubble.js';
+import { tipLift } from '../../../ui/controlHints.js';
 import { near, overlaps } from '../../../core/physics/collision.js';
 import { moveBody } from '../../../core/physics/movement.js';
 import { stage01LayoutConfig } from '../stage01LayoutConfig.js';
@@ -289,7 +290,9 @@ export class EnergyBlaster {
     }
     for (const player of this.stage.players) {
       const bubble = this.speech.get(player.id);
-      if (bubble) drawSpeechBubble(ctx, player, bubble.text, bubble.opacity, stage01Config);
+      if (!bubble) continue;
+      const anchor = { ...player, y: player.y - tipLift(this.stage, player.id) };
+      drawSpeechBubble(ctx, anchor, bubble.text, bubble.opacity, stage01Config);
     }
     ctx.restore();
   }

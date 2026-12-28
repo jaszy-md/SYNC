@@ -90,7 +90,7 @@ for (const previousGems of [false, true])
     assert.ok(s.players.every((p) => p.y + p.h === 2600));
     assert.ok(s.health.every((h) => h.value === 4));
   });
-test('stopping autoplay preserves the run and waits for unfinished power dialogue before releasing movement', () => {
+test('stopping autoplay preserves the run and gives movement back at once, also during the power dialogue', () => {
   const s = new Stage3(CHARACTERS.slice(0, 2));
   s.startAutoplay();
   s.opening?.update(10);
@@ -100,12 +100,9 @@ test('stopping autoplay preserves the run and waits for unfinished power dialogu
   s.stopAutoplay();
   s.update(DT, [{ move: -1 }, {}]);
   assert.equal(s.autoplay, null);
-  assert.equal(s.energy.locked, true);
-  assert.equal(s.players[0].x, x);
-  while (s.energy.locked) s.update(DT, [{}, {}]);
-  const after = s.players[0].x;
-  s.update(DT, [{ move: -1 }, {}]);
-  assert.ok(s.players[0].x < after);
+  assert.equal(s.energy.state, 'channel');
+  for (let i = 0; i < 30; i++) s.update(DT, [{ move: -1 }, {}]);
+  assert.ok(s.players[0].x < x);
   assert.ok(s.time > t);
 });
 

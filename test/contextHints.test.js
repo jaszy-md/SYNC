@@ -6,68 +6,92 @@ import {
   getStage01Hint,
 } from '../src/stages/stage01/hints/stage01Hints.js';
 import { interactionBindings } from '../src/core/input.js';
-import { drawControlHints } from '../src/ui/controlHints.js';
+import { CHARACTERS } from '../src/entities/player/characters.js';
+import { drawControlHints, headTop, TIP } from '../src/ui/controlHints.js';
 import { stage01Config } from '../src/stages/stage01/stage01Config.js';
 import { makeStage, placeAt, moveAway, solveSymbols } from '../test-support/stage.js';
 import { energyPuzzleConfig } from '../src/stages/stage01/puzzles/energyPuzzle/energyPuzzleConfig.js';
 const hints = (stage) => getStage01ControlHints(stage, interactionBindings([null, null]));
 
-test('shared hints render single-key circles and longer pills using only the current label', () => {
-  const stage = { time: 0 };
-  const players = [{ id: 0 }, { id: 1 }];
-  const grip = { x: 377, y: 445, w: 0, h: 0 };
+const recorder = () => {
   const calls = [];
   const ctx = new Proxy(
     { canvas: { width: 1200 }, measureText: (label) => ({ width: label.length * 6 }) },
-    {
-      get: (target, key) => target[key] ?? ((...args) => calls.push([key, ...args])),
-    },
+    { get: (target, key) => target[key] ?? ((...args) => calls.push([key, ...args])) },
   );
-  const draw = (bindings) =>
+  return { ctx, calls, texts: () => calls.filter(([n]) => n === 'fillText').map(([, t]) => t) };
+};
+const playersAt = (...xs) =>
+  xs.map((x, id) => ({ id, x, y: 444, w: 28, h: 56, character: CHARACTERS[id] }));
+
+test('control tips draw one current key per player, round for controllers, and fade out', () => {
+  const stage = { time: 0 };
+  const players = playersAt(200, 600);
+  const { ctx, calls, texts } = recorder();
+  const draw = (bindings) => {
+    stage.time += 0.05;
+    calls.length = 0;
+    // Two objects in reach still give a single tip.
     drawControlHints(
       ctx,
       stage,
-      bindings.map((binding, id) => ({
-        object: grip,
-        player: players[id],
-        binding,
-        align: 'left',
-      })),
+      bindings.flatMap((binding, id) => [
+        { player: players[id], binding, object: 'a' },
+        { player: players[id], binding, object: 'b' },
+      ]),
     );
+  };
   draw(interactionBindings([null, null]));
-  stage.time += 0.05;
   draw(interactionBindings([null, null]));
-  assert.deepEqual(
-    calls.filter(([name]) => name === 'fillText').map(([, label]) => label),
-    ['E', 'Enter'],
-  );
-  assert.ok(calls.some(([name, x, y, r]) => name === 'arc' && x === 0 && y === 0 && r === 11));
-  assert.ok(calls.some(([name, , , , h, r]) => name === 'roundRect' && h === 22 && r === 11));
-  assert.ok(
-    calls.filter(([name]) => name === 'translate').every(([, x, y]) => x < grip.x && y < grip.y),
-  );
-  calls.length = 0;
-  stage.time += 0.05;
+  assert.deepEqual(texts(), ['E', 'Enter']);
+  assert.ok(calls.some(([name]) => name === 'roundRect'));
+  assert.ok(!calls.some(([name]) => name === 'arc'));
   draw(interactionBindings([0, null], null, new Map([[0, { id: 'DualSense' }]])));
-  assert.deepEqual(
-    calls.filter(([name]) => name === 'fillText').map(([, label]) => label),
-    ['□', 'Enter'],
-  );
+  assert.ok(texts().includes('□'));
   assert.ok(calls.some(([name]) => name === 'arc'));
-  calls.length = 0;
-  stage.time += 0.01;
   draw([]);
-  assert.ok(
-    calls.some(([name]) => name === 'fillText'),
-    'fade-out still paints on the first frame',
-  );
-  for (let i = 0; i < 3; i++) {
-    stage.time += 0.05;
-    draw([]);
+  assert.ok(texts().length, 'fade-out still paints on the first frame');
+  for (let i = 0; i < 4; i++) draw([]);
+  assert.deepEqual(texts(), []);
+});
+
+test('the tip keeps one distance to the head: walking, crouching, shrunk, and beside a partner', () => {
+  const [binding] = interactionBindings([null, null]);
+  const tipOf = (player, others = []) => {
+    const stage = { time: 0 };
+    const { ctx, calls } = recorder();
+    for (let i = 0; i < 5; i++) {
+      stage.time += 0.05;
+      calls.length = 0;
+      drawControlHints(
+        ctx,
+        stage,
+        [player, ...others].map((p) => ({ player: p, binding })),
+      );
+    }
+    // The first translate of each tip is the point right above the head.
+    return calls.filter(([name]) => name === 'translate').filter((_, i) => i % 2 === 0);
+  };
+  const [player, partner] = playersAt(300, 310);
+  for (const change of [{}, { x: 700 }, { y: 200 }, { y: 468, h: 32 }, { y: 478, h: 22 }]) {
+    const p = { ...player, ...change };
+    const [, x, y] = tipOf(p)[0];
+    assert.equal(x, p.x + 14);
+    assert.ok(Math.abs(headTop(p) - y - TIP.gap) < 1e-9);
   }
-  calls.length = 0;
-  draw([]);
-  assert.ok(!calls.some(([name]) => name === 'fillText'));
+  const xs = [
+    ...new Set(
+      tipOf(player, [partner])
+        .map(([, x]) => x)
+        .filter((x) => x > 100),
+    ),
+  ];
+  assert.ok(
+    Math.abs(xs[0] - xs[1]) >= TIP.size,
+    'tips of players who stand together do not overlap',
+  );
+  // Near the edge of the screen the tip stays fully visible.
+  assert.ok(tipOf({ ...player, x: 0 })[0][1] >= TIP.size / 2);
 });
 
 test('symbol hints require range and the correct role and disappear after completion', () => {

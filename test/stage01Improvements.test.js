@@ -74,6 +74,33 @@ test('clue replaces only confirmed symbols with green checks and preserves them 
   assert.ok(screen().every(({ value, color }) => value === '✓' && color === '#64ef92'));
 });
 
+test('only the robot right in front of the operator can be selected', () => {
+  const stage = makeStage(),
+    [reader, operator] = stage.players,
+    puzzle = stage.symbolPuzzle,
+    blocks = puzzle.symbolBlocks;
+  placeAt(reader, puzzle.clue);
+  stage.interact(reader);
+  placeAt(operator, blocks[0]);
+  const middle = (block) => block.x + block.w / 2,
+    seen = new Set();
+  for (let x = middle(blocks[0]) - 60; x <= middle(blocks[2]) + 60; x++) {
+    operator.x = x - operator.w / 2;
+    const target = puzzle.interact(operator, stage.players, true),
+      near = blocks.filter((block) => Math.abs(middle(block) - x) <= 28);
+    assert.ok(near.length <= 1, 'zones never overlap');
+    assert.equal(target, near[0] ?? null);
+    assert.equal(puzzle.selectedBlock(stage.players), target, 'glow, tip and button agree');
+    seen.add(target);
+  }
+  assert.equal(seen.size, 4, 'three robots and the space between them');
+  const first = blocks.find((block) => block.symbol === puzzle.code[0]);
+  placeAt(operator, first);
+  stage.interact(operator);
+  assert.equal(first.state, 'ON');
+  assert.equal(puzzle.selectedBlock(stage.players), null, 'a confirmed robot is finished');
+});
+
 test('hint trigger has no diamond, question mark or label renderer', () => {
   const stage = makeStage();
   stage.requestHint();

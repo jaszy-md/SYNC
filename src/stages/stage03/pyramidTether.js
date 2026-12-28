@@ -33,7 +33,6 @@ export class PyramidTether {
     if (
       s.doorTransition ||
       s.opening?.active ||
-      s.energy.locked ||
       s.respawnView ||
       s.respawns.some((r) => r?.active)
     ) {

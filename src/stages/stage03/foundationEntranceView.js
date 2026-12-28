@@ -3,6 +3,7 @@ import { drawDoorFrame, drawDoorway } from './pyramidDoorway.js';
 import { ENTRANCE as E } from './foundationLayout.js';
 import { drawEntranceGlyph, drawDoorChoice } from './entranceGlyphView.js';
 import { ENTRANCE_SYMBOLS, drawEntranceSymbol } from './entranceSymbols.js';
+import { drawLeverChannel } from './entranceHints.js';
 import { doorSymbolPoint } from './entranceGlyph.js';
 function drawWheelLock(ctx, e, x) {
   if (e.done || e.glyph.solvedAge > 0.6) return;
@@ -77,6 +78,22 @@ export function drawEntrance(ctx, s) {
       true,
     );
     ctx.restore();
+    // The confirmed sign keeps a ring: turning while it waits for the lever, closed when active.
+    if (e.done || e.glyph.phase !== 'slide' || i !== e.glyph.selected) return;
+    const powered = e.glyph.solved || e.glyph.charge > 0;
+    ctx.save();
+    ctx.strokeStyle = powered ? '#83e6ee' : '#ffe0a0';
+    ctx.shadowColor = ctx.strokeStyle;
+    ctx.shadowBlur = 8;
+    ctx.lineWidth = 2;
+    if (!powered) {
+      ctx.setLineDash([5, 4]);
+      ctx.lineDashOffset = s.motion?.matches ? 0 : -s.time * 14;
+    }
+    ctx.beginPath();
+    ctx.arc(doorSymbolPoint(i).x, gate.y + 29, 16, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
   });
   const wheelX = E.wheel.x + E.wheel.w / 2,
     chainY = E.roof.y - 38,
@@ -128,6 +145,7 @@ export function drawEntrance(ctx, s) {
   }
   ctx.restore();
   drawWheelLock(ctx, e, wheelX);
+  drawLeverChannel(ctx, s);
   drawEntranceLever(ctx, s);
   if (e.moving) {
     ctx.fillStyle = '#eed39899';

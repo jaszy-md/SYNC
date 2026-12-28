@@ -6,7 +6,7 @@ import { createSessionState } from '../../core/gameState.js';
 import { drawHealth } from '../../ui/components/healthPortrait.js';
 import { drawSpeechBubble } from '../../ui/components/speechBubble.js';
 import { drawTaskBanner, taskLabel } from '../../ui/components/taskBanner.js';
-import { drawControlHints } from '../../ui/controlHints.js';
+import { drawControlHints, tipLift } from '../../ui/controlHints.js';
 import { getCharacterImage } from '../../entities/player/characterAssets.js';
 import { drawJungle } from './jungleView.js';
 import {
@@ -103,13 +103,6 @@ const LINE_MIN_TIME = 1.6;
 const LINE_TIME_PER_CHAR = 0.045;
 const DEMO_HOLD = 1.1;
 const ease = (t) => t * t * (3 - 2 * t);
-// Fixed anchor for the rune's key hint (drawn 72px above its y), diagonally above the stone.
-const RUNE_HINT = {
-  x: WIND_TEMPLE.rune.x + WIND_TEMPLE.rune.w + 4,
-  y: WIND_TEMPLE.rune.y + 64,
-  w: 0,
-  h: 0,
-};
 const lockedInput = (input) => ({
   ...input,
   move: 0,
@@ -349,11 +342,17 @@ export class Stage2 {
     this.progress.secretPart1 = true;
   }
 
+  // In the gate or maze, and after the crossing as long as the diamond is missing: skipping
+  // onwards must never pass the secret task without its reward.
+  get inSecretTask() {
+    if (this.section !== 'crossing') return true;
+    return this.plank.safeCheckpoint && !this.progress.secretPart2 && !this.session.gems.green;
+  }
+
   // Pause menu: the task that skipTask() completes, or null when there is nothing to skip.
   get currentTask() {
     if (this.complete || this.temple.doneAt !== null) return null;
-    if (this.section === 'gate') return 'de vergeten poort';
-    if (this.section === 'maze') return 'het diamantdoolhof';
+    if (this.inSecretTask) return 'de secret task, met diamant';
     if (!this.plank.safeCheckpoint) return 'over het drijfzand';
     return this.temple.unclogged ? 'omhoog naar het portaal' : 'de luchtbuis schoonmaken';
   }
@@ -361,13 +360,12 @@ export class Stage2 {
   skipTask() {
     if (!this.currentTask) return;
     this.stopAutoplay();
-    if (this.section === 'gate') {
+    // The gate and the maze behind it are one secret task.
+    if (this.inSecretTask) {
+      this.clearMovement();
       this.solveGate();
-      this.enterMaze();
-      return;
-    }
-    if (this.section === 'maze') {
       this.returnToBridge('won');
+      this.session.gems.green = true;
       return;
     }
     const crossed = this.plank.safeCheckpoint;
@@ -412,6 +410,41 @@ export class Stage2 {
   skipStage() {
     this.stopAutoplay();
     this.session.gems.green = true;
+  }
+
+  // What a refresh keeps: finished tasks and the part of the stage where the players are.
+  saveProgress() {
+    return {
+      section: this.section,
+      powers: this.powers.granted,
+      crossed: this.plank.safeCheckpoint,
+      gate: this.progress.secretPart1,
+      diamond: this.session.gems.green || this.progress.secretPart2,
+      unclogged: this.temple.unclogged,
+    };
+  }
+
+  restoreProgress({ section, powers, crossed, gate, diamond, unclogged }) {
+    if (powers) {
+      this.powers.granted = true;
+      this.energy.state = 'done';
+    }
+    if (crossed) {
+      this.finishCrossing();
+      this.task1At = -Infinity;
+    }
+    if (gate) this.solveGate();
+    if (diamond) {
+      this.progress.secretPart2 = true;
+      this.session.gems.green = true;
+    }
+    if (unclogged) {
+      this.temple.unclogged = true;
+      this.temple.unclog.done = true;
+    }
+    if (section === 'maze') this.enterMaze();
+    else if (section === 'gate') this.enterGate();
+    else if (crossed || gate) this.returnToBridge('left');
   }
 
   // Dev-only test shortcuts, called by npm run stage2:<point>. Never used in normal play.
@@ -880,7 +913,7 @@ export class Stage2 {
         return [];
       }
       this.vineHints.add(player);
-      return [{ player, object: this.vine.grip, binding, align: 'left' }];
+      return [{ player, binding }];
     });
   }
 
@@ -939,8 +972,7 @@ export class Stage2 {
       const target = this.temple.target(player);
       if (!binding || this.respawns[player.id] || this.temple.frozen(player.id)) return [];
       if (!target || !this.temple.canUse(player.id, target)) return [];
-      // The rune's key sits diagonally above its right edge, not above the player.
-      return [{ player, object: target === 'rune' ? RUNE_HINT : player, binding }];
+      return [{ player, binding }];
     });
   }
 
@@ -963,7 +995,7 @@ export class Stage2 {
       const target = this.gate.target(player);
       if (!binding || this.respawns[player.id] || this.gate.frozen(player.id)) return [];
       if (!target || !this.gate.canUse(player.id, target)) return [];
-      return [{ player, object: player, binding }];
+      return [{ player, binding }];
     });
   }
 
@@ -972,7 +1004,9 @@ export class Stage2 {
     if (!talk || this.time >= talk.until || this.respawns[talk.index]) return;
     const opacity = Math.min(1, (talk.until - this.time) * 5, (this.time - talk.from) * 8);
     const text = talk.text.replace('{button}', bindings[talk.index]?.label ?? 'interactie');
-    drawSpeechBubble(ctx, this.players[talk.index], text, opacity, WORLD, { pointer: true });
+    const player = this.players[talk.index];
+    const anchor = { ...player, y: player.y - tipLift(this, talk.index) };
+    drawSpeechBubble(ctx, anchor, text, opacity, WORLD, { pointer: true });
   }
 
   drawMazeSection(ctx, debug, bindings) {
@@ -1008,10 +1042,10 @@ export class Stage2 {
     if (this.maze.result === 'trapped') drawGameOver(ctx, WIDTH, HEIGHT);
     const hints = this.players.flatMap((player) =>
       bindings[player.id] && !this.opening?.active && this.maze.hintTarget(player)
-        ? [{ player, object: player, binding: bindings[player.id] }]
+        ? [{ player, binding: bindings[player.id] }]
         : [],
     );
-    drawControlHints(ctx, this, hints, undefined, 72);
+    drawControlHints(ctx, this, hints);
     this.drawTalk(ctx, bindings);
     drawHealth(ctx, this);
     this.opening?.draw(ctx, this.players);
@@ -1035,7 +1069,7 @@ export class Stage2 {
     });
     drawGateEffects(ctx, this.gate, this.time, this.motion?.matches);
     drawTaskComplete(ctx, this.gate, this.time, WIDTH);
-    drawControlHints(ctx, this, this.getGateHints(bindings), undefined, 72);
+    drawControlHints(ctx, this, this.getGateHints(bindings));
     this.drawTalk(ctx, bindings);
     drawHealth(ctx, this);
     this.opening?.draw(ctx, this.players);
@@ -1103,16 +1137,14 @@ export class Stage2 {
       !(this.crafting.busy && this.crafting.owner === player.id) &&
       !this.crafting.busy &&
       this.plank.canDiscover(player)
-        ? [{ player, object: player, binding: bindings[player.id] }]
+        ? [{ player, binding: bindings[player.id] }]
         : [],
     );
-    drawControlHints(
-      ctx,
-      this,
-      [...this.getVineHints(bindings), ...plankHints, ...this.getTempleHints(bindings)],
-      undefined,
-      72,
-    );
+    drawControlHints(ctx, this, [
+      ...this.getVineHints(bindings),
+      ...plankHints,
+      ...this.getTempleHints(bindings),
+    ]);
     const fallingPlayer = this.players.find(
       ({ id }) =>
         (this.vineInput[id].failedSwing || this.vineInput[id].manualDrop?.quicksandAhead) &&

@@ -13,6 +13,7 @@ import {
   applyStrengthPresentation,
   characterSpeechAnchor,
   drawPowerReception,
+  strengthScale,
 } from './egyptPowerPresentation.js';
 import { Player } from '../../entities/player/createPlayer.js';
 import { createSessionState } from '../../core/gameState.js';
@@ -27,13 +28,14 @@ import { PyramidCamera } from './pyramidCamera.js';
 import { EntranceHare, drawEntranceHare } from './entranceHare.js';
 import { EntranceMechanism } from './entranceMechanism.js';
 import { GLYPH } from './entranceGlyph.js';
+import { entranceHint } from './entranceHints.js';
 import { FoundationAutoplay } from './foundationAutoplay.js';
 import { drawFoundation } from './foundationView.js';
 import { egyptAssets } from './egyptAssets.js';
 import { STAGE3_ROUTES, destinationFor } from './stage03Transitions.js';
 import { drawHealth } from '../../ui/components/healthPortrait.js';
 import { drawSpeechBubble } from '../../ui/components/speechBubble.js';
-import { drawControlHints } from '../../ui/controlHints.js';
+import { drawControlHints, tipLift } from '../../ui/controlHints.js';
 import { inReach } from '../../shared/gate/forgottenGate.js';
 import { drawTaskBanner, taskLabel } from '../../ui/components/taskBanner.js';
 import { PortalOpening } from '../../shared/portal/portalOpening.js';
@@ -147,7 +149,6 @@ export class Stage3 {
   get worldInteraction() {
     const g = this.entrance.glyph;
     return this.scene === 'exterior' &&
-      !this.energy.locked &&
       !this.entrance.failure &&
       !g.solved &&
       g.canRead(this) &&
@@ -198,16 +199,6 @@ export class Stage3 {
     }
     if (this.talkQueue.length && this.time >= this.talkUntil) this.say(...this.talkQueue.shift());
     this.energy.update(dt, this);
-    if (this.energy.locked)
-      inputs = inputs.map((a, id) => ({
-        ...a,
-        move: this.energy.introMove(this.players[id]),
-        jump: false,
-        crouch: false,
-        interact: false,
-        interactHeld: false,
-        shoot: false,
-      }));
     if (this.powers.granted) this.entrance.update(dt, this, inputs);
     if (this.entrance.failure) return;
     if (this.entrance.glyph.approaching) {
@@ -467,7 +458,29 @@ export class Stage3 {
     const all = Object.values(this.session.gems).every(Boolean);
     this.destination = destinationFor(all ? 'alternate' : 'regular', this.session, this.routes);
   }
-  // Checkpoints for development and skipTask(); normal traversal never calls this method.
+  // What a refresh keeps: finished tasks, items and the room where the players are.
+  saveProgress() {
+    return {
+      entrance: this.entrance.done,
+      inside: this.scene === 'interior',
+      scales: !!this.scales?.done,
+      diamond: this.session.gems.gold,
+      tomb: this.tomb.saveProgress(),
+    };
+  }
+  restoreProgress({ entrance, inside, scales, diamond, tomb }) {
+    // The constructor takes this diamond away, because it normally starts a new attempt.
+    this.session.gems.gold = diamond === true;
+    if (!entrance) return;
+    this.openEntrance();
+    if (!inside && !scales) return;
+    this.enterRoom('lower');
+    if (!scales || !this.scales) return;
+    this.scales.done = true;
+    this.scales.gateProgress = 1;
+    this.tomb.restoreProgress(this, tomb ?? {});
+  }
+  // Checkpoints for development, a refresh and skipTask(); normal traversal never calls this method.
   enterRoom(room) {
     const beamPoint = (index, offset) =>
       this.platforms[index]
@@ -614,8 +627,13 @@ export class Stage3 {
     drawControlHints(
       ctx,
       this,
-      this.players.flatMap((p) =>
-        this.interactionTargets(p.id)
+      frame.players.flatMap((p) => {
+        const own = bindings[p.id] ?? { label: p.id ? 'Enter' : 'E' };
+        if (this.scene === 'exterior' && !this.entrance.done) {
+          const hint = entranceHint(this, p.id);
+          return hint ? [{ player: p, binding: own, ...hint }] : [];
+        }
+        return this.interactionTargets(p.id)
           .filter((r) =>
             this.tomb.active
               ? this.tomb.canUse(p, r)
@@ -625,13 +643,13 @@ export class Stage3 {
           )
           .map((object) => ({
             player: p,
-            object,
-            binding: this.tomb.binding(object, bindings[p.id] ?? { label: p.id ? 'Enter' : 'E' }),
-          })),
-      ),
-      undefined,
-      undefined,
-      WORLD.width,
+            binding: this.tomb.binding(object, own),
+          }));
+      }),
+      {
+        area: { x: frame.camera.x - 600, y: frame.camera.y - 330, w: 1200 },
+        scaleFor: (p) => strengthScale(this, p.id),
+      },
     );
     if (debug) {
       ctx.strokeStyle = '#8fe4cc';
@@ -658,15 +676,18 @@ export class Stage3 {
       ctx.fill();
       ctx.restore();
     }
+    const talkAnchor =
+      this.talk && frame.camera.point(characterSpeechAnchor(this, frame.players[this.talk.id]));
     if (
       this.talk &&
       this.talkUntil > this.time &&
+      !this.energy.receptionActive &&
       !this.entrance.glyph.visible &&
       !this.tomb.pots.open
     )
       drawSpeechBubble(
         ctx,
-        frame.camera.point(characterSpeechAnchor(this, frame.players[this.talk.id])),
+        { ...talkAnchor, y: talkAnchor.y - tipLift(this, this.talk.id) },
         this.talk.text,
         Math.min(1, this.talkUntil - this.time),
         {

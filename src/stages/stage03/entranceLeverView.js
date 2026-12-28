@@ -7,7 +7,6 @@ export function leverNeedsHelp(s) {
   return (
     s.scene === 'exterior' &&
     s.powers.granted &&
-    !s.energy.locked &&
     !s.entrance.done &&
     !g.solved &&
     !s.entrance.failure &&

@@ -1,4 +1,5 @@
 import { GLYPH, choiceConfirmRect, doorSymbolPoint } from './entranceGlyph.js';
+import { drawKey, PLAYER_COLORS } from '../../ui/controlHints.js';
 import { ENTRANCE as E } from './foundationLayout.js';
 import { ENTRANCE_SYMBOLS } from './entranceSymbols.js';
 import { controllerButtons } from '../../core/input.js';
@@ -32,24 +33,25 @@ export function drawDoorChoice(ctx, s) {
   ctx.stroke();
   ctx.fillStyle = '#f0d291';
   ctx.font = 'bold 12px Georgia, serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('KIES', button.x + button.w / 2, button.y + 16);
+  ctx.textAlign = 'right';
+  ctx.fillText('KIES', d.x + d.w - 13, button.y + 16);
   ctx.beginPath();
-  ctx.moveTo(d.x + 8, button.y + 8);
-  ctx.lineTo(d.x + 15, button.y + 12);
-  ctx.lineTo(d.x + 8, button.y + 16);
-  ctx.moveTo(d.x + d.w - 8, button.y + 8);
-  ctx.lineTo(d.x + d.w - 15, button.y + 12);
-  ctx.lineTo(d.x + d.w - 8, button.y + 16);
+  ctx.moveTo(d.x + 9, button.y + 8);
+  ctx.lineTo(d.x + 4, button.y + 12);
+  ctx.lineTo(d.x + 9, button.y + 16);
+  ctx.moveTo(d.x + d.w - 9, button.y + 8);
+  ctx.lineTo(d.x + d.w - 4, button.y + 12);
+  ctx.lineTo(d.x + d.w - 9, button.y + 16);
   ctx.stroke();
-  const key =
-    p.method?.type === 'controller'
+  const controller = p.method?.type === 'controller',
+    label = controller
       ? controllerButtons(p.method.controllerId).jump
       : p.method?.layout
-        ? 'ENTER'
+        ? 'Enter'
         : 'E';
-  ctx.font = '8px Georgia, serif';
-  ctx.fillText('← → · ' + key, d.x + d.w / 2, button.y + 29);
+  ctx.translate(d.x + 31, button.y + 12);
+  ctx.scale(0.75, 0.75);
+  drawKey(ctx, 0, 0, { kind: controller ? 'controller' : 'keyboard', label }, PLAYER_COLORS[0]);
   ctx.restore();
 }
 function drawStoneCover(ctx, p) {
@@ -211,28 +213,11 @@ export function drawEntranceGlyph(ctx, s) {
         ? p.phase === 'choose'
           ? 'KEUZE OP DE DEUR'
           : `${primary} SCHUIF · TERUG: KEUZE`
-        : p.engaged
-          ? 'POMP DE HENDEL · PAUZE'
+        : p.phase === 'slide' && !p.powered
+          ? 'WACHT OP DE HENDEL'
           : 'DRIE TEKENS · ÉÉN DOORGANG',
     f.x + f.w / 2,
     f.y + 251,
   );
   ctx.restore();
-  if (p.busy) {
-    const m = s.players[1].inputMethod,
-      pump =
-        m?.type === 'controller'
-          ? controllerButtons(m.controllerId).west
-          : m?.layout === 0
-            ? 'E'
-            : 'ENTER';
-    ctx.save();
-    ctx.fillStyle = '#153038';
-    ctx.fillRect(E.lever.x - 25, 2507, 100, 20);
-    ctx.fillStyle = '#a1e4e6';
-    ctx.font = '10px monospace';
-    ctx.textAlign = 'center';
-    ctx.fillText(`${pump} · POMP`, E.lever.x + 25, 2521);
-    ctx.restore();
-  }
 }

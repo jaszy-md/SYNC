@@ -9,6 +9,7 @@ const sources = [
   { x: 330, y: 2538, w: 30, h: 46 },
   { x: 370, y: 2538, w: 30, h: 46 },
 ];
+// The players keep walking: the beams follow them and the powers arrive wherever they are.
 export class EgyptEnergy {
   state = 'dormant';
   elapsed = 0;
@@ -27,13 +28,6 @@ export class EgyptEnergy {
         s.players.some((p) => Math.abs(p.x + p.w / 2 - (POWER_STONE.x + 50)) < 85)
       ) {
         this.state = 'channel';
-        const sorted = [...s.players].sort((a, b) => a.x - b.x);
-        const center = Math.max(210, Math.min(1210, (sorted[0].x + sorted[1].x) / 2));
-        this.spreadTargets = s.players.map((p) => p.x);
-        if (sorted[1].x - sorted[0].x < 220) {
-          this.spreadTargets[sorted[0].id] = center - 110;
-          this.spreadTargets[sorted[1].id] = center + 110;
-        }
         s.say(0, 'Die steen... er stroomt energie naar ons toe!');
         gateSounds.magic();
       }
@@ -50,17 +44,8 @@ export class EgyptEnergy {
     }
     if (this.elapsed >= EGYPT_RECEPTION_END) this.state = 'done';
   }
-  get locked() {
-    return this.state === 'channel';
-  }
   get receptionActive() {
     return this.state === 'channel' && this.elapsed >= INTRO_TIMING.grant;
-  }
-  introMove(p) {
-    const target = this.spreadTargets?.[p.id] ?? p.x;
-    return this.elapsed < 1.5 && p.grounded && Math.abs(target - p.x) > 2
-      ? Math.sign(target - p.x)
-      : 0;
   }
 }
 export function drawPowerStone(ctx, s) {

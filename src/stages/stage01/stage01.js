@@ -411,7 +411,25 @@ export class Stage1 {
 
   // Pause menu: the task that skipTask() completes, or null when there is nothing to skip.
   get currentTask() {
-    return this.exitAnimation || this.complete ? null : TASK_NAMES[this.phase];
+    if (this.exitAnimation || this.complete) return null;
+    return this.inSecretTask ? 'de secret task, met diamant' : TASK_NAMES[this.phase];
+  }
+
+  // From the arrival of the guards until the diamond is picked up.
+  get inSecretTask() {
+    return (
+      this.guardsEnabled &&
+      this.guardian.state !== 'inactive' &&
+      ['hidden', 'available'].includes(this.blaster.gem.state)
+    );
+  }
+
+  // The fight is over: the big guard and both small ones are gone.
+  removeGuards() {
+    this.guardian.state = 'dead';
+    this.updateMiniSpawns(0);
+    for (const guard of this.guards)
+      Object.assign(guard, { state: 'dead', active: false, moving: false, projectiles: [] });
   }
 
   skipTask() {
@@ -419,6 +437,15 @@ export class Stage1 {
     this.stopAutoplay();
     this.lastPhase ??= this.phase;
     const [explorer, tech] = this.players;
+    if (this.inSecretTask) {
+      this.removeGuards();
+      this.session.gems.blue = true;
+      // It still flies from the players into the panel, like a diamond that was picked up.
+      const { x, y } = tech;
+      Object.assign(this.blaster.gem, { state: 'flying', elapsed: 0, x, y, w: 18, h: 18 });
+      this.lastGemState = 'flying';
+      return;
+    }
     const stand = (player, x) =>
       Object.assign(player, { x, y: this.platforms[0].y - player.h, vx: 0, vy: 0, grounded: true });
     if (this.phase === 'SYMBOLS') {
@@ -453,6 +480,47 @@ export class Stage1 {
   skipStage() {
     this.stopAutoplay();
     this.session.gems.blue = true;
+  }
+
+  // What a refresh keeps: finished tasks and picked up things. A running fight starts again.
+  saveProgress() {
+    const down = (guard) => ['dying', 'dead'].includes(guard.state);
+    return {
+      phase: this.phase,
+      blaster: this.blaster.owner,
+      keyCarrier: this.keyCarrier,
+      unlocked: this.door.state !== 'LOCKED',
+      guardsDown: this.miniGuards.length === 2 && this.guards.every(down),
+      diamond: this.session.gems.blue || this.blaster.gem.state === 'flying',
+    };
+  }
+
+  restoreProgress({ phase, blaster, keyCarrier, unlocked, guardsDown, diamond }) {
+    const target = STAGE1_TASKS.indexOf(phase);
+    // The diamond is handled below, so replaying the tasks never stops at the secret task.
+    const { gem } = this.blaster;
+    const { state } = gem;
+    gem.state = 'collected';
+    while (STAGE1_TASKS.indexOf(this.phase) < target) this.skipTask();
+    gem.state = state;
+    this.lastPhase = this.phase;
+    if (this.players[blaster]?.abilities.useBlaster) this.blaster.owner = blaster;
+    if (this.phase === 'EXIT') {
+      if (this.players[keyCarrier]) this.keyCarrier = keyCarrier;
+      if (unlocked) this.door.unlock();
+    }
+    if (diamond) {
+      this.session.gems.blue = true;
+      this.blaster.gem.state = 'collected';
+    }
+    if (!guardsDown || this.guardian.state === 'inactive') return;
+    this.removeGuards();
+    const { keyPlatform } = this;
+    // A diamond that was not picked up yet lies on the platform of the key.
+    this.lastMiniDefeated = Object.assign(this.miniGuards[1], {
+      x: keyPlatform.x + keyPlatform.w / 2,
+      y: keyPlatform.y - this.miniGuards[1].h,
+    });
   }
 
   requestHint() {

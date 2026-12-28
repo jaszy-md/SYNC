@@ -41,6 +41,26 @@ export class SymbolPuzzle {
     this.ping = null;
   }
 
+  // The one robot this player stands in front of, measured from center to center.
+  blockAt(player) {
+    const distance = (block) => Math.abs(player.x + player.w / 2 - block.x - block.w / 2);
+    return this.symbolBlocks.find(
+      (block) =>
+        near(player, block, 14) && distance(block) <= symbolPuzzleConfig.symbolBlocks.reach,
+    );
+  }
+
+  // The robot that reacts to the button right now, or null. A confirmed robot is finished.
+  selectedBlock(players) {
+    const reader = players.find((player) => player.abilities.readHint);
+    if (this.clue.state !== 'READ' || !reader || !near(reader, this.clue, 25)) return null;
+    const operator = players.find(
+      (player) => player.abilities.operateSwitch && this.blockAt(player),
+    );
+    const block = operator && this.blockAt(operator);
+    return block && block.state !== 'ON' ? block : null;
+  }
+
   interact(player, players, preview = false) {
     if (near(player, this.clue, 18)) {
       if (preview) {
@@ -51,7 +71,7 @@ export class SymbolPuzzle {
       return 'HANDLED';
     }
 
-    const targetBlock = this.symbolBlocks.find((symbolBlock) => near(player, symbolBlock, 14));
+    const targetBlock = this.blockAt(player);
 
     if (!targetBlock) return null;
 
@@ -67,8 +87,8 @@ export class SymbolPuzzle {
       return 'HANDLED';
     }
 
-    if (preview) return targetBlock;
     if (targetBlock.state === 'ON') return 'HANDLED';
+    if (preview) return targetBlock;
 
     const expectedSymbol = this.code[this.matchIndex];
 

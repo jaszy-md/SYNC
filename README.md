@@ -22,6 +22,18 @@ Open de URL die Vite toont. `npm run preview` bekijkt de productiebuild. Voeg `?
 
 Stel de code in met `npm run skipcode`. Alleen een hash komt in `src/core/skipCodeHash.js`; zet de leesbare code nergens in de repository. Dit is een drempel, geen beveiliging: het spel draait volledig in de browser.
 
+De secret task is één eigen skip en geeft meteen de diamant van die stage. De knop biedt hem aan zodra hij bereikbaar is en zolang de diamant ontbreekt: in Stage 1 vanaf de bewakers, in Stage 2 na het drijfzand en in Stage 3 vanaf de zonnestaf. Zo ga je er met skippen nooit ongemerkt langs.
+
+## Verdergaan na een refresh
+
+Na een refresh gaat het spel verder bij de laatst voltooide task, met personages, diamanten en items. Een gevecht of puzzel die nog bezig was, begint opnieuw. `src/core/savedRun.js` bewaart dit per browsertab; het hoofdmenu openen of de tab sluiten wist het. Verhoog daar `VERSION` als oude opslag niet meer bij het spel past. Een testcommando zoals `npm run stage3:kist` begint altijd op zijn eigen plek; een refresh gaat daarna gewoon verder.
+
+## Online zetten
+
+`npm run deploy` zet je werk zonder pull request online. Het script laat zien wat er meegaat, vraagt een omschrijving en je bevestiging, voegt de nieuwste `main` samen, draait `npm run check` en pusht naar `main`. Daarna test, bouwt en publiceert GitHub. Bij een fout of conflict stopt het zonder iets te versturen. `npm run deploy -- --proef` laat alleen zien wat er mee zou gaan.
+
+Nodig: git met schrijfrechten op de repository. De GitHub CLI is niet nodig.
+
 ## Codekwaliteit
 
 Dit project is **SYNC Level 1**, met Stage 1, Stage 2 en Stage 3 als afzonderlijke stages. Alleen Stage 1 is momenteel geïmplementeerd.

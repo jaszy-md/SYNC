@@ -262,9 +262,10 @@ test('Egyptian stone grants each configured power once with the shared beam timi
   s.update(DT, [{}, {}]);
   assert.equal(s.energy.state, 'channel');
   assert.equal(s.powers.granted, false);
+  const start = s.players[0].x;
   tick(s, 1.5, () => [{ move: 1 }, {}]);
-  assert.ok(s.players[1].x - s.players[0].x >= 216);
-  assert.equal(s.energy.locked, true);
+  assert.ok(s.players[0].x > start + 200, 'players walk on while the energy flows');
+  assert.equal(s.energy.state, 'channel');
   assert.equal(s.powers.granted, false);
   tick(s, 0.6);
   assert.equal(s.powers.granted, true);

@@ -82,6 +82,8 @@ async function launch() {
     server: { host: '127.0.0.1', open: true },
     define: {
       'import.meta.env.SYNC_DEV_LAUNCH': JSON.stringify({
+        // Every start of this command begins at its own point; only a refresh continues.
+        id: Date.now(),
         stageId,
         gems: sources.map((source) => diamondByStage.get(source)),
         at,

@@ -49,12 +49,42 @@ test('the project only holds a hash of the code', () => {
   assert.match(file, /SKIP_CODE_HASH =\s+'([0-9a-f]{32}:[0-9a-f]{64})?';/);
 });
 
-test('Stage 1 can be finished by skipping its six tasks, without the diamond', () => {
+test('Stage 1 can be finished by skipping its six tasks and the secret task', () => {
   const session = createSessionState();
   const stage = new Stage1(characters, () => 0.6, session);
-  assert.equal(skipAll(stage, 0.5).length, 6);
-  assert.equal(session.gems.blue, false);
+  const tasks = skipAll(stage, 0.5);
+  assert.equal(tasks.length, 7);
+  assert.equal(tasks[4], 'de secret task, met diamant');
+  assert.equal(session.gems.blue, true);
 });
+
+for (const [moment, prepare] of [
+  ['during the fight', () => {}],
+  ['with the key in hand', (stage) => Object.assign(stage, { phase: 'EXIT', keyCarrier: 0 })],
+  [
+    'against the small guards',
+    (stage) => {
+      stage.guardian.takeDamage(Infinity);
+      run(stage, 3);
+      assert.equal(stage.miniGuards.length, 2);
+    },
+  ],
+])
+  test(`Stage 1 skips the secret task ${moment}, which gives only the blue diamond`, () => {
+    const session = createSessionState();
+    const stage = new Stage1(characters, () => 0.6, session);
+    for (let i = 0; i < 4; i++) stage.skipTask();
+    prepare(stage);
+    const { phase } = stage;
+    stage.skipTask();
+    assert.equal(session.gems.blue, true);
+    assert.equal(stage.phase, phase);
+    assert.notEqual(stage.currentTask, 'de secret task, met diamant');
+    run(stage, 3);
+    assert.equal(stage.blaster.gem.state, 'collected');
+    assert.equal(stage.taskBanner.secret, true);
+    assert.ok(stage.guards.every((guard) => guard.state === 'dead'));
+  });
 
 test('Stage 1 shows the task banner after a skip and stops autoplay', () => {
   const stage = new Stage1(characters, () => 0.6);
@@ -66,53 +96,100 @@ test('Stage 1 shows the task banner after a skip and stops autoplay', () => {
   assert.equal(stage.taskBanner.task, 1);
 });
 
-test('Stage 2 skips the crossing, the pipe and the climb', () => {
+test('Stage 2 skips the crossing, the secret task, the pipe and the climb', () => {
   const session = createSessionState();
   const stage = new Stage2(characters, undefined, session);
-  assert.equal(skipAll(stage).length, 3);
-  assert.equal(session.gems.green, false);
-});
-
-test('Stage 2 skips the secret gate and maze, which gives the green diamond', () => {
-  const session = createSessionState();
-  const stage = new Stage2(characters, undefined, session);
-  stage.skipTask();
-  run(stage, 3);
-  stage.enterGate();
-  stage.skipTask();
-  assert.equal(stage.section, 'maze');
-  run(stage, 1);
-  stage.skipTask();
-  run(stage, 5);
-  assert.equal(stage.section, 'crossing');
+  const tasks = skipAll(stage);
+  assert.equal(tasks.length, 4);
+  assert.equal(tasks[1], 'de secret task, met diamant');
   assert.equal(session.gems.green, true);
-  assert.equal(stage.currentTask, 'de luchtbuis schoonmaken');
 });
 
-test('Stage 3 skips every task to Level 2 without the diamonds', () => {
+test('playing past a secret task gives no diamond, but the next skip does', () => {
+  const session = createSessionState();
+  const stage2 = new Stage2(characters, undefined, session);
+  stage2.finishCrossing();
+  stage2.temple.unclogged = true;
+  run(stage2, 2);
+  assert.equal(session.gems.green, false);
+  stage2.skipTask();
+  assert.equal(session.gems.green, true);
+  assert.equal(stage2.currentTask, 'omhoog naar het portaal');
+  const stage3 = new Stage3(characters, () => 0.6, session);
+  stage3.devSkip('terras');
+  run(stage3, 2);
+  assert.equal(session.gems.gold, false);
+  stage3.skipTask();
+  assert.equal(session.gems.gold, true);
+  assert.equal(stage3.currentTask, 'naar het terras');
+});
+
+test('skipping every task from the first stage gives all diamonds and opens Level 5', () => {
+  const session = createSessionState();
+  let stage;
+  for (const Stage of [Stage1, Stage2, Stage3]) {
+    stage = new Stage(characters, () => 0.6, session);
+    skipAll(stage);
+  }
+  assert.deepEqual(session.gems, { blue: true, green: true, gold: true });
+  assert.equal(stage.destination.route, 'alternate');
+});
+
+for (const section of ['gate', 'maze'])
+  test(`Stage 2 skips the whole secret task from the ${section}, which gives the green diamond`, () => {
+    const session = createSessionState();
+    const stage = new Stage2(characters, undefined, session);
+    stage.skipTask();
+    run(stage, 3);
+    stage.enterGate();
+    if (section === 'maze') {
+      stage.solveGate();
+      stage.enterMaze();
+    }
+    run(stage, 1);
+    assert.equal(stage.currentTask, 'de secret task, met diamant');
+    stage.skipTask();
+    assert.equal(session.gems.green, true);
+    run(stage, 5);
+    assert.equal(stage.section, 'crossing');
+    assert.equal(stage.gemFlight, null);
+    assert.equal(stage.currentTask, 'de luchtbuis schoonmaken');
+  });
+
+test('Stage 3 skips every task and goes to Level 2 without the earlier diamonds', () => {
   const session = createSessionState();
   const stage = new Stage3(characters, () => 0.6, session);
   const tasks = skipAll(stage);
   assert.equal(tasks[0], 'de ingang openen');
+  assert.equal(session.gems.gold, true);
   assert.equal(stage.destination.route, 'regular');
   assert.ok(playerItems(session, 1).includes('sun-staff'));
 });
 
-test('Stage 3 skips the mummy and the riddle of the hidden chamber', () => {
-  const session = createSessionState();
-  const stage = new Stage3(characters, () => 0.6, session);
-  stage.devSkip('mummie');
-  assert.equal(stage.currentTask, 'de mummie verslaan');
-  stage.skipTask();
-  run(stage, 1);
-  assert.equal(stage.currentTask, 'de echte steen kiezen');
-  stage.skipTask();
-  run(stage, 2);
-  assert.equal(session.gems.gold, true);
-  assert.ok(playerItems(session, 0).includes('relic-gauntlet'));
-  assert.equal(stage.tomb.door.area, 'terrace');
-  skipAll(stage);
-});
+for (const [moment, prepare] of [
+  ['while falling', (stage) => (stage.tomb.area = 'gallery')],
+  ['before the mummy', () => {}],
+  ['during the fight', (stage) => run(stage, 4)],
+  ['at the riddle', (stage) => stage.devSkip('kist')],
+])
+  test(`Stage 3 skips the whole secret task ${moment}, which gives the gold diamond`, () => {
+    const session = createSessionState();
+    Object.assign(session.gems, { blue: true, green: true });
+    const stage = new Stage3(characters, () => 0.6, session);
+    stage.devSkip('mummie');
+    prepare(stage);
+    assert.equal(stage.currentTask, 'de secret task, met diamant');
+    stage.skipTask();
+    assert.equal(session.gems.gold, true);
+    run(stage, 2);
+    assert.equal(stage.tomb.area, 'chamber');
+    assert.ok(stage.tomb.boss.gone);
+    assert.ok(playerItems(session, 0).includes('relic-gauntlet'));
+    assert.equal(stage.tomb.door.area, 'terrace');
+    // All three diamonds count at the top.
+    skipAll(stage);
+    assert.equal(stage.destination.route, 'alternate');
+  });
 
 test('skipping all three stages counts as played with every diamond and opens Level 5', () => {
   const session = createSessionState();

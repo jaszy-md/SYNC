@@ -18,6 +18,32 @@ function drawSymbols(ctx, symbol, x, y, width, confirmed) {
   });
 }
 
+// Corners around the one robot that reacts to the button.
+function drawSelection(ctx, block) {
+  const size = stage01Config.interactionVisuals.robotSize,
+    middle = block.x + block.w / 2,
+    bottom = block.y + block.h - 2,
+    top = bottom - size * 0.86;
+  ctx.save();
+  ctx.strokeStyle = '#baffed';
+  ctx.shadowColor = '#64e4ff';
+  ctx.shadowBlur = 8;
+  ctx.lineWidth = 3;
+  for (const side of [-1, 1])
+    for (const [y, down] of [
+      [top, 1],
+      [bottom, -1],
+    ]) {
+      const x = middle + side * 33;
+      ctx.beginPath();
+      ctx.moveTo(x - side * 10, y);
+      ctx.lineTo(x, y);
+      ctx.lineTo(x, y + down * 10);
+      ctx.stroke();
+    }
+  ctx.restore();
+}
+
 function drawTerminal(ctx, rect, symbol, active, confirmed = 0, error = false) {
   const isScreen = rect.w > 50;
   const image = stage01Image(isScreen ? 'symbol_screen' : 'symbol_robot');
@@ -101,20 +127,18 @@ export function drawSymbolPuzzle(ctx, puzzle, players) {
   );
 
   // Tekent de drie symboolblokken
+  const selected = puzzle.selectedBlock(players);
   puzzle.symbolBlocks.forEach((block) => {
     drawTerminal(
       ctx,
       block,
       block.symbol,
-      block.state === 'ON' ||
-        (puzzle.clue.state === 'READ' &&
-          reader &&
-          near(reader, puzzle.clue, 25) &&
-          players.some((player) => player.abilities.operateSwitch && near(player, block, 14))),
-      0,
+      block === selected,
+      block.state === 'ON' ? 1 : 0,
       puzzle.ping?.block === block,
     );
   });
+  if (selected) drawSelection(ctx, selected);
 
   // Tekent de voortgang van de ingevoerde symboolcode
   for (let i = 0; i < puzzle.code.length; i++) {

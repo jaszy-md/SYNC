@@ -34,7 +34,8 @@ export function drawSpeechBubble(
   text,
   opacity,
   world,
-  { pointer = false, beside = false } = {},
+  // `center` moves the box sideways; its tail keeps pointing at the speaker.
+  { pointer = false, beside = false, center } = {},
 ) {
   ctx.save();
   ctx.shadowBlur = 0;
@@ -56,7 +57,7 @@ export function drawSpeechBubble(
   const rightOfPlayer = beside && sideX + width <= world.width - 4;
   const x = rightOfPlayer
     ? sideX
-    : Math.max(4, Math.min(world.width - width - 4, speakerX - width / 2));
+    : Math.max(4, Math.min(world.width - width - 4, (center ?? speakerX) - width / 2));
   const above = !pointer || player.y >= height + 18;
   const preferredY = rightOfPlayer
     ? speakerY - height / 2

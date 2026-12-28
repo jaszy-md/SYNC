@@ -11,7 +11,7 @@ import { GemTraps } from './gemTraps.js';
 import { MummyBoss } from './mummyBoss.js';
 import { Pots } from './pots.js';
 import { GEMS, RiddleWall } from './riddle.js';
-import { SawBar } from './sawBar.js';
+import { SAW_BAR, SawBar } from './sawBar.js';
 import { DROP, Summit } from './summit.js';
 import { STAFF_ITEM, TombStaff } from './tombStaff.js';
 import {
@@ -602,16 +602,20 @@ export class HiddenTomb {
       ? `De ${GEMS[gem].name} is het zeker niet, die streep ik weg. Vergelijk nu de drie platen.`
       : 'Het gaat nog tussen de laatste stenen. Leg elke plaat naast de rij en ga samen bij jullie keuze staan.';
   }
+  // The mummy, the gauntlet and the riddle in the hidden chamber. Also outside that chamber as
+  // long as the diamond is missing: skipping onwards must never pass it without the reward.
+  get inSecretTask() {
+    if (this.chest.solved || this.droppedAt !== null) return false;
+    if (this.fallen && ['gallery', 'chamber'].includes(this.area)) return true;
+    return this.area !== null && this.staff.owner !== null && !this.session.gems.gold;
+  }
   // Pause menu: the task up here that skipTask() completes, or null while something plays.
   get currentTask() {
     if (this.passage || this.leaving || this.finale) return null;
     if (this.area === null || (this.area === 'gallery' && this.staff.owner === null))
       return 'de zonnestaf pakken';
-    if (this.area === 'gallery') return 'naar het terras';
-    if (this.area === 'chamber') {
-      if (!this.boss.gone) return 'de mummie verslaan';
-      return this.chest.solved ? 'naar het terras' : 'de echte steen kiezen';
-    }
+    if (this.inSecretTask) return 'de secret task, met diamant';
+    if (this.area === 'gallery' || this.area === 'chamber') return 'naar het terras';
     if (this.area === 'summit') return 'de diamanten in het altaar';
     return this.droppedAt === null ? 'naar de top' : 'door de deur naar Level 2';
   }
@@ -622,11 +626,17 @@ export class HiddenTomb {
       if (this.area === null) this.goTo(s, 'gallery', G.door.x + 45, G.floor);
       this.staff.take(1);
       this.stairsAt = s.time;
-    } else if (this.area === 'chamber' && !this.boss.gone) {
-      this.boss.lid = 1;
-      this.boss.wraps = [];
-      this.boss.go('gone');
-    } else if (this.area === 'chamber' && !this.chest.solved) {
+    } else if (this.inSecretTask) {
+      if (this.area !== 'chamber') {
+        Object.assign(this, { fallen: true, fallenAt: s.time, crack: 1 });
+        this.goTo(s, 'chamber', 930, C.floor);
+        s.checkpoints = C.spawn.map((x) => ({ x, y: C.floor }));
+      }
+      if (!this.boss.gone) {
+        this.boss.lid = 1;
+        this.boss.wraps = [];
+        this.boss.go('gone');
+      }
       this.giveItems();
       this.traps.stop();
       this.chest.go('solved');
@@ -644,6 +654,52 @@ export class HiddenTomb {
     s.camera.velocityY = 0;
     this.dim = this.brightness;
     s.capturePreviousFrame();
+  }
+  saveProgress() {
+    return {
+      area: this.passage?.area ?? this.area,
+      staff: this.staff.owner,
+      gauntlet: this.gauntletOwner,
+      sawBroken: this.saw.brokenAt !== null,
+      fallen: this.fallen,
+      mummyDown: this.boss.gone || this.boss.state === 'defeat',
+      solved: this.chest.solved,
+      barBroken: this.bar.brokenAt !== null,
+      dropped: this.droppedAt !== null,
+    };
+  }
+  // The mummy and the riddle start again when they were not finished.
+  restoreProgress(s, saved) {
+    if (!Object.hasOwn(CAMERAS, saved.area ?? '')) return;
+    const before = -10;
+    if (s.players[saved.staff]) {
+      this.staff.take(saved.staff);
+      this.stairs = 1;
+    }
+    if (s.players[saved.gauntlet]) giveItem(this.session, saved.gauntlet, GAUNTLET_ITEM);
+    if (saved.sawBroken) this.saw = { hits: SAW_HITS, brokenAt: before, hitAt: before };
+    if (saved.barBroken) Object.assign(this.bar, { hits: SAW_BAR.hits, brokenAt: before });
+    if (saved.fallen) Object.assign(this, { fallen: true, fallenAt: before, crack: 1 });
+    if (saved.mummyDown) {
+      this.boss.lid = 1;
+      this.boss.go('gone');
+      this.boss.x = 1100;
+    }
+    if (saved.solved) {
+      this.chest.go('solved');
+      this.chest.t = 2;
+    }
+    if (saved.dropped) this.droppedAt = before;
+    // Whoever was still falling lands in the chamber.
+    const area = saved.area === 'gallery' && this.fallen ? 'chamber' : saved.area;
+    const [center, floor] = {
+      gallery: [G.door.x + 45, G.floor],
+      chamber: [930, C.floor],
+      terrace: [(saved.solved ? T.doors.chamber.x : T.doors.left.x) + 45, T.floor],
+      summit: [U.hatch.x + 45, U.floor],
+    }[area];
+    this.goTo(s, area, center, floor);
+    if (area === 'chamber') s.checkpoints = C.spawn.map((x) => ({ x, y: C.floor }));
   }
   // Development checkpoints only.
   skip(s, point) {

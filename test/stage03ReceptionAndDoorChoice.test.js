@@ -8,6 +8,7 @@ import {
   strengthScale,
 } from '../src/stages/stage03/egyptPowerPresentation.js';
 import { GLYPH, choiceConfirmRect, doorSymbolPoint } from '../src/stages/stage03/entranceGlyph.js';
+import { entranceHint } from '../src/stages/stage03/entranceHints.js';
 import { ENTRANCE as E } from '../src/stages/stage03/foundationLayout.js';
 const dt = 1 / 120;
 const tick = (s, n, a = () => [{}, {}]) => {
@@ -27,39 +28,78 @@ const atDoor = () => {
   s.update(dt, [{}, {}]);
   return s;
 };
-test('both powers arrive together, scripted separation finishes before reception and gameplay waits for both texts', () => {
+test('both powers arrive together while the players keep walking and jumping freely', () => {
   const s = new Stage3(CHARACTERS.slice(0, 2));
   s.players.forEach((p, id) =>
     Object.assign(p, { x: 300 + id * 65, y: 2600 - p.h, grounded: true }),
   );
-  const busy = () => [
-    { move: 1, jump: true, interact: true, shoot: true },
-    { move: -1, jump: true, interact: true },
-  ];
-  tick(s, 180, busy);
-  assert.ok(s.players[1].x - s.players[0].x >= 216);
+  s.update(dt, [{}, {}]);
+  assert.equal(s.energy.state, 'channel');
+  const from = s.players.map((p) => p.x);
+  let jumped = false;
+  tick(s, 180, (i) => {
+    jumped ||= s.players[0].y < 2600 - s.players[0].h - 20;
+    return [{ move: 1, jump: i === 20 }, { move: -1 }];
+  });
+  assert.ok(s.players[0].x > from[0] + 200);
+  assert.ok(s.players[1].x < from[1] - 200);
+  assert.equal(jumped, true);
   assert.equal(s.powers.granted, false);
-  tick(s, 65, busy);
-  assert.ok(s.players.every((p) => p.egyptPower));
-  assert.equal(s.energy.receptionActive, true);
-  assert.equal(s.energy.locked, true);
-  assert.equal(s.talk, null);
-  assert.deepEqual(s.talkQueue, []);
-  const positions = s.players.map((p) => [p.x, p.y]);
-  tick(s, 300, busy);
-  assert.deepEqual(
-    s.players.map((p) => [p.x, p.y]),
-    positions,
+  tick(s, 65);
+  assert.ok(
+    s.players.every((p) => p.egyptPower),
+    'walking away never misses the power',
   );
-  assert.equal(s.entrance.progress, 0);
-  assert.equal(s.entrance.glyph.visible, false);
-  assert.equal(s.energy.locked, true);
+  assert.equal(s.energy.receptionActive, true);
+  assert.equal(s.talk, null);
+  const x = s.players[1].x;
+  tick(s, 60, () => [{}, { move: 1 }]);
+  assert.ok(s.players[1].x > x + 50);
   while (s.energy.elapsed < EGYPT_RECEPTION_END) s.update(dt, [{}, {}]);
-  assert.equal(s.energy.locked, false);
   assert.equal(s.energy.receptionActive, false);
-  const x = s.players[0].x;
-  s.update(dt, [{ move: 1 }, {}]);
-  assert.ok(s.players[0].x > x);
+  assert.ok(s.health.every((h) => h.value === h.max));
+});
+test('door tips only show usable keys and turn into a waiting sign until the partner pumps', () => {
+  const s = new Stage3(CHARACTERS.slice(0, 2));
+  const g = s.entrance.glyph,
+    [reader, helper] = s.players;
+  const stand = (p, x) => Object.assign(p, { x, y: 2600 - p.h, vx: 0, vy: 0, grounded: true });
+  stand(reader, GLYPH.interaction.x + 5);
+  stand(helper, E.lever.x);
+  assert.equal(entranceHint(s, 0), null, 'nothing to do before the powers arrive');
+  s.energy.state = 'done';
+  s.energy.grant(s);
+  assert.deepEqual(entranceHint(s, 0), {});
+  assert.deepEqual(entranceHint(s, 1), {});
+  stand(helper, GLYPH.interaction.x + 5);
+  assert.ok(entranceHint(s, 1).at, 'at the door the helper is only pointed to the lever');
+  stand(helper, 500);
+  // Choosing works without anyone at the lever.
+  s.update(dt, [{ interact: true }, {}]);
+  assert.equal(g.phase, 'choose');
+  assert.equal(g.visible, true);
+  assert.equal(g.charge, 0);
+  g.choiceCursor = 2;
+  s.update(dt, [{ crafting: { primary: true } }, {}]);
+  assert.equal(g.selected, 2);
+  assert.equal(entranceHint(s, 0).state, 'waiting');
+  tick(s, 240);
+  assert.equal(g.approaching, false);
+  assert.equal(g.visible, false);
+  assert.equal(entranceHint(s, 0).state, 'waiting');
+  // Back at the door the choice can still change without the lever.
+  stand(reader, GLYPH.interaction.x + 5);
+  assert.deepEqual(entranceHint(s, 0), {});
+  s.update(dt, [{ interact: true }, {}]);
+  assert.equal(g.phase, 'choose');
+  s.update(dt, [{ crafting: { primary: true } }, {}]);
+  tick(s, 240);
+  // The lever activates the waiting choice without another press of the reader.
+  stand(helper, E.lever.x);
+  s.update(dt, [{}, { interact: true }]);
+  assert.equal(g.visible, true);
+  assert.equal(g.powered, true);
+  assert.equal(entranceHint(s, 0), null);
 });
 test('speech anchors follow the visible sprite head including strength growth and preserve the foot position', () => {
   const s = atDoor(),

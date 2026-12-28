@@ -15,6 +15,13 @@ npm run build
 
 Open de URL die Vite toont. `npm run preview` bekijkt de productiebuild. Voeg `?debug=true` toe voor FPS, posities, collision boxes, gamepads en objectstates. De tests gebruiken de ingebouwde Node test runner.
 
+## Overslaan in het pauzemenu
+
+- **Task overslaan** voltooit de huidige task; de knop noemt welke dat is.
+- **Level overslaan** vraagt een code. De stage telt dan als uitgespeeld, met diamant (en in Stage 3 met de staf en handschoen).
+
+Stel de code in met `npm run skipcode`. Alleen een hash komt in `src/core/skipCodeHash.js`; zet de leesbare code nergens in de repository. Dit is een drempel, geen beveiliging: het spel draait volledig in de browser.
+
 ## Codekwaliteit
 
 Dit project is **SYNC Level 1**, met Stage 1, Stage 2 en Stage 3 als afzonderlijke stages. Alleen Stage 1 is momenteel geïmplementeerd.

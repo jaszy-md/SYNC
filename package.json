@@ -23,6 +23,7 @@
     "stage3:terras": "node scripts/dev-stage.mjs 3 --at=terras",
     "stage3:top": "node scripts/dev-stage.mjs 3 --at=top --diamonds=stage1,stage2",
     "stage3:top-zonder": "node scripts/dev-stage.mjs 3 --at=top",
+    "skipcode": "node scripts/set-skip-code.mjs",
     "clean": "node -e \"for (const path of ['dist', 'node_modules/.vite']) require('node:fs').rmSync(path, { recursive: true, force: true })\"",
     "reinstall": "npm ci",
     "build": "vite build",

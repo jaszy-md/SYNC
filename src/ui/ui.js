@@ -7,6 +7,8 @@ import { menuView } from './screens/menuScreen.js';
 import { rolesView } from './screens/rolesScreen.js';
 import { characterSelectView } from './screens/characterSelectScreen.js';
 import { pauseView } from './screens/pauseScreen.js';
+import { skipLevelView } from './screens/skipLevelScreen.js';
+import { checkSkipCode as defaultCheckSkipCode, skipCodeIsSet } from '../core/skipCode.js';
 import { controlsView } from './screens/controlsScreen.js';
 import { controllersView, deviceCardsView, controllerStatus } from './screens/controllersScreen.js';
 import { State } from '../core/gameState.js';
@@ -61,6 +63,7 @@ export function createUI({
   onHint,
   createBackground = createAnimatedWorldBackground,
   homepageMusic = defaultHomepageMusic,
+  checkSkipCode = defaultCheckSkipCode,
 }) {
   const world = createBackground(selected);
   const screen = document.querySelector('#screen'),
@@ -163,6 +166,8 @@ export function createUI({
   }
   function render() {
     if (intro && state.current === State.STAGE_COMPLETE) return;
+    // Removing a focused field may fire no focusout, which would keep the game controls blocked.
+    if (document.activeElement?.id === 'skip-code') document.activeElement.blur();
     // Enforce the exact home view before any background/layout render can fail.
     animateEnd?.stop();
     animateEnd = null;
@@ -291,13 +296,21 @@ export function createUI({
     resizeObserver.observe(screen);
     const sheet = screen.querySelector('.sheet');
     if (sheet) resizeObserver.observe(sheet);
-    focusReturnAction();
+    if (panel === 'skip-level') document.getElementById('skip-code').focus();
+    else focusReturnAction();
   }
   function prepareStage(stageId) {
     destination = null;
     setupStage = stageId;
     setupStep = 0;
     state.set(stageId === 1 ? State.SETUP : State.STAGE_COMPLETE);
+  }
+  function prepareDestination(next) {
+    destination = next;
+    state.set(State.STAGE_COMPLETE);
+    // The door already is the way to Level 2: once that is connected, go straight there.
+    if (next.route === 'regular' && next.enter)
+      document.getElementById('enter-destination')?.click();
   }
   function mainMenu() {
     destination = null;
@@ -363,8 +376,15 @@ export function createUI({
   }
   function renderPause() {
     const stageId = getStage().id;
-    screen.innerHTML = pauseView(stageId, !!getStage().autoplay?.active);
+    const task = getStage().currentTask;
+    screen.innerHTML = pauseView(stageId, !!getStage().autoplay?.active, task);
     bind('resume', resume);
+    document.getElementById('skip-task').disabled = !task;
+    bind('skip-task', () => {
+      getStage().skipTask();
+      resume();
+    });
+    bind('skip-level', () => open('skip-level'));
     bind('autoplay', () => {
       const current = getStage();
       if (current.autoplay?.active) current.stopAutoplay();
@@ -381,9 +401,48 @@ export function createUI({
     bind('restart', () => start(stageId));
     bind('main-menu', mainMenu);
   }
+  function renderSkipLevel() {
+    const stage = getStage();
+    screen.innerHTML = skipLevelView(stage.id, skipCodeIsSet());
+    const field = document.getElementById('skip-code'),
+      confirm = document.getElementById('skip-confirm'),
+      message = document.getElementById('skip-message');
+    const submit = async () => {
+      if (confirm.disabled) return;
+      confirm.disabled = true;
+      let correct = false;
+      try {
+        correct = await checkSkipCode(field.value);
+      } catch {
+        /* Without Web Crypto (no https or localhost) no code can be checked. */
+      }
+      // The panel may be closed while the code is checked.
+      if (document.getElementById('skip-code') !== field) return;
+      if (!correct) {
+        confirm.disabled = false;
+        message.textContent = 'Deze code klopt niet. Probeer het opnieuw.';
+        field.focus();
+        return;
+      }
+      panel = null;
+      returnPanel = null;
+      stage.skipStage();
+      if (stage.destination) prepareDestination(stage.destination);
+      else prepareStage(stage.id + 1);
+    };
+    confirm.addEventListener('click', submit);
+    // The main loop ignores keys typed in a text field, also Escape.
+    field.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') submit();
+      else if (event.key === 'Escape') closePanel();
+      else return;
+      event.preventDefault();
+    });
+  }
   let controlsTab = 'keyboard';
   function renderPanel() {
     if (panel === 'controls') renderControls();
+    else if (panel === 'skip-level') renderSkipLevel();
     else if (panel === 'system') {
       screen.innerHTML = systemMenuView();
       bind('main-menu', mainMenu);
@@ -665,7 +724,7 @@ export function createUI({
   // Keep keyboard focus in the pause overlay; Escape is handled by the main loop.
   screen.addEventListener('keydown', (event) => {
     if (event.key !== 'Tab' || state.current !== State.PAUSED) return;
-    const nodes = [...screen.querySelectorAll('button:not(:disabled),select')];
+    const nodes = [...screen.querySelectorAll('button:not(:disabled),select,input')];
     const first = nodes[0],
       last = nodes.at(-1);
     if (event.shiftKey && document.activeElement === first) {
@@ -681,13 +740,7 @@ export function createUI({
     followEnding: worldGate.follow,
     closePanel,
     prepareStage,
-    prepareDestination(next) {
-      destination = next;
-      state.set(State.STAGE_COMPLETE);
-      // The door already is the way to Level 2: once that is connected, go straight there.
-      if (next.route === 'regular' && next.enter)
-        document.getElementById('enter-destination')?.click();
-    },
+    prepareDestination,
     navigate({ direction, confirm, back, menu }) {
       if (direction || confirm) screen.classList.toggle('navigating', true);
       if (panel === 'controllers') refreshPads();

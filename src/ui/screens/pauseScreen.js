@@ -1,7 +1,7 @@
 import { button } from '../components/button.js';
 import { heading } from '../components/heading.js';
 
-export function pauseView(stageId = 1, autoplay = false) {
+export function pauseView(stageId = 1, autoplay = false, task = null) {
   const jungle = stageId === 2;
   return (
     '<div class="sheet narrow">' +
@@ -14,6 +14,11 @@ export function pauseView(stageId = 1, autoplay = false) {
         ? '■ Autoplay stoppen<small>Zelf verder spelen</small>'
         : `▶ Autoplay<small>Vanaf ${stageId === 3 ? 'de ingang' : 'het begin'} automatisch alle taken uitspelen</small>`,
     ) +
+    button(
+      'skip-task',
+      `Task overslaan<small>${task ? `Nu voltooien: ${task}` : 'Even wachten, er loopt nog iets'}</small>`,
+    ) +
+    button('skip-level', 'Level overslaan<small>Met code, telt mee met diamant</small>') +
     button('controls', 'Controls<small>Keyboard & gamepad</small>') +
     button('controllers', 'Controllerstatus<small>Verbinding en spelerkoppeling</small>') +
     button(

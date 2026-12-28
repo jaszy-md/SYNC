@@ -30,7 +30,7 @@ import { GLYPH } from './entranceGlyph.js';
 import { FoundationAutoplay } from './foundationAutoplay.js';
 import { drawFoundation } from './foundationView.js';
 import { egyptAssets } from './egyptAssets.js';
-import { STAGE3_ROUTES } from './stage03Transitions.js';
+import { STAGE3_ROUTES, destinationFor } from './stage03Transitions.js';
 import { drawHealth } from '../../ui/components/healthPortrait.js';
 import { drawSpeechBubble } from '../../ui/components/speechBubble.js';
 import { drawControlHints } from '../../ui/controlHints.js';
@@ -413,7 +413,61 @@ export class Stage3 {
     this.session.gems.gold = gold;
     this.opening = new PortalOpening();
   }
-  // Explicit developer checkpoints only; normal traversal never calls this method.
+  // Pause menu: the task that skipTask() completes, or null when there is nothing to skip.
+  get currentTask() {
+    if (this.complete || this.doorTransition || this.entrance.failure) return null;
+    if (!this.entrance.done) return 'de ingang openen';
+    if (this.scales && !this.scales.done) return 'de weegschaal van Anubis';
+    return this.tomb.currentTask;
+  }
+  skipTask() {
+    if (!this.currentTask) return;
+    this.stopAutoplay();
+    if (!this.entrance.done) {
+      this.openEntrance();
+      this.entrance.openedAt = this.time;
+      this.talkQueue = [];
+      this.say(1, 'De steen is geborgd. We kunnen naar binnen.');
+      return;
+    }
+    this.respawns = [null, null];
+    this.respawnView = null;
+    this.tether.reset();
+    if (this.scene === 'exterior') this.enterRoom('lower');
+    if (this.scales && !this.scales.done) {
+      if (this.scales.panel) {
+        this.scales.panel.close();
+        this.scales.panel.visible = false;
+      }
+      this.scales.done = true;
+      this.taskCompleted(1);
+      return;
+    }
+    if (this.scales) {
+      this.scales.gateProgress = 1;
+      this.scales.upperDoorActivated = true;
+    }
+    this.tomb.skipTask(this);
+  }
+  openEntrance() {
+    this.energy.state = 'done';
+    this.energy.grant(this);
+    this.entrance.glyph.solved = true;
+    this.entrance.glyph.close();
+    this.entrance.progress = 1;
+    this.entrance.done = true;
+    this.solids = foundationSolids(this.entrance, this.scene, this.platforms);
+  }
+  // Pause menu, with the code: counts as played to the end, with the gold diamond and the
+  // items that later levels rely on.
+  skipStage() {
+    this.stopAutoplay();
+    this.session.gems.gold = true;
+    this.tomb.giveItems();
+    const all = Object.values(this.session.gems).every(Boolean);
+    this.destination = destinationFor(all ? 'alternate' : 'regular', this.session, this.routes);
+  }
+  // Checkpoints for development and skipTask(); normal traversal never calls this method.
   enterRoom(room) {
     const beamPoint = (index, offset) =>
       this.platforms[index]

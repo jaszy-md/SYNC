@@ -337,7 +337,8 @@ export function createWorldGate(app) {
   }
   const loop = (now) => {
     if (!root || !ended) return;
-    t += Math.min(0.05, (now - last) / 1000);
+    // A delayed frame can carry a time from before open(); the ending never runs backwards.
+    t += Math.max(0, Math.min(0.05, (now - last) / 1000));
     last = now;
     draw();
     frame = requestAnimationFrame(loop);

@@ -37,6 +37,9 @@ export class Summit {
       s.say(user.id, 'Kom erbij, dit doen we samen!');
       return;
     }
+    this.start(s);
+  }
+  start(s) {
     const gems = GEM_ORDER.filter((c) => s.session.gems[c]);
     const all = gems.length === GEM_ORDER.length;
     this.finale = { t: 0, all, gems, placed: 0 };

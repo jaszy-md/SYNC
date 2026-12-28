@@ -52,7 +52,13 @@ export class EnergyPuzzle {
 
     if (stage.charge < energyPuzzleConfig.chargeDuration) return;
 
-    // Rondt de energypuzzel af en maakt de sleutel beschikbaar
+    this.finish();
+  }
+
+  // Rondt de energypuzzel af en maakt de sleutel beschikbaar
+  finish() {
+    const { stage } = this;
+
     stage.phase = 'KEY';
     stage.key.reveal();
     stage.keyPlatform.active = true;

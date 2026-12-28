@@ -3,3 +3,4 @@ dist/
 coverage/
 .worktrees/
 .quality-*.log
+.quality-tools/

@@ -52,3 +52,18 @@ Secondary views freeze the journey; gameplay hides it; hidden tabs/reduced motio
 De setup-flow is homepage → character selection → TEAM UP → Stage 1. `src/ui/stageBriefings.js` bevat uitsluitend Stage 1-presentatiedata; `rolesView(selected, assignments, briefing)` kan dezelfde layout met andere stagegegevens tonen. Pas skills, weaknesses, voorwaarden en samenwerkingsteksten daar aan zonder gameplayabilities te wijzigen. Player 2 kan pas schieten na het oppakken van de bestaande Energy Blaster.
 
 `src/ui/stagePresentation.css` en `public/assets/images/stage01/gameplay-surround.svg` tekenen de rustige facility-omlijsting achter de gameplay-layout. De bestaande canvasillustratie, physics, collisions, objectposities en HUD blijven intact. Op kleine schermen zijn briefingdetails scrollbaar terwijl Back en Start zichtbaar blijven. `test/stageBriefing.test.js` en de bijgewerkte gamestate-tests controleren de nieuwe flow, geselecteerde characters, configureerbare data en behoud van gameplayregels.
+
+## Werkwijze
+
+- Werk per onderdeel op een eigen branch en maak een pull request naar main.
+- Gebruik Nederlandse commitberichten in het formaat `type(onderdeel): omschrijving`, bijvoorbeeld `fix(tests): herstel de startcontrole`.
+- Gebruik Node 24 (zie .nvmrc) en installeer de vastgelegde dependencies met `npm ci`.
+- Voer vóór ieder pull request `npm run check` uit: lint, opmaakcontrole, tests en productiebuild moeten slagen. Merge pas wanneer de CI van het pull request groen is.
+- Gebruik `npm run test:coverage` voor het Node-coverageverslag; dit rapporteert regels, branches en functies.
+- De pre-commit hook van Husky start lint-staged: ESLint en Prettier controleren gestagede JavaScriptbestanden; Prettier controleert ook gestagede JSON, Markdown, CSS, HTML en YAML.
+- Stages mogen alleen hun eigen feature en core, entities, ui en shared importeren. Gedeelde gate-, crafting-, portal- en krachtmodules staan onder `src/shared/`. ESLint en architectuurtests bewaken de scheiding.
+- Dependabot controleert npm en GitHub Actions wekelijks. Vite blijft op hoofdversie 7.
+- Na een push naar main bouwt de CI eerst de game en uploadt de deploy-job daarna automatisch `dist/` via FTP naar [de Fontys-game](https://i573505.hera.fontysict.net/sync/). De Vite-basis is `/sync/`.
+- Deployment vereist de GitHub Actions-secrets `FTP_SERVER`, `FTP_USERNAME`, `FTP_PASSWORD` en `FTP_SERVER_DIR`. Het doelpad is de publieke map met daaronder `/sync/`; inloggegevens horen nooit in bestanden of commits.
+
+De daadwerkelijke verificatie en eventuele openstaande online stappen staan in `docs/softwarekwaliteit/eindrapport.md`.

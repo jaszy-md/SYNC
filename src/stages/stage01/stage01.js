@@ -17,6 +17,15 @@ import { Stage1Autoplay } from './stage01Autoplay.js';
 
 export const STAGE1_TASKS = ['SYMBOLS', 'ENTRY', 'TRANSFER', 'CHARGE', 'KEY', 'EXIT'];
 
+const TASK_NAMES = {
+  SYMBOLS: 'de symbolen',
+  ENTRY: 'de batterij in socket I',
+  TRANSFER: 'de batterij in socket II',
+  CHARGE: 'de batterij opladen',
+  KEY: 'de sleutel pakken',
+  EXIT: 'door het portaal',
+};
+
 // Energy relay: the same physical cell must be moved between two sockets.
 // Opening a passage requires a partner to remain at a remote control.
 export class Stage1 {
@@ -239,21 +248,23 @@ export class Stage1 {
 
   updateExit(inputs) {
     if (this.exitAnimation || this.complete) return;
-    if (this.canExit() && this.door.open(this.players, inputs)) {
-      this.exitAnimation = {
-        elapsed: 0,
-        starts: this.players.map((player) => ({
-          x: player.x + player.w / 2,
-          y: player.y + player.h,
-        })),
-      };
-      this.players.forEach((player) => {
-        player.vx = 0;
-        player.vy = 0;
-        player.interactPoseMs = 250;
-        player.shootPoseMs = 0;
-      });
-    }
+    if (this.canExit() && this.door.open(this.players, inputs)) this.startExit();
+  }
+
+  startExit() {
+    this.exitAnimation = {
+      elapsed: 0,
+      starts: this.players.map((player) => ({
+        x: player.x + player.w / 2,
+        y: player.y + player.h,
+      })),
+    };
+    this.players.forEach((player) => {
+      player.vx = 0;
+      player.vy = 0;
+      player.interactPoseMs = 250;
+      player.shootPoseMs = 0;
+    });
   }
 
   updateRequestedHint() {
@@ -396,6 +407,52 @@ export class Stage1 {
 
   stopAutoplay() {
     this.autoplay = null;
+  }
+
+  // Pause menu: the task that skipTask() completes, or null when there is nothing to skip.
+  get currentTask() {
+    return this.exitAnimation || this.complete ? null : TASK_NAMES[this.phase];
+  }
+
+  skipTask() {
+    if (!this.currentTask) return;
+    this.stopAutoplay();
+    this.lastPhase ??= this.phase;
+    const [explorer, tech] = this.players;
+    const stand = (player, x) =>
+      Object.assign(player, { x, y: this.platforms[0].y - player.h, vx: 0, vy: 0, grounded: true });
+    if (this.phase === 'SYMBOLS') {
+      const { clue, code, symbolBlocks } = this.symbolPuzzle;
+      clue.state = 'READ';
+      for (const block of symbolBlocks) if (code.includes(block.symbol)) block.state = 'ON';
+      this.symbolPuzzle.matchIndex = code.length;
+      this.cell.state = 'LOOSE';
+      this.phase = 'ENTRY';
+    } else if (this.phase === 'ENTRY') {
+      this.cell.state = 'SOCKET_A';
+      this.phase = 'TRANSFER';
+    } else if (this.phase === 'TRANSFER') {
+      this.cell.state = 'SOCKET_B';
+      this.phase = 'CHARGE';
+      // The bridge loses its power here, so both already stand past the gates.
+      this.winch.active = true;
+      stand(explorer, this.gateB.x + this.gateB.w + 20);
+      stand(tech, this.gateB.x + this.gateB.w + 60);
+    } else if (this.phase === 'CHARGE') this.energyPuzzle.finish();
+    else if (this.phase === 'KEY') {
+      this.key.state = 'COLLECTED';
+      this.keyCarrier = explorer.id;
+      this.phase = 'EXIT';
+    } else {
+      this.door.state = 'OPEN';
+      this.startExit();
+    }
+  }
+
+  // Pause menu, with the code: counts as played to the end, blue diamond included.
+  skipStage() {
+    this.stopAutoplay();
+    this.session.gems.blue = true;
   }
 
   requestHint() {

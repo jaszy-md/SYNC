@@ -770,6 +770,18 @@ kbd {
   font-size: 12px;
   margin-top: 8px;
 }
+.skip-code {
+  width: 100%;
+  padding: 14px 16px;
+  color: inherit;
+  background: #ffffff12;
+  border: 1px solid #ffffff40;
+  border-radius: 8px;
+  font:
+    700 20px ui-monospace,
+    monospace;
+  letter-spacing: 0.12em;
+}
 .ready-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;

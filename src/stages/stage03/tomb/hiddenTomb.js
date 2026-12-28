@@ -278,17 +278,25 @@ export class HiddenTomb {
     ) {
       const { area, to } = door;
       if (area === 'level2') {
-        this.leaving = { t: 0 };
-        s.destination = destinationFor('regular', s.session, s.routes);
-        s.exitAnimation = { t: 0, duration: LEAVE_TIME };
-        s.talk = null;
-        gateSounds.stone(0.5);
+        this.leave(s);
         return true;
       }
       this.travel(s, area, to, area === 'summit' ? U.floor : T.floor, CAMERAS[area]);
       return true;
     }
     return false;
+  }
+  leave(s) {
+    this.leaving = { t: 0 };
+    s.destination = destinationFor('regular', s.session, s.routes);
+    s.exitAnimation = { t: 0, duration: LEAVE_TIME };
+    s.talk = null;
+    gateSounds.stone(0.5);
+  }
+  // Both items as after a full playthrough; an item that is already carried stays there.
+  giveItems() {
+    if (this.staff.owner === null) this.staff.take(1);
+    if (this.gauntletOwner === null) giveItem(this.session, 1 - this.staff.owner, GAUNTLET_ITEM);
   }
   // The hidden chamber and the open top have their own light.
   get brightness() {
@@ -593,6 +601,49 @@ export class HiddenTomb {
     return gem
       ? `De ${GEMS[gem].name} is het zeker niet, die streep ik weg. Vergelijk nu de drie platen.`
       : 'Het gaat nog tussen de laatste stenen. Leg elke plaat naast de rij en ga samen bij jullie keuze staan.';
+  }
+  // Pause menu: the task up here that skipTask() completes, or null while something plays.
+  get currentTask() {
+    if (this.passage || this.leaving || this.finale) return null;
+    if (this.area === null || (this.area === 'gallery' && this.staff.owner === null))
+      return 'de zonnestaf pakken';
+    if (this.area === 'gallery') return 'naar het terras';
+    if (this.area === 'chamber') {
+      if (!this.boss.gone) return 'de mummie verslaan';
+      return this.chest.solved ? 'naar het terras' : 'de echte steen kiezen';
+    }
+    if (this.area === 'summit') return 'de diamanten in het altaar';
+    return this.droppedAt === null ? 'naar de top' : 'door de deur naar Level 2';
+  }
+  skipTask(s) {
+    this.pots.open = false;
+    this.staff.shots = [];
+    if (this.area === null || (this.area === 'gallery' && this.staff.owner === null)) {
+      if (this.area === null) this.goTo(s, 'gallery', G.door.x + 45, G.floor);
+      this.staff.take(1);
+      this.stairsAt = s.time;
+    } else if (this.area === 'chamber' && !this.boss.gone) {
+      this.boss.lid = 1;
+      this.boss.wraps = [];
+      this.boss.go('gone');
+    } else if (this.area === 'chamber' && !this.chest.solved) {
+      this.giveItems();
+      this.traps.stop();
+      this.chest.go('solved');
+      s.collectDiamond(this.chest.gemRect(this.wall.truth));
+    } else if (this.area === 'gallery') this.goTo(s, 'terrace', T.doors.left.x + 45, T.floor);
+    else if (this.area === 'chamber') this.goTo(s, 'terrace', T.doors.chamber.x + 45, T.floor);
+    else if (this.area === 'summit') this.summit.start(s);
+    else if (this.droppedAt === null) this.goTo(s, 'summit', U.hatch.x + 45, U.floor);
+    else this.leave(s);
+  }
+  goTo(s, area, center, floor) {
+    this.rescue = null;
+    this.arrive(s, area, center, floor);
+    s.camera.y = CAMERAS[area];
+    s.camera.velocityY = 0;
+    this.dim = this.brightness;
+    s.capturePreviousFrame();
   }
   // Development checkpoints only.
   skip(s, point) {

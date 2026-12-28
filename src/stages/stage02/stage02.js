@@ -331,24 +331,94 @@ export class Stage2 {
       this.say(STRENGTH, 'Het portaal is er nog. Nog een poging?');
   }
 
-  // Dev-only test shortcuts, called by npm run stage2:<point>. Never used in normal play.
-  devSkip(at) {
+  finishCrossing() {
     this.powers.granted = true;
     this.energy.state = 'done';
-    const openGate = () => {
-      this.gate ??= new ForgottenGate();
-      this.gate.block.progress = 1;
-      Object.assign(this.gate.door, { state: 'open', progress: 1 });
-      this.gate.openedAt = this.time - 10;
-      this.gate.completed = true;
-      this.progress.secretPart1 = true;
-    };
-    // Task 01 (crossing planks over the quicksand) counts as done for every skip point.
     Object.assign(this.plank, { state: 'consumed', carrier: null, auto: null, speech: null });
     Object.assign(this.plank, { safeCheckpoint: true, thanked: true });
-    this.task1At = -Infinity;
     this.players.forEach(({ id }) => this.plank.crossed.add(id));
     this.solids = crossingSolids(this.plank);
+  }
+
+  solveGate() {
+    this.gate ??= new ForgottenGate();
+    this.gate.block.progress = 1;
+    Object.assign(this.gate.door, { state: 'open', progress: 1 });
+    this.gate.openedAt = this.time - 10;
+    this.gate.completed = true;
+    this.progress.secretPart1 = true;
+  }
+
+  // Pause menu: the task that skipTask() completes, or null when there is nothing to skip.
+  get currentTask() {
+    if (this.complete || this.temple.doneAt !== null) return null;
+    if (this.section === 'gate') return 'de vergeten poort';
+    if (this.section === 'maze') return 'het diamantdoolhof';
+    if (!this.plank.safeCheckpoint) return 'over het drijfzand';
+    return this.temple.unclogged ? 'omhoog naar het portaal' : 'de luchtbuis schoonmaken';
+  }
+
+  skipTask() {
+    if (!this.currentTask) return;
+    this.stopAutoplay();
+    if (this.section === 'gate') {
+      this.solveGate();
+      this.enterMaze();
+      return;
+    }
+    if (this.section === 'maze') {
+      this.returnToBridge('won');
+      return;
+    }
+    const crossed = this.plank.safeCheckpoint;
+    this.clearMovement();
+    this.returnToBridge('left');
+    if (!crossed) {
+      this.crafting = new PlankCrafting(playWoodImpact);
+      this.finishCrossing();
+      this.task1At = this.time;
+    } else if (!this.temple.unclogged) {
+      this.temple.entry = null;
+      Object.assign(this.temple.unclog, { visible: false, done: true });
+      this.temple.breakThrough(this);
+    } else {
+      // Both step into the Stage 3 portal, exactly as after climbing up.
+      this.opening = null;
+      const { portal } = WIND_TEMPLE;
+      for (const player of this.players) {
+        Object.assign(player, { x: portal.x + 11, y: portal.y + portal.h - player.h });
+        this.temple.entered.add(player.id);
+      }
+      this.temple.portalOpenAt ??= this.time;
+      this.temple.doneAt = this.time;
+    }
+  }
+
+  // Nobody keeps hanging, sinking or slipping when a skip moves the players.
+  clearMovement() {
+    this.vine = new Vine(PARKOUR_VINE);
+    this.demo = null;
+    this.slipMessage = null;
+    this.vineInput = this.players.map(() => ({
+      grabUntil: 0,
+      regrabAt: 0,
+      slipAt: 0,
+      failedSwing: false,
+      manualDrop: null,
+    }));
+  }
+
+  // Pause menu, with the code: counts as played to the end, green diamond included.
+  skipStage() {
+    this.stopAutoplay();
+    this.session.gems.green = true;
+  }
+
+  // Dev-only test shortcuts, called by npm run stage2:<point>. Never used in normal play.
+  devSkip(at) {
+    // Task 01 (crossing planks over the quicksand) counts as done for every skip point.
+    this.finishCrossing();
+    this.task1At = -Infinity;
     if (at === 'windtempel' || at === 'lier') {
       this.returnToBridge('left');
       // Lier skip: the pipe is already clean and Agility waits on the temple ledge.
@@ -363,7 +433,7 @@ export class Stage2 {
       return;
     }
     if (at === 'bridge' || at === 'diamond') {
-      if (at === 'diamond') openGate();
+      if (at === 'diamond') this.solveGate();
       this.returnToBridge(at === 'diamond' ? 'won' : 'left');
       if (this.gemFlight) this.updateGemFlight(GEM_FLIGHT_TIME);
       this.secretBannerAt = undefined;
@@ -371,7 +441,7 @@ export class Stage2 {
       this.talkQueue = [];
       return;
     }
-    if (at !== 'gate') openGate();
+    if (at !== 'gate') this.solveGate();
     this.enterGate();
     if (at === 'maze') this.enterMaze();
     // Portal skip: both players already wait right in front of the open portal.

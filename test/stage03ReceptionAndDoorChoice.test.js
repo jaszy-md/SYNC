@@ -9,6 +9,7 @@ import {
 } from '../src/stages/stage03/egyptPowerPresentation.js';
 import { GLYPH, choiceConfirmRect, doorSymbolPoint } from '../src/stages/stage03/entranceGlyph.js';
 import { entranceHint } from '../src/stages/stage03/entranceHints.js';
+import { stage3Hints } from '../src/stages/stage03/stage03Hints.js';
 import { ENTRANCE as E } from '../src/stages/stage03/foundationLayout.js';
 const dt = 1 / 120;
 const tick = (s, n, a = () => [{}, {}]) => {
@@ -69,10 +70,10 @@ test('door tips only show usable keys and turn into a waiting sign until the par
   assert.equal(entranceHint(s, 0), null, 'nothing to do before the powers arrive');
   s.energy.state = 'done';
   s.energy.grant(s);
-  assert.deepEqual(entranceHint(s, 0), {});
-  assert.deepEqual(entranceHint(s, 1), {});
+  assert.deepEqual(entranceHint(s, 0), { object: GLYPH.interaction });
+  assert.deepEqual(entranceHint(s, 1), { object: E.lever });
   stand(helper, GLYPH.interaction.x + 5);
-  assert.ok(entranceHint(s, 1).at, 'at the door the helper is only pointed to the lever');
+  assert.equal(entranceHint(s, 1), null, 'at the door the helper has nothing to press');
   stand(helper, 500);
   // Choosing works without anyone at the lever.
   s.update(dt, [{ interact: true }, {}]);
@@ -89,7 +90,7 @@ test('door tips only show usable keys and turn into a waiting sign until the par
   assert.equal(entranceHint(s, 0).state, 'waiting');
   // Back at the door the choice can still change without the lever.
   stand(reader, GLYPH.interaction.x + 5);
-  assert.deepEqual(entranceHint(s, 0), {});
+  assert.deepEqual(entranceHint(s, 0), { object: GLYPH.interaction });
   s.update(dt, [{ interact: true }, {}]);
   assert.equal(g.phase, 'choose');
   s.update(dt, [{ crafting: { primary: true } }, {}]);
@@ -228,4 +229,25 @@ test('reader moves freely, only operates beside the panel, and pump pressure alo
   assert.equal(g.powered, true);
   assert.equal(g.visible, true);
   assert.deepEqual(g.tiles, pausedTiles);
+});
+
+test('a door that needs both players only shows its keys once both stand there', () => {
+  const s = new Stage3(CHARACTERS.slice(0, 2));
+  s.entrance.done = true;
+  const stand = (p, x) => Object.assign(p, { x, y: 2600 - p.h, grounded: true });
+  stand(s.players[0], E.gate.x + 10);
+  stand(s.players[1], 500);
+  assert.deepEqual(stage3Hints(s, s.players, []), []);
+  stand(s.players[1], E.gate.x + 50);
+  const hints = stage3Hints(s, s.players, []);
+  assert.deepEqual(
+    hints.map(({ player, object }) => [player.id, object]),
+    [
+      [0, E.gate],
+      [1, E.gate],
+    ],
+  );
+  assert.equal(s.coversTips, false);
+  s.tomb.pots.open = true;
+  assert.equal(s.coversTips, true);
 });

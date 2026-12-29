@@ -255,3 +255,16 @@ test('the level skip refuses a wrong code and accepts the right one', async (t) 
   assert.equal(app.state.current, State.PAUSED);
   assert.equal(app.stage.session.gems.blue, false);
 });
+
+test('stage 3 announces the entrance as task 1 and Anubis as task 2, also after a skip', () => {
+  const stage = new Stage3(characters);
+  assert.equal(stage.taskBanner, null);
+  stage.skipTask();
+  assert.equal(stage.taskBanner.title, 'TASK 01');
+  run(stage, 1);
+  stage.skipTask();
+  assert.equal(stage.taskBanner.title, 'TASK 02', 'the newest banner replaces the previous one');
+  const refreshed = new Stage3(characters);
+  refreshed.restoreProgress(stage.saveProgress());
+  assert.equal(refreshed.taskBanner, null, 'a refresh does not announce finished tasks again');
+});

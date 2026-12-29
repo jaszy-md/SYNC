@@ -142,7 +142,7 @@ test('restoring the relief closes it, lights the seal and unlocks only the stron
   s.players[0].x = 700;
   tick(s, 480, () => [{}, { interactHeld: true }]);
   assert.equal(s.entrance.done, true);
-  assert.deepEqual(s.taskTimes, {}, 'Anubis remains the unchanged numbered Task 1');
+  assert.deepEqual(Object.keys(s.taskTimes), ['1'], 'the entrance is Task 1');
   s.session.gems.green = true;
   s.reset();
   assert.equal(s.entrance.glyph.solved, false);

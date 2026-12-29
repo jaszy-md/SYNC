@@ -45,13 +45,17 @@ export function interactionBindings(
   sessions = new Map(),
   gauntletOwner = null,
 ) {
-  return inputMethods(assignments).map((method, player) => {
+  const methods = inputMethods(assignments);
+  // With two controllers both players can see the same button: dots tell whose it is.
+  const dotted = methods.every(({ type }) => type === 'controller');
+  return methods.map((method, player) => {
     if (method.type === 'controller') {
       const buttons = controllerButtons(sessions.get(method.index)?.id);
       return {
         kind: 'controller',
         label: [weaponOwner, gauntletOwner].includes(player) ? buttons.interact : buttons.west,
         ...(player === gauntletOwner ? { gauntletLabel: buttons.west } : {}),
+        ...(dotted ? { dots: player + 1 } : {}),
         moveLabel: 'Stick / D-pad',
         jumpLabel: buttons.jump,
       };

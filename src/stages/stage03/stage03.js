@@ -28,7 +28,7 @@ import { PyramidCamera } from './pyramidCamera.js';
 import { EntranceHare, drawEntranceHare } from './entranceHare.js';
 import { EntranceMechanism } from './entranceMechanism.js';
 import { GLYPH } from './entranceGlyph.js';
-import { entranceHint } from './entranceHints.js';
+import { coversTips, stage3Hints } from './stage03Hints.js';
 import { FoundationAutoplay } from './foundationAutoplay.js';
 import { drawFoundation } from './foundationView.js';
 import { egyptAssets } from './egyptAssets.js';
@@ -36,7 +36,6 @@ import { STAGE3_ROUTES, destinationFor } from './stage03Transitions.js';
 import { drawHealth } from '../../ui/components/healthPortrait.js';
 import { drawSpeechBubble } from '../../ui/components/speechBubble.js';
 import { drawControlHints, tipLift } from '../../ui/controlHints.js';
-import { inReach } from '../../shared/gate/forgottenGate.js';
 import { drawTaskBanner, taskLabel } from '../../ui/components/taskBanner.js';
 import { PortalOpening } from '../../shared/portal/portalOpening.js';
 import { gateSounds } from '../../shared/gate/gateAudio.js';
@@ -339,9 +338,17 @@ export class Stage3 {
     this.talkQueue = lines.slice(1);
     this.say(...lines[0]);
   }
+  // 1: the entrance of the pyramid, 2: the scales of Anubis.
   taskCompleted(n) {
     this.taskTimes[n] = this.time;
     gateSounds.treasure();
+  }
+  // Only the newest one: tasks that are skipped quickly never draw over each other.
+  get taskBanner() {
+    const finished = Object.entries(this.taskTimes).map(([n, at]) => ({ title: taskLabel(n), at }));
+    if (this.secretAt !== undefined) finished.push({ title: 'SECRET TASK', at: this.secretAt });
+    const last = finished.reduce((a, b) => (a && a.at > b.at ? a : b), null);
+    return last && { title: last.title, t: this.time - last.at };
   }
   // Reward of the hidden chamber above.
   collectDiamond(point) {
@@ -417,6 +424,7 @@ export class Stage3 {
     if (!this.entrance.done) {
       this.openEntrance();
       this.entrance.openedAt = this.time;
+      this.taskCompleted(1);
       this.talkQueue = [];
       this.say(1, 'De steen is geborgd. We kunnen naar binnen.');
       return;
@@ -431,7 +439,7 @@ export class Stage3 {
         this.scales.panel.visible = false;
       }
       this.scales.done = true;
-      this.taskCompleted(1);
+      this.taskCompleted(2);
       return;
     }
     if (this.scales) {
@@ -585,6 +593,9 @@ export class Stage3 {
     const r = this.camera.point(pots.note);
     if (Math.hypot(x - r.x - r.w / 2, y - r.y - r.h / 2) < 34) pots.show(this);
   }
+  get coversTips() {
+    return coversTips(this);
+  }
   draw(ctx, debug = false, bindings = []) {
     const frame = this.presentationFrame();
     this.presentFrame?.(frame);
@@ -624,33 +635,10 @@ export class Stage3 {
     drawTombFront(ctx, frame);
     if (this.scene === 'exterior') drawEgyptEnergy(ctx, frame);
     drawPyramidAtmosphere(ctx, frame);
-    drawControlHints(
-      ctx,
-      this,
-      frame.players.flatMap((p) => {
-        const own = bindings[p.id] ?? { label: p.id ? 'Enter' : 'E' };
-        if (this.scene === 'exterior' && !this.entrance.done) {
-          const hint = entranceHint(this, p.id);
-          return hint ? [{ player: p, binding: own, ...hint }] : [];
-        }
-        return this.interactionTargets(p.id)
-          .filter((r) =>
-            this.tomb.active
-              ? this.tomb.canUse(p, r)
-              : r === E.gate || r === E.innerGate
-                ? this.atDoor(p)
-                : inReach(p, r, r === TOMB_ENTRY ? 5 : 30),
-          )
-          .map((object) => ({
-            player: p,
-            binding: this.tomb.binding(object, own),
-          }));
-      }),
-      {
-        area: { x: frame.camera.x - 600, y: frame.camera.y - 330, w: 1200 },
-        scaleFor: (p) => strengthScale(this, p.id),
-      },
-    );
+    drawControlHints(ctx, this, stage3Hints(this, frame.players, bindings), {
+      area: { x: frame.camera.x - 600, y: frame.camera.y - 330, w: 1200 },
+      scaleFor: (p) => strengthScale(this, p.id),
+    });
     if (debug) {
       ctx.strokeStyle = '#8fe4cc';
       for (const r of this.solids) if (!r.surfaceY) ctx.strokeRect(r.x, r.y, r.w, r.h);
@@ -700,15 +688,8 @@ export class Stage3 {
         { pointer: true },
       );
     drawPowerReception(ctx, this, frame);
-    for (const [n, t] of Object.entries(this.taskTimes))
-      drawTaskBanner(ctx, { title: taskLabel(n), subtitle: 'COMPLETE!' }, this.time - t, 1200);
-    if (this.secretAt !== undefined)
-      drawTaskBanner(
-        ctx,
-        { title: 'SECRET TASK', subtitle: 'COMPLETE!' },
-        this.time - this.secretAt,
-        1200,
-      );
+    const banner = this.taskBanner;
+    if (banner) drawTaskBanner(ctx, { ...banner, subtitle: 'COMPLETE!' }, banner.t, 1200);
     this.opening?.draw(
       ctx,
       frame.players.map((p) => frame.camera.point(p)),

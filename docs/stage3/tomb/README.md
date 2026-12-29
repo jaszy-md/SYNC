@@ -1,6 +1,6 @@
 # Stage 3: route boven de Anubiszaal
 
-Na Task 1 gaan beide spelers samen door de bovenste deur naar de galerij met de zonnestaf.
+Na Task 2 gaan beide spelers samen door de bovenste deur naar de galerij met de zonnestaf.
 
 - **Links:** treden naar het terras. De verborgen kamer wordt overgeslagen.
 - **Rechts:** drie schoten breken de zaag. De gescheurde vloer stort één verdieping in, ook onder één speler; de ander komt dan automatisch achter die speler aan.
@@ -24,11 +24,12 @@ Alles staat in `public/assets/level5/level5.json`:
 
 - `code`: de code op de tablet. `VUL IN` is een voorbeeld. Een spatie maakt twee groepen.
 - `uitleg`: de regel onder de code.
-- `filmDeur`: korte film (nu 2,7 seconden) direct na het openbarsten.
 - `filmWereld`: de wereld achter het eindscherm; speelt in een lus. Een schone opname van minstens 1280 × 720 zonder scheidingslijn kan er zo voor in de plaats.
 - `beeldWereld`: stilstaand beeld voor als de film niet speelt.
 
-Code: `src/ui/worldGate.js` (overgang) en `src/ui/level5Access.js` (letters en tablet).
+Na het openbarsten verschijnt de wereld van Level 5 eerst in grote zandkleurige pixels. Vanuit de punt van de piramide worden die steeds fijner en krijgen ze hun echte kleur. De spelers vallen daarbij in pixels uiteen en zijn op het eindscherm niet meer te zien.
+
+Code: `src/ui/worldGate.js` (overgang), `src/ui/pixelChange.js` (pixels) en `src/ui/level5Access.js` (letters en tablet).
 
 ## Level 2 en Level 5 aansluiten
 

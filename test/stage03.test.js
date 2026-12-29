@@ -66,7 +66,8 @@ test('the entrance requires the glyph before the wheel can gradually raise the p
   assert.equal(s.entrance.progress, partial);
   tick(s, 4, () => [{}, held()]);
   assert.equal(s.entrance.done, true);
-  assert.deepEqual(s.taskTimes, {}, 'introduction is not Task 1');
+  assert.deepEqual(Object.keys(s.taskTimes), ['1'], 'the entrance is Task 1');
+  assert.equal(s.taskBanner.title, 'TASK 01');
   assert.equal(foundationSolids(s.entrance).at(-1).x, E.exteriorLimit);
   assert.ok(foundationSolids(s.entrance).some((r) => r === E.roof));
 });

@@ -1,5 +1,5 @@
 import { GLYPH, choiceConfirmRect, doorSymbolPoint } from './entranceGlyph.js';
-import { drawKey, PLAYER_COLORS } from '../../ui/controlHints.js';
+import { drawKey } from '../../ui/controlHints.js';
 import { ENTRANCE as E } from './foundationLayout.js';
 import { ENTRANCE_SYMBOLS } from './entranceSymbols.js';
 import { controllerButtons } from '../../core/input.js';
@@ -49,9 +49,14 @@ export function drawDoorChoice(ctx, s) {
       : p.method?.layout
         ? 'Enter'
         : 'E';
-  ctx.translate(d.x + 31, button.y + 12);
-  ctx.scale(0.75, 0.75);
-  drawKey(ctx, 0, 0, { kind: controller ? 'controller' : 'keyboard', label }, PLAYER_COLORS[0]);
+  drawKey(
+    ctx,
+    d.x + 31,
+    button.y + 12,
+    { kind: controller ? 'controller' : 'keyboard', label },
+    s.id,
+    s.time,
+  );
   ctx.restore();
 }
 function drawStoneCover(ctx, p) {

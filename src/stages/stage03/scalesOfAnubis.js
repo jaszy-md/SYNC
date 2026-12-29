@@ -30,7 +30,7 @@ export class ScalesOfAnubis {
     if (!this.done && s.players.every((p) => this.near(p, s)) && actions.some((a) => a.interact)) {
       this.panel ??= new AnubisPanel(() => {
         this.done = true;
-        s.taskCompleted(1);
+        s.taskCompleted(2);
       });
       this.panel.open();
       s.panel = this.panel;

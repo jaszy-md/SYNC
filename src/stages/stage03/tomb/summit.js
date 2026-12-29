@@ -16,8 +16,9 @@ export const FINALE = {
   wide: 5.8,
   crack: 7.2,
   burst: 8.4,
-  enter: 10.3,
+  change: 9.6,
   world: 11.2,
+  scatter: 11.3,
   end: 13.2,
 };
 // Without all three: the top cracks and everything drops one floor.

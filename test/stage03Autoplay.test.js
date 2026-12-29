@@ -50,7 +50,7 @@ for (const previousGems of [false, true])
     for (const landed of beams) assert.equal(landed.size, TOUR.length);
     assert.equal(s.session, session);
     assert.deepEqual(session.gems, { blue: previousGems, green: previousGems, gold: previousGems });
-    assert.deepEqual(s.taskTimes, {});
+    assert.deepEqual(Object.keys(s.taskTimes), ['1']);
     assert.equal(s.complete, false);
     assert.equal(s.destination, null);
     assert.ok(s.health.every((h) => h.value === 4));

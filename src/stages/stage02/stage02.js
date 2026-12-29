@@ -27,6 +27,7 @@ import {
 import { drawUnclog } from './windTemple/unclogView.js';
 import { drawJungleTerrain, drawQuicksand } from './stage02View.js';
 import { HINT_REACH, Vine } from './objects/vine.js';
+import { MATERIALS } from '../../shared/crafting/craftingConfig.js';
 import { Plank } from './objects/plank.js';
 import { PlankCrafting } from './crafting/plankCrafting.js';
 import { drawCrafting } from './crafting/craftingView.js';
@@ -913,7 +914,8 @@ export class Stage2 {
         return [];
       }
       this.vineHints.add(player);
-      return [{ player, binding }];
+      const { x, y, length } = this.vine;
+      return [{ player, binding, at: { x, y: y + length - 14 } }];
     });
   }
 
@@ -972,7 +974,7 @@ export class Stage2 {
       const target = this.temple.target(player);
       if (!binding || this.respawns[player.id] || this.temple.frozen(player.id)) return [];
       if (!target || !this.temple.canUse(player.id, target)) return [];
-      return [{ player, binding }];
+      return [{ player, binding, object: this.temple.targetRect(target) }];
     });
   }
 
@@ -995,7 +997,7 @@ export class Stage2 {
       const target = this.gate.target(player);
       if (!binding || this.respawns[player.id] || this.gate.frozen(player.id)) return [];
       if (!target || !this.gate.canUse(player.id, target)) return [];
-      return [{ player, binding }];
+      return [{ player, binding, ...this.gate.tipSpot(player, target) }];
     });
   }
 
@@ -1042,7 +1044,7 @@ export class Stage2 {
     if (this.maze.result === 'trapped') drawGameOver(ctx, WIDTH, HEIGHT);
     const hints = this.players.flatMap((player) =>
       bindings[player.id] && !this.opening?.active && this.maze.hintTarget(player)
-        ? [{ player, binding: bindings[player.id] }]
+        ? [{ player, binding: bindings[player.id], object: this.maze.hintTarget(player) }]
         : [],
     );
     drawControlHints(ctx, this, hints);
@@ -1077,6 +1079,11 @@ export class Stage2 {
       ctx.strokeStyle = '#ff7493';
       [...this.solids, ...this.players].forEach(({ x, y, w, h }) => ctx.strokeRect(x, y, w, h));
     }
+  }
+
+  // Something fills the picture on top of the world, so no tip may shine through it.
+  get coversTips() {
+    return this.crafting.visible || this.crafting.opacity > 0 || this.temple.unclog.visible;
   }
 
   draw(ctx, debug = false, bindings = []) {
@@ -1137,7 +1144,7 @@ export class Stage2 {
       !(this.crafting.busy && this.crafting.owner === player.id) &&
       !this.crafting.busy &&
       this.plank.canDiscover(player)
-        ? [{ player, binding: bindings[player.id] }]
+        ? [{ player, binding: bindings[player.id], object: MATERIALS }]
         : [],
     );
     drawControlHints(ctx, this, [

@@ -161,6 +161,14 @@ export class ForgottenGate {
     return null;
   }
 
+  // Where the tip of that object hangs. The block is solid, so there it can sit right above it.
+  tipSpot(player, target) {
+    const block = this.blockRect;
+    if (target === 'block') return { at: { x: centerX(block), y: block.y - 7 } };
+    if (target === 'rune') return { object: this.runeFor(player) };
+    return { object: { portal: GATE.door, lever: GATE.lever, lock: GATE.lock }[target] };
+  }
+
   canUse(id, target) {
     if (target === 'block' || target === 'lever') return id === STRENGTH;
     if (target === 'rune') return id === AGILITY && ['normal', 'small'].includes(this.size.phase);

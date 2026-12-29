@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { mountTransitionVideo } from '../src/ui/transitionVideo.js';
 import { access, readFile } from 'node:fs/promises';
 import { fillCodeTablet, LEVEL5_FILE, loadLevel5 } from '../src/ui/level5Access.js';
+import { PIXEL_CHANGE_TIME, pixelBlocks, pixelStage } from '../src/ui/pixelChange.js';
 import { coverPage, createShards, pageShake } from '../src/ui/worldGate.js';
 import { FINALE } from '../src/stages/stage03/tomb/summit.js';
 import { levelCompleteView, secretEndingView } from '../src/ui/screens/egyptEndingScreen.js';
@@ -73,7 +74,7 @@ test('three diamonds give access to Level 5 with a code from the JSON file', asy
   const text = await readFile(new URL('../public' + LEVEL5_FILE, import.meta.url), 'utf8');
   const config = await loadLevel5(async () => ({ json: async () => JSON.parse(text) }));
   assert.deepEqual(config, JSON.parse(text));
-  for (const file of [config.filmDeur, config.filmWereld, config.beeldWereld])
+  for (const file of [config.filmWereld, config.beeldWereld])
     await access(new URL('../public' + file, import.meta.url));
   // A broken file still leaves a working screen.
   const broken = await loadLevel5(async () => ({ json: async () => JSON.parse('{') }));
@@ -107,4 +108,21 @@ test('the burst covers the page without gaps and the picture covers every page s
   assert.equal(pageShake(0), 0);
   assert.ok(pageShake(FINALE.wide) > 0);
   assert.equal(pageShake(FINALE.world), 0);
+});
+test('after the burst every pixel gets finer and the picture is sharp before the end screen', () => {
+  for (const distance of [0, 0.5, 1]) {
+    let before = 0;
+    for (let age = -1; age <= PIXEL_CHANGE_TIME + 0.01; age += 0.02) {
+      const { level } = pixelStage(age, distance, 1);
+      assert.ok(level === before || level === before + 1);
+      before = level;
+    }
+    assert.equal(before, 4);
+  }
+  assert.ok(FINALE.change + PIXEL_CHANGE_TIME <= FINALE.end);
+  // Only the visible parts of a character blow away.
+  const data = new Uint8ClampedArray([10, 20, 90, 255, 0, 0, 0, 0]);
+  assert.deepEqual(pixelBlocks({ data, width: 2, height: 1 }), [
+    { col: 0, row: 0, color: 'rgb(10, 20, 90)' },
+  ]);
 });

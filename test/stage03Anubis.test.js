@@ -78,8 +78,8 @@ test('both grounded players must approach Anubis; completion is once-only and ex
   assert.equal(s.scales.done, true);
   assert.equal(s.scales.gateProgress, 1);
   assert.equal(s.panel.visible, false);
-  assert.ok(Number.isFinite(s.taskTimes[1]));
-  const time = s.taskTimes[1];
+  assert.ok(Number.isFinite(s.taskTimes[2]));
+  const time = s.taskTimes[2];
   assert.deepEqual(
     s.players.map((p) => [p.x, p.y]),
     position,
@@ -87,7 +87,7 @@ test('both grounded players must approach Anubis; completion is once-only and ex
   );
   assert.ok(!s.solids.some((r) => r.id === 'anubis-gate'));
   s.update(1 / 120, [{}, {}]);
-  assert.equal(s.taskTimes[1], time);
+  assert.equal(s.taskTimes[2], time);
   s.reset();
   assert.equal(s.scales.done, false);
   assert.equal(s.panel, null);
@@ -193,7 +193,7 @@ test('autoplay resumes a partly changed puzzle by removing extra items using nor
   for (let i = 0; i < 120 * 150 && s.autoplay.active; i++) s.update(1 / 120, []);
   assert.equal(s.scales.done, true);
   assert.equal(s.autoplay.active, false);
-  assert.ok(Number.isFinite(s.taskTimes[1]));
+  assert.ok(Number.isFinite(s.taskTimes[2]));
 });
 test('stairs emerge only after success, match visible collision, support climbing and reset', () => {
   const s = new Stage3(CHARACTERS.slice(0, 2));

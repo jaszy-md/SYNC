@@ -161,9 +161,6 @@
   box-shadow: none;
   background: none;
 }
-.gate-door {
-  transform-origin: 50% 54%;
-}
 .world-gate::after {
   content: '';
   position: absolute;

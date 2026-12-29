@@ -3,15 +3,22 @@ import { FINALE } from '../stages/stage03/tomb/summit.js';
 import { drawFarPyramid, FAR_TIP } from '../stages/stage03/tomb/summitView.js';
 import { drawSpeechBubble } from './components/speechBubble.js';
 import { loadLevel5 } from './level5Access.js';
+import { createPixelChange, drawScatter, pixelBlocks, PIXEL_CHANGE_TIME } from './pixelChange.js';
 import { mountTransitionVideo } from './transitionVideo.js';
 
 const clamp = (v) => Math.max(0, Math.min(1, v));
 const ease = (t) => t * t * (3 - 2 * t);
 const LINES = [
   { id: 1, from: FINALE.burst + 0.5, to: FINALE.burst + 2.1, text: 'Aaaahhh!' },
-  { id: 0, from: FINALE.world + 0.2, to: FINALE.world + 4.2, text: 'Wow, de wereld verandert!' },
-  { id: 1, from: FINALE.world + 4.6, to: FINALE.world + 9, text: 'Zijn we nu in een ander spel?!' },
+  {
+    id: 0,
+    from: FINALE.change + 0.55,
+    to: FINALE.scatter + 0.1,
+    text: 'Wow, de wereld verandert!',
+  },
 ];
+const SCATTER_TIME = 1.5;
+const CREW_BLOCKS = 40;
 
 // Fixed pieces around the point of the pyramid: rings of irregular four-sided shards.
 export function createShards(count = 18, rings = [0, 0.1, 0.24, 0.42, 0.66, 1.15]) {
@@ -62,8 +69,9 @@ export function createWorldGate(app) {
   let root = null,
     canvas,
     ctx,
-    door,
     world,
+    pixels = null,
+    pictures = [],
     film = null,
     crew = [],
     game = null,
@@ -80,12 +88,13 @@ export function createWorldGate(app) {
     root.setAttribute('aria-hidden', 'true');
     root.innerHTML =
       '<div class="gate-world"><img data-video-fallback alt="" hidden><video muted loop playsinline preload="auto"></video></div>' +
-      '<video class="gate-door" muted playsinline preload="auto"></video><canvas></canvas>';
+      '<canvas></canvas>';
     app.append(root);
     canvas = root.querySelector('canvas');
     ctx = canvas.getContext('2d');
-    door = root.querySelector('.gate-door');
     world = root.querySelector('.gate-world');
+    pixels = createPixelChange(doc);
+    pictures = [];
     crew = characters.map((c, id) => new Player(id, c, { x: 0, y: 0 }, {}));
     const mine = root;
     loadLevel5().then((config) => {
@@ -93,10 +102,6 @@ export function createWorldGate(app) {
       world.querySelector('img').src = config.beeldWereld;
       // React to a missing film with the still picture, never with an empty page.
       film = mountTransitionVideo(world, { src: videoSrc ?? config.filmWereld });
-      door.addEventListener('error', () => {
-        door.dataset.failed = 'true';
-      });
-      door.src = config.filmDeur;
     });
   }
   function close() {
@@ -105,7 +110,8 @@ export function createWorldGate(app) {
     root?.remove();
     app.classList.remove('gate-open', 'gate-ended');
     if (stage) stage.pageFinale = false;
-    root = film = snapshot = game = stage = null;
+    root = film = snapshot = game = stage = pixels = null;
+    pictures = [];
     ended = false;
     t = 0;
   }
@@ -226,12 +232,15 @@ export function createWorldGate(app) {
       ctx.restore();
     }
   }
-  // Both are thrown out of the pyramid and land in the corners of the new world.
+  // Both are thrown out of the pyramid and land in the corners. When the change of graphics
+  // reaches them they fall apart into pixels: they do not belong to the next world.
   function drawCrew(w, h) {
-    const age = t - FINALE.burst - 0.15;
-    if (age < 0) return;
-    const scale = Math.max(1.5, Math.min(2.8, (Math.min(h, w * 0.7) / 660) * 1.9)),
-      calm = still();
+    const age = t - FINALE.burst - 0.15,
+      calm = still(),
+      // Without motion they fade together with the old world.
+      gone = calm ? clamp(t - FINALE.burst) : clamp((t - FINALE.scatter) / SCATTER_TIME);
+    if (age < 0 || gone === 1) return;
+    const scale = Math.max(1.5, Math.min(2.8, (Math.min(h, w * 0.7) / 660) * 1.9));
     const spots = crew.map((p, id) => {
       const k = calm ? 1 : clamp(age / 1.5),
         side = id ? 1 : -1,
@@ -241,20 +250,35 @@ export function createWorldGate(app) {
         x: from.x + (end.x - from.x) * k,
         y: from.y + (end.y - from.y) * k * k - Math.sin(k * Math.PI) * h * 0.16,
         turn: k < 1 ? side * k * Math.PI * 4 : 0,
-        hop: k < 1 || calm ? 0 : Math.max(0, Math.sin(t * 2.4 + id * 2) - 0.75) * 30,
       };
       const size = scale * (0.35 + 0.65 * k);
+      Object.assign(p, { x: -14, y: -28, grounded: k === 1, facing: -side });
+      if (gone && !calm) {
+        const block = Math.max(3, Math.round(scale * 2)),
+          box = block * CREW_BLOCKS;
+        pictures[id] ??= pixelPicture(p, scale / block);
+        drawScatter(ctx, pictures[id], {
+          x: spot.x - box / 2,
+          y: spot.y - 28 * scale - box / 2,
+          count: CREW_BLOCKS,
+          block,
+          k: gone,
+          side,
+          reach: Math.min(w, h) * 0.55,
+        });
+        return { ...spot, size };
+      }
       ctx.save();
+      ctx.globalAlpha = 1 - gone;
       if (k === 1) {
         ctx.fillStyle = '#05080c66';
         ctx.beginPath();
         ctx.ellipse(spot.x, spot.y, 17 * scale, 4 * scale, 0, 0, Math.PI * 2);
         ctx.fill();
       }
-      ctx.translate(spot.x, spot.y - spot.hop - 28 * size);
+      ctx.translate(spot.x, spot.y - 28 * size);
       ctx.rotate(spot.turn);
       ctx.scale(size, size);
-      Object.assign(p, { x: -14, y: -28, grounded: k === 1 && !spot.hop, facing: -side });
       p.draw(ctx);
       ctx.restore();
       return { ...spot, size };
@@ -277,6 +301,31 @@ export function createWorldGate(app) {
       ctx.restore();
     }
   }
+  // The character in one colour per block.
+  function pixelPicture(player, scale) {
+    const large = doc.createElement('canvas'),
+      small = doc.createElement('canvas'),
+      detail = 8;
+    large.width = large.height = CREW_BLOCKS * detail;
+    small.width = small.height = CREW_BLOCKS;
+    let g = large.getContext('2d');
+    g.translate(large.width / 2, large.height / 2);
+    g.scale(scale * detail, scale * detail);
+    player.draw(g);
+    g = small.getContext('2d', { willReadFrequently: true });
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(large, 0, 0, CREW_BLOCKS, CREW_BLOCKS);
+    return pixelBlocks(g.getImageData(0, 0, CREW_BLOCKS, CREW_BLOCKS));
+  }
+  function drawPixels(w, h, zoom) {
+    if (t >= FINALE.change + PIXEL_CHANGE_TIME) return;
+    const video = world.querySelector('video'),
+      image = world.querySelector('img'),
+      source = !video.hidden && video.readyState >= 2 ? video : image.naturalWidth ? image : null,
+      c = coverPage(w, h),
+      tip = { x: c.x + FAR_TIP.x * c.scale, y: c.y + FAR_TIP.y * c.scale };
+    pixels.draw(ctx, source, { w, h, zoom, age: t - FINALE.change, tip });
+  }
   // Loose sand and sparks keep the new world alive.
   function drawSparks(w, h) {
     if (still() || t < FINALE.world) return;
@@ -292,13 +341,17 @@ export function createWorldGate(app) {
   function draw() {
     const { w, h, dpr } = size(),
       calm = still(),
-      shake = calm ? 0 : pageShake(t);
+      shake = calm ? 0 : pageShake(t),
+      zoom = calm
+        ? 1
+        : 1.22 - 0.17 * ease(clamp((t - FINALE.burst) / (FINALE.end + 1 - FINALE.burst)));
     root.style.visibility = t < FINALE.grow ? 'hidden' : 'visible';
     app.classList.toggle('gate-open', t >= FINALE.full);
     // The whole page moves, films included; the picture is slightly larger than the page.
     root.style.transform = shake
       ? `translate(${Math.sin(t * 71) * shake}px, ${Math.cos(t * 57) * shake}px) rotate(${Math.sin(t * 43) * shake * 0.03}deg) scale(${1 + shake * 0.004})`
       : '';
+    if (t >= FINALE.burst && !calm) drawPixels(w, h, zoom);
     if (t < FINALE.wide) drawMerge(w, h);
     else if (t < FINALE.burst) drawCracks(w, h, drawFar(ctx, w, h));
     else if (calm) {
@@ -306,29 +359,17 @@ export function createWorldGate(app) {
       drawFar(ctx, w, h);
       ctx.globalAlpha = 1;
     } else if (t < FINALE.burst + 1.8) drawBurst(w, h, dpr);
-    // First the stone mouth opens, then the players go in and come out in the next world.
-    const enter = clamp((t - FINALE.enter) / (FINALE.world - FINALE.enter)),
-      noDoor = !!door.dataset.failed || calm;
-    if (t >= FINALE.burst && !door.dataset.started) {
-      door.dataset.started = 'true';
-      if (!noDoor) Promise.resolve(door.play()).catch(() => (door.dataset.failed = 'true'));
-    }
     // While the page fades in, only the game may be seen behind it.
     world.style.visibility = t < FINALE.burst ? 'hidden' : 'visible';
-    door.style.visibility = noDoor || t < FINALE.burst || enter === 1 ? 'hidden' : 'visible';
-    door.style.transform = `scale(${1 + enter ** 2 * 3.2})`;
-    world.style.transform = calm
-      ? ''
-      : `scale(${1.25 - 0.2 * ease(clamp((t - FINALE.world) / 3))})`;
+    world.style.transform = calm ? '' : `scale(${zoom})`;
     drawSparks(w, h);
     drawCrew(w, h);
     if (calm) return;
-    // Bright light hides the cuts.
+    // Bright light hides the cuts before the burst; after it the pixels change by themselves.
     const flash = Math.max(
       t >= FINALE.beam ? 0.6 - (t - FINALE.beam) / 0.8 : 0,
       1 - Math.abs(t - FINALE.wide) / 0.35,
       t >= FINALE.burst ? 1 - (t - FINALE.burst) / 0.45 : 0,
-      noDoor ? 0 : 1 - Math.abs(t - FINALE.world) / (t < FINALE.world ? 0.4 : 0.9),
     );
     if (flash > 0) {
       ctx.fillStyle = `rgba(255, 240, 200, ${clamp(flash) * 0.95})`;

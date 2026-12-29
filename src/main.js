@@ -15,6 +15,7 @@ import { destinationFor } from './stages/stage03/stage03Transitions.js';
 import { createUI } from './ui/ui.js';
 import { preloadTravelerSprites } from './ui/menuTravelers.js';
 import { gameplayAudio, homepageMusic } from './core/audio.js';
+import { createTipLayer } from './ui/tipLayer.js';
 import { bindCraftingInput } from './ui/craftingInput.js';
 import { preloadCraftAssets } from './shared/crafting/assetGeometry.js';
 
@@ -23,6 +24,7 @@ homepageMusic.initialize(window);
 
 const canvas = document.querySelector('canvas'),
   ctx = canvas.getContext('2d');
+const tipLayer = createTipLayer(canvas);
 const input = new InputManager(
     window,
     () =>
@@ -211,6 +213,7 @@ function updateSimulation() {
 
 function renderGame(elapsed) {
   if (state.current === State.PLAYING) stage.setRenderFraction?.(accumulator / FIXED_STEP);
+  tipLayer.begin(!stage.opening?.active && !stage.exitAnimation && !stage.coversTips);
   stage.draw(
     ctx,
     debug,

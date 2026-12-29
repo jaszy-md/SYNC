@@ -3,7 +3,6 @@ export const LEVEL5_FILE = assetUrl('/assets/level5/level5.json');
 const DEFAULTS = {
   code: 'VUL IN',
   uitleg: 'Geef deze code aan Maikel en Lucas',
-  filmDeur: assetUrl('/assets/level5/deur.mp4'),
   filmWereld: assetUrl('/assets/level5/wereld.mp4'),
   beeldWereld: assetUrl('/assets/level5/wereld.jpg'),
 };

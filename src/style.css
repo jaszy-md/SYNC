@@ -870,6 +870,20 @@ canvas {
   border-radius: 12px;
   background: #10162c;
 }
+#canvas-wrap canvas.tip-layer {
+  position: absolute;
+  max-width: none;
+  max-height: none;
+  aspect-ratio: auto;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  pointer-events: none;
+}
+#canvas-wrap canvas.tip-layer[hidden] {
+  display: none;
+}
 
 footer {
   display: flex;

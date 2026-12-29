@@ -85,6 +85,11 @@ export class WindTemple {
     return null;
   }
 
+  targetRect(target) {
+    if (target === 'rope') return { x: ROPE.x, y: LAND.nearBank.y, w: 0, h: 0 };
+    return WIND_TEMPLE[target];
+  }
+
   canUse(id, target) {
     if (target === 'rope') return id === STRENGTH;
     if (target === 'rune') return id === AGILITY && ['normal', 'small'].includes(this.size.phase);

@@ -32,7 +32,7 @@ test('the empty layout retains powers, co-op entrance, session and autoplay with
   assert.equal(s.tomb.area, 'terrace');
   assert.equal(s.session.gems.green, true);
   assert.equal(s.complete, false);
-  assert.ok(Number.isFinite(s.taskTimes[1]));
+  assert.ok(Number.isFinite(s.taskTimes[2]));
   assert.equal(s.scales.done, true);
   assert.doesNotMatch(s.getHintMessage(), /Spring via/);
 });

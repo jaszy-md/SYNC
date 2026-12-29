@@ -7,7 +7,8 @@ import {
 } from '../src/stages/stage01/hints/stage01Hints.js';
 import { interactionBindings } from '../src/core/input.js';
 import { CHARACTERS } from '../src/entities/player/characters.js';
-import { drawControlHints, headTop, TIP } from '../src/ui/controlHints.js';
+import { getPlayerSpriteBounds } from '../src/entities/player/playerRenderer.js';
+import { drawControlHints, TIP, tipLift, tipPulse } from '../src/ui/controlHints.js';
 import { stage01Config } from '../src/stages/stage01/stage01Config.js';
 import { makeStage, placeAt, moveAway, solveSymbols } from '../test-support/stage.js';
 import { energyPuzzleConfig } from '../src/stages/stage01/puzzles/energyPuzzle/energyPuzzleConfig.js';
@@ -15,83 +16,107 @@ const hints = (stage) => getStage01ControlHints(stage, interactionBindings([null
 
 const recorder = () => {
   const calls = [];
+  const gradient = { addColorStop() {} };
   const ctx = new Proxy(
-    { canvas: { width: 1200 }, measureText: (label) => ({ width: label.length * 6 }) },
-    { get: (target, key) => target[key] ?? ((...args) => calls.push([key, ...args])) },
+    {
+      canvas: { width: 1200 },
+      measureText: (label) => ({ width: label.length * 6 }),
+      createLinearGradient: () => gradient,
+    },
+    {
+      get: (target, key) => target[key] ?? ((...args) => void calls.push([key, ...args])),
+    },
   );
-  return { ctx, calls, texts: () => calls.filter(([n]) => n === 'fillText').map(([, t]) => t) };
+  const of = (name) => calls.filter(([n]) => n === name);
+  return { ctx, calls, of, texts: () => of('fillText').map(([, t]) => t) };
 };
 const playersAt = (...xs) =>
-  xs.map((x, id) => ({ id, x, y: 444, w: 28, h: 56, character: CHARACTERS[id] }));
-
-test('control tips draw one current key per player, round for controllers, and fade out', () => {
-  const stage = { time: 0 };
-  const players = playersAt(200, 600);
-  const { ctx, calls, texts } = recorder();
-  const draw = (bindings) => {
+  xs.map((x, id) => ({
+    ...{ id, x, y: 444, w: 28, h: 56, grounded: true },
+    character: CHARACTERS[id],
+  }));
+const lever = { x: 190, y: 440, w: 40, h: 60 };
+// Draws a few frames and returns the center of every tip in the last one.
+const drawTips = (stage, hints, options, frames = 5) => {
+  const { ctx, calls, of, texts } = recorder();
+  for (let i = 0; i < frames; i++) {
     stage.time += 0.05;
     calls.length = 0;
+    drawControlHints(ctx, stage, hints, options);
+  }
+  return { texts, tips: of('translate').map(([, x, y]) => ({ x, y })), of };
+};
+
+test('control tips draw one current key per player and fade out', () => {
+  const stage = { id: 1, time: 0 };
+  const players = playersAt(200, 600);
+  const other = { ...lever, x: 590 };
+  const hintsFor = (bindings) =>
     // Two objects in reach still give a single tip.
-    drawControlHints(
-      ctx,
-      stage,
-      bindings.flatMap((binding, id) => [
-        { player: players[id], binding, object: 'a' },
-        { player: players[id], binding, object: 'b' },
-      ]),
-    );
-  };
-  draw(interactionBindings([null, null]));
-  draw(interactionBindings([null, null]));
-  assert.deepEqual(texts(), ['E', 'Enter']);
-  assert.ok(calls.some(([name]) => name === 'roundRect'));
-  assert.ok(!calls.some(([name]) => name === 'arc'));
-  draw(interactionBindings([0, null], null, new Map([[0, { id: 'DualSense' }]])));
-  assert.ok(texts().includes('□'));
-  assert.ok(calls.some(([name]) => name === 'arc'));
-  draw([]);
-  assert.ok(texts().length, 'fade-out still paints on the first frame');
-  for (let i = 0; i < 4; i++) draw([]);
-  assert.deepEqual(texts(), []);
+    bindings.flatMap((binding, id) => [
+      { player: players[id], binding, object: [lever, other][id] },
+      { player: players[id], binding, object: { ...lever, x: 400 } },
+    ]);
+  const first = drawTips(stage, hintsFor(interactionBindings([null, null])));
+  assert.deepEqual(first.texts(), ['E'], 'Enter is drawn as an arrow, not as a word');
+  assert.deepEqual(
+    first.tips.map(({ x }) => x),
+    [210, 610],
+    'each tip takes the nearest object',
+  );
+  assert.equal(first.of('arc').length, 0);
+  const pads = new Map([
+    [0, { id: 'DualSense' }],
+    [1, { id: 'DualSense' }],
+  ]);
+  const both = drawTips(stage, hintsFor(interactionBindings([0, 1], null, pads)));
+  assert.deepEqual(both.texts(), ['□', '□']);
+  assert.equal(both.of('arc').length, 3, 'one dot for player 1 and two for player 2');
+  const single = drawTips(stage, hintsFor(interactionBindings([0, null], null, pads)));
+  assert.equal(single.of('arc').length, 0, 'no dots when the keys already differ');
+  assert.ok(drawTips(stage, [], {}, 1).tips.length, 'fade-out still paints on the first frame');
+  assert.equal(drawTips(stage, []).tips.length, 0);
 });
 
-test('the tip keeps one distance to the head: walking, crouching, shrunk, and beside a partner', () => {
+test('a tip hangs still above its object while the player walks, jumps, crouches or shrinks', () => {
   const [binding] = interactionBindings([null, null]);
-  const tipOf = (player, others = []) => {
-    const stage = { time: 0 };
-    const { ctx, calls } = recorder();
-    for (let i = 0; i < 5; i++) {
-      stage.time += 0.05;
-      calls.length = 0;
-      drawControlHints(
-        ctx,
-        stage,
-        [player, ...others].map((p) => ({ player: p, binding })),
-      );
-    }
-    // The first translate of each tip is the point right above the head.
-    return calls.filter(([name]) => name === 'translate').filter((_, i) => i % 2 === 0);
-  };
-  const [player, partner] = playersAt(300, 310);
-  for (const change of [{}, { x: 700 }, { y: 200 }, { y: 468, h: 32 }, { y: 478, h: 22 }]) {
-    const p = { ...player, ...change };
-    const [, x, y] = tipOf(p)[0];
-    assert.equal(x, p.x + 14);
-    assert.ok(Math.abs(headTop(p) - y - TIP.gap) < 1e-9);
+  const stage = { id: 2, time: 0 };
+  const [player] = playersAt(200);
+  const [start] = drawTips(stage, [{ player, binding, object: lever }]).tips;
+  assert.equal(start.x, 210);
+  const idle = getPlayerSpriteBounds(player, 'idle');
+  assert.ok(start.y + TIP.size / 2 < idle.y, 'clear of a standing head');
+  for (const change of [
+    { x: 180 },
+    { y: 380, grounded: false },
+    { y: 468, h: 32 },
+    { y: 478, h: 22, w: 11 },
+  ]) {
+    const { tips } = drawTips(stage, [
+      { player: { ...player, ...change }, binding, object: { ...lever } },
+    ]);
+    assert.deepEqual(tips, [start]);
   }
-  const xs = [
-    ...new Set(
-      tipOf(player, [partner])
-        .map(([, x]) => x)
-        .filter((x) => x > 100),
-    ),
-  ];
-  assert.ok(
-    Math.abs(xs[0] - xs[1]) >= TIP.size,
-    'tips of players who stand together do not overlap',
+  // Only the glow changes with time, and the tip stays inside the picture at the edge.
+  assert.notEqual(tipPulse(0), tipPulse(0.9));
+  const edge = drawTips({ id: 2, time: 0 }, [{ player, binding, object: { ...lever, x: -20 } }]);
+  assert.ok(edge.tips[0].x >= TIP.size / 2);
+});
+
+test('two players at one object get their tips side by side, and speech stays above them', () => {
+  const bindings = interactionBindings([null, null]);
+  const players = playersAt(190, 205);
+  const stage = { id: 3, time: 0, players };
+  const { tips } = drawTips(
+    stage,
+    players.map((player, id) => ({ player, binding: bindings[id], object: lever })),
   );
-  // Near the edge of the screen the tip stays fully visible.
-  assert.ok(tipOf({ ...player, x: 0 })[0][1] >= TIP.size / 2);
+  assert.equal(tips.length, 2);
+  assert.ok(tips[1].x - tips[0].x >= TIP.size);
+  assert.equal(tips[0].y, tips[1].y);
+  assert.ok(players[0].y - tipLift(stage, 0) <= tips[0].y - TIP.size / 2 + 1e-9);
+  players[0].x = 600;
+  assert.equal(tipLift(stage, 0), 0);
 });
 
 test('symbol hints require range and the correct role and disappear after completion', () => {

@@ -1,23 +1,24 @@
 import { inReach } from '../../shared/gate/forgottenGate.js';
 import { ENTRANCE as E } from './foundationLayout.js';
 import { GLYPH } from './entranceGlyph.js';
-import { leverNeedsHelp } from './entranceLeverView.js';
 
 // The control tip of one player at the closed entrance. A key only appears when pressing it
 // does something; the reader who depends on the lever gets the waiting sign instead.
+// Beside the wall panel, so that the tip never covers the relief itself.
+const PANEL_TIP = { x: GLYPH.frame.x - 17, y: 2530 };
 export function entranceHint(s, id) {
   const { glyph, failure, done } = s.entrance,
     p = s.players[id];
   if (!s.powers.granted || failure || done || s.respawns[id]?.active) return null;
   if (id === 0) {
     if (glyph.solved || glyph.visible || !glyph.canRead(s)) return null;
-    if (glyph.approaching) return { state: 'waiting' };
+    if (glyph.approaching) return { state: 'waiting', at: PANEL_TIP };
     if (glyph.phase === 'slide' && glyph.atPanel(s))
-      return glyph.charge > 0.15 ? {} : { state: 'waiting' };
-    return glyph.atDoor(s) ? {} : null;
+      return { at: PANEL_TIP, ...(glyph.charge > 0.15 ? {} : { state: 'waiting' }) };
+    return glyph.atDoor(s) ? { object: GLYPH.interaction } : null;
   }
-  if (p.grounded && inReach(p, glyph.solved ? E.wheel : E.lever, 24)) return {};
-  return leverNeedsHelp(s) ? { at: { x: E.lever.x + E.lever.w / 2, y: 2518 } } : null;
+  const object = glyph.solved ? E.wheel : E.lever;
+  return p.grounded && inReach(p, object, 24) ? { object } : null;
 }
 
 // Channel in the floor from the lever to the wall panel: empty while the choice waits, and

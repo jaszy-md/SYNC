@@ -140,7 +140,7 @@ export class FoundationAutoplay {
       this.label = this.platforms.length
         ? 'Top bereikt · testklim klaar'
         : s.scales?.done
-          ? 'Task 1 klaar · doorgang vrij'
+          ? 'Task 2 klaar · doorgang vrij'
           : 'Entree klaar · wacht op levelopbouw';
     }
     if (s.players.some((p) => p.y > WORLD.height)) this.label = 'Testklim herstellen';

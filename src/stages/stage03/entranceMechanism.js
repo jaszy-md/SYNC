@@ -41,6 +41,7 @@ export class EntranceMechanism {
     if (this.progress >= 1) {
       this.done = true;
       this.openedAt = s.time;
+      s.taskCompleted(1);
       s.say(1, 'De steen is geborgd. We kunnen naar binnen.');
     }
   }

@@ -1,4 +1,4 @@
-# Task 1 · The Scales of Anubis
+# Task 2 · The Scales of Anubis
 
 Ga binnen samen bij de kleine weegschaal naast Anubis staan en gebruik interactie. Het venster gebruikt exact de bestaande `benchFrame`-berekening, `CRAFT_UI.frame`-afmetingen, positionering, sluitknop en pointermapping van de Stage 02-werkbank. De Egyptische Canvas-vormgeving is afzonderlijk getekend. Boven beide panelen staan de werkelijk geselecteerde characters met hun naam; de portretten hergebruiken de bestaande health-portretfunctie, zoals de badges bij de cleaning task.
 
@@ -8,7 +8,7 @@ Er zijn twaalf herkenbare gewichten: een veer, twee veren, een kleine steen, riv
 
 De balans kantelt realtime en heeft een kleine plaatsingsreactie. Oppakken en neerleggen bewegen en schalen vloeiend; eigen plaatsingsgebieden en cursors geven feedback. Positieve gelijke gewichten moeten stabiel blijven terwijl niemand een voorwerp vasthoudt. Een lege of eenzijdige schaal kan nooit slagen.
 
-Na circa één seconde rust volgt een eigen SYNC-fase: gouden objectglow, twee lichtstralen naar het midden en bevestiging op beide panelen. Daarna vervaagt het venster en verschijnt de bestaande TASK 01 / COMPLETE!-banner. Vier zandstenen treden schuiven na elkaar uit de muur. Hun botsingsvlakken zijn exact zo breed als de zichtbare stenen; de spronghoogte is 66 pixels. Bovenaan ligt een deur met een donker ooghiëroglief. De oude lage doorgang is vervangen door deze route. `upperDoorActivated` is het voorbereide activeringspunt voor de toekomstige task boven; er is nog geen nieuwe kamer of deurtransitie aan gekoppeld.
+Na circa één seconde rust volgt een eigen SYNC-fase: gouden objectglow, twee lichtstralen naar het midden en bevestiging op beide panelen. Daarna vervaagt het venster en verschijnt de bestaande TASK 02 / COMPLETE!-banner. Vier zandstenen treden schuiven na elkaar uit de muur. Hun botsingsvlakken zijn exact zo breed als de zichtbare stenen; de spronghoogte is 66 pixels. Bovenaan ligt een deur met een donker ooghiëroglief. De oude lage doorgang is vervangen door deze route. `upperDoorActivated` is het voorbereide activeringspunt voor de toekomstige task boven; er is nog geen nieuwe kamer of deurtransitie aan gekoppeld.
 
 Autoplay hervat ook een gedeeltelijk ingevulde task via echte cursor-, oppak- en plaatsingsinputs. Het ruimt verkeerde extra voorwerpen op en forceert geen completion. Reset maakt de task, inventarissen en doorgang opnieuw beschikbaar met behoud van de bestaande sessie/diamanten. Vuurkorven ontsteken op nabijheid, bouwen licht geleidelijk op en blijven branden tot reset. Een schemerlaag blijft binnen de piramidevorm; lucht en HUD blijven helder. Anubis spreekt bij nadering: “Alleen wie in balans is, mag mij passeren…”; interactie opent pas het venster wanneer beiden bij de weegschaal staan.
 
@@ -22,7 +22,7 @@ Autoplay hervat ook een gedeeltelijk ingevulde task via echte cursor-, oppak- en
 - `scalesOfAnubis.js`: nabijheid, praatwolk, vensterlevenscyclus, uitschuivende treden, bijpassende botsingen en toekomstige bovendeurstatus.
 - `anubisPhoto.js` en `public/assets/images/stage03/anubis.png`: aangeleverde originele afbeelding, gespiegeld tijdens tekenen; bovenlichaam uitgesneden in het venster.
 - `pyramidAtmosphere.js`: blijvende ontsteking per vuurkorf, vloeiende lichtopbouw en schemerlaag.
-- `stage03.js`, `foundationView.js`, `foundationAutoplay.js`: uitsluitend de koppeling met Task 1.
+- `stage03.js`, `foundationView.js`, `foundationAutoplay.js`: uitsluitend de koppeling met Task 2.
 - `src/main.js`: optionele lijst van modal-inputeigenaars; oudere tasks blijven hun bestaande enkele eigenaar gebruiken.
 - `src/ui/craftingInput.js`: rechtsklikken kan een pointer-eigenaar meegeven; oudere tasks negeren dat argument en behouden hun gedrag.
 - `stage03Anubis.test.js`: model, gelijktijdige interactie, keyboard/controller-input, herstel, autoplay en fysieke doorgang.
@@ -57,7 +57,7 @@ De gedeelde schemerkleur uit pyramidPalette.js wordt ook over het metselwerk en 
 
 ## Spikeval onder de bovendeur
 
-`doorSpikeTrap.js` bevat de verborgen drukval over de hele grondstrook onder de trap (x 1460–1908). Deze is actief na Task 1. Voor activatie zijn er geen sleuven of andere zichtbare markeringen. Bij landen of betreden schiet een aaneengesloten rij spikes van 58 pixels hoog omhoog en zegt het geraakte character “Auuuuu!”. Eén bestaand healthblokje gaat direct af; de speler staat kort stil, knippert rood en krijgt kruisogen. Deze presentatie gebruikt uitsluitend Stage 03 en de bestaande lokale respawninterface.
+`doorSpikeTrap.js` bevat de verborgen drukval over de hele grondstrook onder de trap (x 1460–1908). Deze is actief na Task 2. Voor activatie zijn er geen sleuven of andere zichtbare markeringen. Bij landen of betreden schiet een aaneengesloten rij spikes van 58 pixels hoog omhoog en zegt het geraakte character “Auuuuu!”. Eén bestaand healthblokje gaat direct af; de speler staat kort stil, knippert rood en krijgt kruisogen. Deze presentatie gebruikt uitsluitend Stage 03 en de bestaande lokale respawninterface.
 
 Na de doodsanimatie wordt een vrije, ondersteunde positie naast de partner gezocht, inclusief de nieuwe stenen treden. Als de partner ook respawnt of er geen veilige plek is, geldt het bestaande checkpoint. Daarna volgt de bestaande lokale portal-/beschermingsanimatie. Bij het laatste healthblokje volgt na de doodsanimatie de bestaande volledige reset, met behoud van sessiediamanten. Spikes trekken weer in en immuniteit voorkomt herhaalde schade.
 

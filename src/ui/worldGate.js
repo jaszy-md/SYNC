@@ -5,6 +5,7 @@ import { drawSpeechBubble } from './components/speechBubble.js';
 import { loadLevel5 } from './level5Access.js';
 import { createPixelChange, drawScatter, pixelBlocks, PIXEL_CHANGE_TIME } from './pixelChange.js';
 import { mountTransitionVideo } from './transitionVideo.js';
+import { isWide } from './wideScreen.js';
 
 const clamp = (v) => Math.max(0, Math.min(1, v));
 const ease = (t) => t * t * (3 - 2 * t);
@@ -52,9 +53,10 @@ export function createShards(count = 18, rings = [0, 0.1, 0.24, 0.42, 0.66, 1.15
     }
   return shards;
 }
-// How a 1200 x 660 picture covers a page of any shape.
+// How a 1200 x 660 picture covers a page. On a very wide page it keeps its full height and
+// whoever draws it continues the picture on both sides.
 export function coverPage(width, height) {
-  const scale = Math.max(width / 1200, height / 660);
+  const scale = isWide(width, height) ? height / 660 : Math.max(width / 1200, height / 660);
   return { scale, x: (width - 1200 * scale) / 2, y: (height - 660 * scale) / 2 };
 }
 
@@ -87,7 +89,9 @@ export function createWorldGate(app) {
     root.className = 'world-gate';
     root.setAttribute('aria-hidden', 'true');
     root.innerHTML =
-      '<div class="gate-world"><img data-video-fallback alt="" hidden><video muted loop playsinline preload="auto"></video></div>' +
+      '<div class="gate-world"><img class="gate-side" style="--side: 0; --flip: 1" alt="">' +
+      '<img class="gate-side" style="--side: -1" alt="">' +
+      '<img class="gate-side" style="--side: 1" alt=""><img data-video-fallback alt="" hidden><video muted loop playsinline preload="auto"></video></div>' +
       '<canvas></canvas>';
     app.append(root);
     canvas = root.querySelector('canvas');
@@ -99,7 +103,7 @@ export function createWorldGate(app) {
     const mine = root;
     loadLevel5().then((config) => {
       if (root !== mine) return;
-      world.querySelector('img').src = config.beeldWereld;
+      world.querySelectorAll('img').forEach((image) => (image.src = config.beeldWereld));
       // React to a missing film with the still picture, never with an empty page.
       film = mountTransitionVideo(world, { src: videoSrc ?? config.filmWereld });
     });
@@ -132,7 +136,8 @@ export function createWorldGate(app) {
   function drawMerge(w, h) {
     const rect = game.getBoundingClientRect();
     if (!rect.width) return;
-    const cover = Math.max(w / rect.width, h / rect.height) * 1.03,
+    // On a very wide page the pyramid around the game already fills both sides.
+    const cover = isWide(w, h) ? h / rect.height : Math.max(w / rect.width, h / rect.height) * 1.03,
       k = still() ? 1 : ease(clamp((t - FINALE.grow - 0.3) / (FINALE.full - FINALE.grow - 0.3))),
       zoom = cover ** k,
       cx = rect.left + rect.width / 2,
@@ -153,7 +158,7 @@ export function createWorldGate(app) {
     g.save();
     g.translate(c.x, c.y);
     g.scale(c.scale, c.scale);
-    drawFarPyramid(g, t - FINALE.wide, t);
+    drawFarPyramid(g, t - FINALE.wide, t, Math.max(0, c.x / c.scale));
     g.restore();
     return { x: c.x + FAR_TIP.x * c.scale, y: c.y + FAR_TIP.y * c.scale };
   }
@@ -241,10 +246,12 @@ export function createWorldGate(app) {
       gone = calm ? clamp(t - FINALE.burst) : clamp((t - FINALE.scatter) / SCATTER_TIME);
     if (age < 0 || gone === 1) return;
     const scale = Math.max(1.5, Math.min(2.8, (Math.min(h, w * 0.7) / 660) * 1.9));
+    // On a very wide page they stay together around the middle.
+    const room = isWide(w, h) ? h * 2 : w;
     const spots = crew.map((p, id) => {
       const k = calm ? 1 : clamp(age / 1.5),
         side = id ? 1 : -1,
-        end = { x: w / 2 + side * (w / 2 - Math.max(52, w * 0.075)), y: h - 26 },
+        end = { x: w / 2 + side * (room / 2 - Math.max(52, room * 0.075)), y: h - 26 },
         from = { x: w / 2 + side * 20, y: h * 0.42 };
       const spot = {
         x: from.x + (end.x - from.x) * k,
@@ -320,7 +327,7 @@ export function createWorldGate(app) {
   function drawPixels(w, h, zoom) {
     if (t >= FINALE.change + PIXEL_CHANGE_TIME) return;
     const video = world.querySelector('video'),
-      image = world.querySelector('img'),
+      image = world.querySelector('[data-video-fallback]'),
       source = !video.hidden && video.readyState >= 2 ? video : image.naturalWidth ? image : null,
       c = coverPage(w, h),
       tip = { x: c.x + FAR_TIP.x * c.scale, y: c.y + FAR_TIP.y * c.scale };

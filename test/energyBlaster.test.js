@@ -348,10 +348,10 @@ test('pickup instructions use the current method once for three seconds and inte
   for (const [method, instruction] of [
     [{ type: 'keyboard', layout: 0 }, 'F'],
     [{ type: 'keyboard', layout: 1 }, 'Ctrl'],
-    [{ type: 'controller', controllerId: 'Xbox Wireless' }, 'X of RT'],
-    [{ type: 'controller', controllerId: 'Sony DualSense' }, '□ of R2'],
-    [{ type: 'controller', controllerId: 'Nintendo Switch Pro' }, 'Y of ZR'],
-    [{ type: 'controller', controllerId: 'Unknown' }, 'X-knop of rechter trigger'],
+    [{ type: 'controller', controllerId: 'Xbox Wireless' }, 'RT'],
+    [{ type: 'controller', controllerId: 'Sony DualSense' }, 'R2'],
+    [{ type: 'controller', controllerId: 'Nintendo Switch Pro' }, 'ZR'],
+    [{ type: 'controller', controllerId: 'Unknown' }, 'rechter trigger'],
   ]) {
     const stage = makeStage();
     const tech = stage.players[1];

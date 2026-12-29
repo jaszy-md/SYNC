@@ -15,6 +15,7 @@ import {
   drawPortalEntryGlow,
   drawPortalVeil,
 } from './portalEffect.js';
+import { wideZoom } from './wideScreen.js';
 
 export const JOURNEY = { length: 8400, duration: 56, characters: true };
 // Spatial blends are continuous within the journey. The only discontinuity is
@@ -70,7 +71,8 @@ export function createAnimatedWorldBackground(_selected, config = JOURNEY) {
     timelineTime = 0,
     cycle = 0,
     width = 1200,
-    height = 700;
+    height = 700,
+    zoom = 1;
   let layout = travelerLayout(width, height);
   let reportedSecond = -1,
     reportedPhase = '';
@@ -87,7 +89,7 @@ export function createAnimatedWorldBackground(_selected, config = JOURNEY) {
   function measureTravelers() {
     const copy = document.querySelector?.('.hero-copy');
     const bounds = copy?.getBoundingClientRect();
-    let bottom = bounds?.bottom ?? height * 0.64;
+    let bottom = bounds?.bottom ?? height * zoom * 0.64;
     const links = copy?.querySelector('.menu-links')?.getBoundingClientRect();
     const note = copy?.querySelector('.journey-note')?.getBoundingClientRect();
     if (links) bottom = Math.max(links.bottom, note?.height ? note.bottom : 0);
@@ -98,8 +100,10 @@ export function createAnimatedWorldBackground(_selected, config = JOURNEY) {
           (node) => node.getBoundingClientRect().right,
         )
       : [];
-    const menuRight = occupied.length ? Math.max(...occupied) : (bounds?.right ?? width * 0.44);
-    layout = travelerLayout(width, height, bottom, menuRight);
+    const menuRight = occupied.length
+      ? Math.max(...occupied)
+      : (bounds?.right ?? width * zoom * 0.44);
+    layout = travelerLayout(width, height, bottom / zoom, menuRight / zoom);
   }
   const ellipse = (x, y, rx, ry, fill) => {
     ctx.fillStyle = fill;
@@ -289,9 +293,11 @@ export function createAnimatedWorldBackground(_selected, config = JOURNEY) {
     }
   }
   function resize() {
-    width = innerWidth;
-    height = innerHeight;
-    const scale = Math.min(devicePixelRatio || 1, 1.5);
+    // On a very wide screen the landscape grows together with the menu in front of it.
+    zoom = wideZoom(innerWidth, innerHeight);
+    width = innerWidth / zoom;
+    height = innerHeight / zoom;
+    const scale = Math.min(devicePixelRatio || 1, 1.5) * zoom;
     canvas.width = Math.round(width * scale);
     canvas.height = Math.round(height * scale);
     ctx.setTransform(scale, 0, 0, scale, 0, 0);

@@ -2,6 +2,7 @@ import { CHARACTERS } from '../entities/player/characters.js';
 import { getCharacterImage, preloadImage } from '../entities/player/characterAssets.js';
 import { shouldMirrorSprite } from '../entities/player/spriteOrientation.js';
 import { ENTRY, entryArrival } from './portalEffect.js';
+import { isWide } from './wideScreen.js';
 
 export const TRAVELERS = [...new Map(CHARACTERS.map((c) => [c.id, c])).values()];
 export function preloadTravelerSprites() {
@@ -45,8 +46,10 @@ export function travelerPose(time, index, cycle = 0, reduced = false, approach =
 export function travelerLayout(width, height, menuBottom = 0, menuRight = 0) {
   const ground = height * 0.87;
   const besideMenu = width >= 700 && width - menuRight > 160;
-  const left = besideMenu ? Math.max(width * 0.55, menuRight + 35) : width * 0.08;
   const right = width * 0.88;
+  let left = besideMenu ? Math.max(width * 0.55, menuRight + 35) : width * 0.08;
+  // One group near the portal, not spread over a very wide screen.
+  if (isWide(width, height)) left = Math.max(left, right - 780);
   const spacing = (right - left) / (TRAVELERS.length - 1);
   // Reserve both sprite height and the maximum leap above the shared ground.
   const available = besideMenu ? height * 0.22 : Math.max(12, ground - menuBottom - 12);

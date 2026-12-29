@@ -34,7 +34,9 @@ test('Egypt controls assign the staff to the Ancient Knowledge role for keyboard
   assert.match(app.screen.innerHTML, /Schieten \(zonnestaf\)/);
   assert.doesNotMatch(app.screen.innerHTML, /Explorer|Energy Blaster/);
   app.click('tab-gamepad');
-  assert.match(app.screen.innerHTML, /LB \/ L1 \/ L/);
+  assert.match(app.screen.innerHTML, /RT \/ R2 \/ ZR/);
+  assert.match(app.screen.innerHTML, /stick omlaag/);
+  assert.doesNotMatch(app.screen.innerHTML, /LB|L1/);
 });
 
 test('pause autoplay button starts and stops the stage driver and resumes play', (t) => {

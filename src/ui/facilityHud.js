@@ -4,6 +4,7 @@ import { stage01Config } from '../stages/stage01/stage01Config.js';
 import { facilityHudConfig } from './facilityHudConfig.js';
 import { facilityHudView } from './facilityHudView.js';
 import { HelperSpeech } from './helperSpeech.js';
+import { pageZoom } from './wideScreen.js';
 import { GEM_FLIGHT_DURATION } from '../stages/stage01/stage01CombatConfig.js';
 
 export function createFacilityHud({ state, getStage, returnToWorld }) {
@@ -51,11 +52,11 @@ export function createFacilityHud({ state, getStage, returnToWorld }) {
     const startY = rect.top + (flight.y * rect.height) / stage01Config.height;
     const t = Math.min(1, flight.t);
     const eased = t * t * (3 - 2 * t);
-    gemFlight.style.left = `${startX + (slot.left + slot.width / 2 - startX) * eased}px`;
-    gemFlight.style.top = `${startY + (slot.top + slot.height / 2 - startY) * eased - Math.sin(t * Math.PI) * 35}px`;
+    gemFlight.style.left = `${(startX + (slot.left + slot.width / 2 - startX) * eased) / pageZoom()}px`;
+    gemFlight.style.top = `${(startY + (slot.top + slot.height / 2 - startY) * eased) / pageZoom() - Math.sin(t * Math.PI) * 35}px`;
   }
   const fitHud = () => {
-    root.style.width = canvas.getBoundingClientRect().width + 'px';
+    root.style.width = canvas.getBoundingClientRect().width / pageZoom() + 'px';
   };
   new ResizeObserver(fitHud).observe(canvas);
   const controls = root.querySelector('#game-controls');
@@ -104,11 +105,11 @@ export function createFacilityHud({ state, getStage, returnToWorld }) {
     const rect = dialog.getBoundingClientRect();
     sheet.style.setProperty(
       '--map-origin-x',
-      icon.left + icon.width / 2 - rect.left - rect.width / 2 + 'px',
+      (icon.left + icon.width / 2 - rect.left - rect.width / 2) / pageZoom() + 'px',
     );
     sheet.style.setProperty(
       '--map-origin-y',
-      icon.top + icon.height / 2 - rect.top - rect.height / 2 + 'px',
+      (icon.top + icon.height / 2 - rect.top - rect.height / 2) / pageZoom() + 'px',
     );
     sheet.classList.remove('unfolding');
     void sheet.offsetWidth;

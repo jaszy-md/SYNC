@@ -70,7 +70,7 @@ test('the jungle vine accepts the mapped keyboard and controller buttons and sho
       grounded: false,
     }),
   );
-  const bindings = interactionBindings(input.assignments, null, input.padSessions);
+  const bindings = interactionBindings(input.assignments, input.padSessions);
   assert.deepEqual(
     stage.getVineHints(bindings).map(({ binding }) => binding.label),
     ['Enter', '□'],
@@ -215,7 +215,7 @@ test('WASD uses F and shoot ownership follows the sampled owner instead of a fix
   assert.equal(input.sample(0)[0].shoot, false);
 });
 
-test('armed west/analog trigger share shoot, LB interacts and pickup press never also shoots', (t) => {
+test('the armed player shoots with the analog trigger only and keeps interacting on the west button', (t) => {
   const pads = [padAt(2, 'Xbox Controller')];
   const { input } = setup(t, pads);
   input.assignments = [null, 2];
@@ -223,10 +223,14 @@ test('armed west/analog trigger share shoot, LB interacts and pickup press never
   const pickup = input.sample();
   assert.equal(pickup[1].interact, true);
   assert.equal(pickup[1].shoot, false);
-  assert.equal(input.sample(1)[1].shoot, false, 'held pickup button is not a new shot');
+  assert.equal(input.sample(1)[1].shoot, false);
   pads[0].buttons[2].pressed = false;
   input.sample(1);
   pads[0].buttons[2].pressed = true;
+  const use = input.sample(1)[1];
+  assert.equal(use.interact, true);
+  assert.equal(use.shoot, false, 'the interact button never shoots');
+  pads[0].buttons[2].pressed = false;
   pads[0].buttons[7].value = 0.7;
   pads[0].buttons[1].pressed = true;
   const shoot = input.sample(1)[1];
@@ -236,8 +240,8 @@ test('armed west/analog trigger share shoot, LB interacts and pickup press never
   assert.equal(shoot.interactHeld, false);
   assert.equal(input.sample(1)[1].shoot, false);
   pads[0].buttons[4].pressed = true;
-  assert.equal(input.sample(1)[1].interact, true);
-  assert.equal(interactionBindings(input.assignments, 1, input.padSessions)[1].label, 'LB');
+  assert.equal(input.sample(1)[1].interact, false, 'the shoulder button does nothing');
+  assert.equal(interactionBindings(input.assignments, input.padSessions)[1].label, 'X');
   pads[0].buttons[7].value = 0.1;
   input.sample(1);
   pads[0].buttons[7].value = 0.6;
@@ -246,16 +250,16 @@ test('armed west/analog trigger share shoot, LB interacts and pickup press never
 
 test('controller families label pickup instructions and armed interaction hints correctly', () => {
   for (const [id, shoot, interact] of [
-    ['Xbox Wireless Controller', 'X of RT', 'LB'],
-    ['Sony DualSense (Vendor: 054c)', '□ of R2', 'L1'],
-    ['Nintendo Switch Pro (Vendor: 057e)', 'Y of ZR', 'L'],
-    ['Unknown controller', 'X-knop of rechter trigger', 'LB'],
+    ['Xbox Wireless Controller', 'RT', 'X'],
+    ['Sony DualSense (Vendor: 054c)', 'R2', '□'],
+    ['Nintendo Switch Pro (Vendor: 057e)', 'ZR', 'Y'],
+    ['Unknown controller', 'rechter trigger', 'X'],
   ]) {
     assert.equal(
       shootInstruction({ type: 'controller', controllerId: id }),
       `Oh ja! Met ${shoot} kan ik schieten!`,
     );
-    assert.equal(interactionBindings([null, 2], 1, new Map([[2, { id }]]))[1].label, interact);
+    assert.equal(interactionBindings([null, 2], new Map([[2, { id }]]))[1].label, interact);
   }
   assert.equal(shootInstruction({ type: 'keyboard', layout: 0 }), 'Oh ja! Met F kan ik schieten!');
   assert.equal(
@@ -297,6 +301,28 @@ test('D-pad and dominant stick axis expose four directional edges; action mappin
   pad.buttons[1].pressed = false;
   key('KeyS');
   assert.equal(input.sample()[0].crouch, false);
+});
+
+test('stick down crouches, walking diagonally does not, and a crouched player can crawl', (t) => {
+  const pad = padAt(3);
+  const { input } = setup(t, [pad]);
+  input.assignments = [3, null];
+  const crouch = (...axes) => {
+    pad.axes = axes;
+    return input.sample()[0].crouch;
+  };
+  assert.equal(crouch(0, 0.5), false, 'a light push is not enough');
+  assert.equal(crouch(0.7, 0.7), false, 'diagonal walking stays upright');
+  assert.equal(crouch(1, 0.3), false);
+  assert.equal(crouch(0.1, 0.9), true);
+  assert.equal(crouch(0.7, 0.6), true, 'crawling sideways keeps the crouch');
+  assert.equal(input.sample()[0].move, 0.7);
+  assert.equal(crouch(1, 0.2), false);
+  assert.equal(crouch(0, -1), false);
+  assert.equal(input.sample()[0].up, true);
+  assert.equal(crouch(0, 1), true);
+  input.clear();
+  assert.equal(crouch(0.7, 0.7), false, 'a pause lets go of the crouch');
 });
 
 test('equal-name controllers remain independent and disconnect clears only the matching assignment', (t) => {
@@ -480,19 +506,20 @@ test('the gauntlet has its own button for either player, on keyboard and control
     assert.equal(input.sample(1 - owner, owner)[owner].gauntletHeld, false);
   }
   input.assignments = [2, null];
-  for (const button of [2, 7]) {
+  for (const [button, beam] of [
+    [7, true],
+    [2, false],
+  ]) {
     pads[0].buttons[button].pressed = true;
     const [first] = input.sample(1, 0);
-    assert.equal(first.gauntletHeld, true);
-    assert.equal(first.interact, false);
+    assert.equal(first.gauntletHeld, beam);
+    assert.equal(first.interact, !beam);
     pads[0].buttons[button].pressed = false;
     input.sample(1, 0);
   }
-  pads[0].buttons[4].pressed = true;
-  assert.equal(input.sample(1, 0)[0].interact, true);
-  const labels = interactionBindings([2, null], 1, new Map([[2, { id: 'DualSense' }]]), 0);
-  assert.equal(labels[0].label, 'L1');
-  assert.equal(labels[0].gauntletLabel, '□');
+  const labels = interactionBindings([2, null], new Map([[2, { id: 'DualSense' }]]), 0);
+  assert.equal(labels[0].label, '□');
+  assert.equal(labels[0].gauntletLabel, 'R2');
   assert.match(gauntletInstruction({ type: 'keyboard', layout: 0 }), /Met Q /);
   assert.match(gauntletInstruction({ type: 'keyboard', layout: 1 }), /Met Ctrl /);
 });

@@ -1,0 +1,59 @@
+/* Only for screens wider than 16:9 (src/ui/wideScreen.js); every other screen skips this file. */
+#app.wide-screen {
+  zoom: var(--page-zoom);
+  height: calc(100dvh / var(--page-zoom));
+}
+/* These cover the page itself and draw in real screen pixels. */
+.wide-screen > .world-gate,
+.wide-screen > .egypt-pyramid-surround {
+  zoom: calc(1 / var(--page-zoom));
+}
+.wide-screen > .egypt-pyramid-surround {
+  max-width: none;
+  max-height: none;
+  aspect-ratio: auto;
+  border: 0;
+  border-radius: 0;
+}
+/* The world of the stage continues softly beside the game. */
+#app.wide-screen.facility-session:not(.egypt-session)::before,
+#app.wide-screen.jungle-session:has(> #content > #game:not([hidden]))::before {
+  inset: -30px;
+  filter: blur(9px);
+  image-rendering: auto;
+}
+#app.wide-screen.facility-session:not(.egypt-session)::before {
+  background:
+    radial-gradient(ellipse 62% 90% at center, #070d1acc 40%, #070d1a80 100%),
+    url('/assets/images/stage01/background_test_facility.png') center/cover no-repeat #0a1220;
+}
+#app.wide-screen.jungle-session:has(> #content > #game:not([hidden]))::before {
+  background:
+    radial-gradient(ellipse 62% 90% at center, #06150fcc 40%, #06150f80 100%),
+    url('/assets/images/stage2/stage2-background.png') center/cover no-repeat #142b25;
+}
+/* The film of Level 5 keeps its full height; its mirrored picture continues on both sides. */
+.gate-side {
+  display: none;
+}
+.wide-screen .gate-world > video,
+.wide-screen .gate-world > img:not([hidden]) {
+  display: block;
+  inset: 0 auto auto 50%;
+  width: calc(100dvh * 16 / 9);
+  height: 100%;
+  translate: -50% 0;
+}
+.wide-screen .gate-world > img.gate-side:not([hidden]) {
+  translate: calc(-50% + var(--side) * (100% - 1px)) 0;
+  scale: var(--flip, -1) 1;
+}
+/* The moving film fades into the still picture, so no seam shows. */
+.wide-screen .gate-world > video {
+  mask-image: linear-gradient(90deg, #0000, #000 5% 95%, #0000);
+}
+/* The pause menu dims the whole page, without a box around it. */
+.wide-screen #screen.overlay {
+  position: fixed;
+  border-radius: 0;
+}

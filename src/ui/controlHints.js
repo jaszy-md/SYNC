@@ -129,8 +129,9 @@ function paintKey(ctx, binding, tint, pulse) {
   }
 }
 
-// Nothing to press yet: a dark, sunken key with the lever of the partner and a turning edge.
-function paintWaiting(ctx, tint, time) {
+// Nothing to press yet: a dark, sunken key with a turning edge. Inside is what the player waits
+// for: the lever of the partner, or the partner in person.
+function paintWaiting(ctx, tint, time, waitFor) {
   const still = reduced();
   ctx.fillStyle = vertical(ctx, -10.5, 10.5, tint.dark, tint.lip);
   box(ctx, 21, 21, 5.5);
@@ -142,6 +143,17 @@ function paintWaiting(ctx, tint, time) {
   ctx.stroke();
   ctx.setLineDash([]);
   ctx.strokeStyle = ctx.fillStyle = tint.ink;
+  if (waitFor === 'partner') {
+    // A small figure that comes and goes: someone is missing here.
+    ctx.globalAlpha *= 0.55 + 0.45 * tipPulse(time);
+    ctx.beginPath();
+    ctx.arc(0, -3.4, 2.7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.roundRect(-4.6, 0.6, 9.2, 5.6, [4, 4, 1, 1]);
+    ctx.fill();
+    return;
+  }
   ctx.lineCap = 'round';
   ctx.lineWidth = 1.7;
   ctx.beginPath();
@@ -206,6 +218,8 @@ function chooseHints(hints, entries) {
   const chosen = new Map();
   const distance = ({ player, object, at }) => Math.abs(centerOf(at ?? object) - centerOf(player));
   for (const hint of hints) {
+    // Something to press goes before something to wait for.
+    if (hint.state && hints.some((h) => h.player === hint.player && !h.state)) continue;
     const key = [hint.player.id, hint.state ?? hint.binding.label].join(),
       spot = hint.at ?? hint.object,
       current = entries.find((e) => e.key === key && e.visible && sameSpot(e.spot, spot)),
@@ -216,8 +230,8 @@ function chooseHints(hints, entries) {
   return chosen;
 }
 
-// hints: { player, binding, object, state?: 'waiting', at?: { x, y } }. `area` is the visible part
-// of the world, `scaleFor` how much larger than normal a player is drawn.
+// hints: { player, binding, object, state?: 'waiting', waitFor?: 'partner', at?: { x, y } }. `area`
+// is the visible part of the world, `scaleFor` how much larger than normal a player is drawn.
 export function drawControlHints(ctx, stage, hints, { area, scaleFor = () => 1 } = {}) {
   let animation = animations.get(stage);
   if (!animation) {
@@ -238,7 +252,7 @@ export function drawControlHints(ctx, stage, hints, { area, scaleFor = () => 1 }
   for (const [key, { hint, spot }] of chosen) {
     let entry = animation.entries.find((e) => e.key === key && sameSpot(e.spot, spot));
     if (!entry) animation.entries.push((entry = { key, opacity: 0 }));
-    Object.assign(entry, { at: undefined, state: undefined }, hint, { spot, visible: true });
+    Object.assign(entry, { at: undefined, waitFor: undefined }, hint, { spot, visible: true });
     Object.assign(entry, anchorOf(entry, headHeight));
   }
   for (const entry of animation.entries)
@@ -275,7 +289,7 @@ export function drawControlHints(ctx, stage, hints, { area, scaleFor = () => 1 }
         Math.max(bounds.y + TIP.size + 8, y) - TIP.size / 2,
       );
       c.scale(TIP.size / UNIT, TIP.size / UNIT);
-      if (entry.state === 'waiting') paintWaiting(c, TINTS[stage.id], stage.time);
+      if (entry.state === 'waiting') paintWaiting(c, TINTS[stage.id], stage.time, entry.waitFor);
       else paintKey(c, entry.binding, TINTS[stage.id], tipPulse(stage.time));
       c.restore();
     }

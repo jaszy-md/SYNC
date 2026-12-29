@@ -2,6 +2,8 @@
 // game. From the point of the pyramid outwards every pixel splits and takes its real colour,
 // until the picture is sharp.
 // Film frames are never read back: reading one costs more time than a whole frame may take.
+import { isWide } from './wideScreen.js';
+
 const LEVELS = 4;
 const TINT = [0.95, 0.7, 0.32, 0];
 export const STEP = 0.5;
@@ -63,14 +65,21 @@ export function createPixelChange(doc) {
         // The same crop as the film on the page behind it (object-fit: cover).
         const sw = source.videoWidth || source.naturalWidth,
           sh = source.videoHeight || source.naturalHeight,
-          scale = (Math.max(w / sw, h / sh) * zoom) / unit;
-        g.drawImage(
-          source,
-          w / unit / 2 - (sw * scale) / 2,
-          h / unit / 2 - (sh * scale) / 2,
-          sw * scale,
-          sh * scale,
-        );
+          wide = isWide(w, h),
+          scale = ((wide ? h / sh : Math.max(w / sw, h / sh)) * zoom) / unit,
+          pw = sw * scale,
+          ph = sh * scale,
+          x = w / unit / 2 - pw / 2,
+          y = h / unit / 2 - ph / 2;
+        // On a very wide page mirrored pictures continue on both sides.
+        for (const side of wide ? [-1, 1] : []) {
+          g.save();
+          g.translate(x + pw / 2 + side * pw, y);
+          g.scale(-1, 1);
+          g.drawImage(source, -pw / 2, 0, pw, ph);
+          g.restore();
+        }
+        g.drawImage(source, x, y, pw, ph);
       }
     }
     for (let level = 0; level < LEVELS; level++) if (TINT[level]) tint(layers[level], TINT[level]);

@@ -69,10 +69,10 @@ test('control tips draw one current key per player and fade out', () => {
     [0, { id: 'DualSense' }],
     [1, { id: 'DualSense' }],
   ]);
-  const both = drawTips(stage, hintsFor(interactionBindings([0, 1], null, pads)));
+  const both = drawTips(stage, hintsFor(interactionBindings([0, 1], pads)));
   assert.deepEqual(both.texts(), ['□', '□']);
   assert.equal(both.of('arc').length, 3, 'one dot for player 1 and two for player 2');
-  const single = drawTips(stage, hintsFor(interactionBindings([0, null], null, pads)));
+  const single = drawTips(stage, hintsFor(interactionBindings([0, null], pads)));
   assert.equal(single.of('arc').length, 0, 'no dots when the keys already differ');
   assert.ok(drawTips(stage, [], {}, 1).tips.length, 'fade-out still paints on the first frame');
   assert.equal(drawTips(stage, []).tips.length, 0);
@@ -162,7 +162,17 @@ test('usable battery, winch and exit hints follow role, input assignment and pro
   stage.interact(tech);
   placeAt(tech, stage.socketB);
   stage.interact(tech);
+  stage.players.forEach((player) => moveAway(player, stage.chargePads[0]));
+  const padHints = () => {
+    stage.chargePads.forEach((pad) => pad.update(stage.players));
+    return hints(stage)
+      .filter((h) => stage.chargePads.includes(h.object))
+      .map((h) => h.state);
+  };
+  placeAt(tech, stage.chargePads[1]);
+  assert.deepEqual(padHints(), ['waiting'], 'alone on a pad there is nothing to press');
   stage.players.forEach((player, i) => placeAt(player, stage.chargePads[i]));
+  assert.deepEqual(padHints(), [undefined, undefined]);
   stage.energyPuzzle.updateCharging(energyPuzzleConfig.chargeDuration, [
     { interactHeld: true },
     { interactHeld: true },

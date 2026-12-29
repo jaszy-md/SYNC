@@ -16,6 +16,8 @@ function needsBoth(s, target) {
 function canUse(s, p, target) {
   if (s.tomb.active) return s.tomb.canUse(p, target);
   if (target === E.gate || target === E.innerGate) return s.atDoor(p);
+  // The same reach as the objects themselves use.
+  if (target === ANUBIS.interaction) return s.scales.near(p, s);
   return inReach(p, target, target === TOMB_ENTRY ? 5 : 30);
 }
 export function stage3Hints(s, players, bindings) {
@@ -27,12 +29,16 @@ export function stage3Hints(s, players, bindings) {
     }
     return s
       .interactionTargets(player.id)
-      .filter((target) =>
-        needsBoth(s, target)
-          ? players.every((p) => canUse(s, p, target))
-          : canUse(s, player, target),
-      )
-      .map((object) => ({ player, object, binding: s.tomb.binding(object, own) }));
+      .filter((target) => canUse(s, player, target))
+      .map((object) => ({
+        player,
+        object,
+        binding: s.tomb.binding(object, own),
+        // Alone at something for two: the sign to wait for the partner.
+        ...(needsBoth(s, object) && !players.every((p) => canUse(s, p, object))
+          ? { state: 'waiting', waitFor: 'partner' }
+          : {}),
+      }));
   });
 }
 

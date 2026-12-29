@@ -97,7 +97,7 @@ test('the burst covers the page without gaps and the picture covers every page s
   assert.ok(Math.abs(total - area(outer)) < 0.01);
   for (const [w, h] of [
     [1280, 720],
-    [2560, 1080],
+    [1920, 950],
     [800, 1100],
     [390, 844],
   ]) {

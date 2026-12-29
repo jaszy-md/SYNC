@@ -231,20 +231,24 @@ test('reader moves freely, only operates beside the panel, and pump pressure alo
   assert.deepEqual(g.tiles, pausedTiles);
 });
 
-test('a door that needs both players only shows its keys once both stand there', () => {
+test('a door for both players shows a waiting sign until the partner stands there too', () => {
   const s = new Stage3(CHARACTERS.slice(0, 2));
   s.entrance.done = true;
   const stand = (p, x) => Object.assign(p, { x, y: 2600 - p.h, grounded: true });
   stand(s.players[0], E.gate.x + 10);
   stand(s.players[1], 500);
-  assert.deepEqual(stage3Hints(s, s.players, []), []);
+  const alone = stage3Hints(s, s.players, []);
+  assert.deepEqual(
+    alone.map(({ player, object, state, waitFor }) => [player.id, object, state, waitFor]),
+    [[0, E.gate, 'waiting', 'partner']],
+  );
   stand(s.players[1], E.gate.x + 50);
   const hints = stage3Hints(s, s.players, []);
   assert.deepEqual(
-    hints.map(({ player, object }) => [player.id, object]),
+    hints.map(({ player, object, state }) => [player.id, object, state]),
     [
-      [0, E.gate],
-      [1, E.gate],
+      [0, E.gate, undefined],
+      [1, E.gate, undefined],
     ],
   );
   assert.equal(s.coversTips, false);

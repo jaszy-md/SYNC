@@ -330,24 +330,27 @@ export function drawShaft(ctx, s) {
 
 // Everything below is drawn over the screen, in its own 1200 x 660 pixels.
 export const FAR_TIP = { x: 600, y: 268 };
-export function drawFarPyramid(ctx, t, time) {
+// `side` is the extra room to fill on both sides of a very wide page.
+export function drawFarPyramid(ctx, t, time, side = 0) {
   const tip = FAR_TIP,
     ground = 560,
-    half = (ground - tip.y) * CROWN.slope * 2;
-  drawPyramidSky(ctx, { x: 0, y: 0, w: 1200, h: 660 });
-  drawStars(ctx, time, false, { x: 0, y: 0, w: 1200, h: 420 });
+    half = (ground - tip.y) * CROWN.slope * 2,
+    left = -side,
+    width = 1200 + side * 2;
+  drawPyramidSky(ctx, { x: left, y: 0, w: width, h: 660 });
+  drawStars(ctx, time, false, { x: left, y: 0, w: width, h: 420 });
   ctx.fillStyle = '#a5835e';
   ctx.beginPath();
-  ctx.moveTo(0, 560);
-  for (let x = 0; x <= 1200; x += 40) ctx.lineTo(x, 528 + Math.sin(x * 0.008) * 16);
-  ctx.lineTo(1200, 660);
-  ctx.lineTo(0, 660);
+  ctx.moveTo(left, 560);
+  for (let x = left; x < 1240 + side; x += 40) ctx.lineTo(x, 528 + Math.sin(x * 0.008) * 16);
+  ctx.lineTo(1200 + side, 660);
+  ctx.lineTo(left, 660);
   ctx.fill();
   const glow = ctx.createRadialGradient(tip.x, tip.y, 10, tip.x, tip.y, 420);
   glow.addColorStop(0, '#fff0b8cc');
   glow.addColorStop(1, '#ffd76600');
   ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, 1200, 660);
+  ctx.fillRect(left, 0, width, 660);
   polygon(
     ctx,
     [
@@ -393,7 +396,7 @@ export function drawFarPyramid(ctx, t, time) {
   ctx.fillRect(0, tip.y, 1200, run - tip.y);
   ctx.restore();
   ctx.fillStyle = '#d9b783';
-  ctx.fillRect(0, ground, 1200, 100);
+  ctx.fillRect(left, ground, width, 100);
   beamColumn(ctx, tip.x, tip.y + 2, -20, 54, time);
   for (let i = 0; i < 3; i++) {
     const age = (t * 0.9 + i / 3) % 1;
@@ -404,10 +407,10 @@ export function drawFarPyramid(ctx, t, time) {
     ctx.stroke();
   }
   // Loose sand jumps up from the shaking ground.
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0; i < Math.round(width / 20); i++) {
     const hop = Math.abs(Math.sin(time * (5 + (i % 5)) + i));
     ctx.fillStyle = i % 2 ? '#f0d7a3' : '#97795a';
-    ctx.fillRect((i * 191) % 1200, 585 + ((i * 31) % 60) - hop * 26, 4, 4);
+    ctx.fillRect(left + ((i * 191) % width), 585 + ((i * 31) % 60) - hop * 26, 4, 4);
   }
 }
 export function drawFinale(ctx, s) {

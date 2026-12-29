@@ -1,4 +1,5 @@
 import { setTipLayer } from './controlHints.js';
+import { pageZoom } from './wideScreen.js';
 
 // The game picture is 1200 x 660 and gets stretched by the page, which blurs small letters.
 // Control tips therefore have their own transparent canvas on top, in real screen pixels.
@@ -12,6 +13,7 @@ export function createTipLayer(game, view = globalThis) {
     fit = { x: 0, y: 0, scale: 1 },
     stale = true,
     painted = false;
+  const density = () => (view.devicePixelRatio || 1) * pageZoom();
   const observer = new ResizeObserver(() => (stale = true));
   observer.observe(game);
   observer.observe(game.parentElement);
@@ -22,7 +24,7 @@ export function createTipLayer(game, view = globalThis) {
     // Hidden behind a menu: measure again as soon as the game is back.
     if (!w || !h) return;
     stale = false;
-    ratio = view.devicePixelRatio || 1;
+    ratio = density();
     Object.assign(canvas.style, {
       left: `${game.offsetLeft + game.clientLeft}px`,
       top: `${game.offsetTop + game.clientTop}px`,
@@ -43,7 +45,7 @@ export function createTipLayer(game, view = globalThis) {
   const layer = {
     // Before every frame. `visible` is false while something covers the whole picture.
     begin(visible) {
-      if (stale || ratio !== (view.devicePixelRatio || 1)) place();
+      if (stale || ratio !== density()) place();
       if (painted) {
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.clearRect(0, 0, canvas.width, canvas.height);

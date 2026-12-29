@@ -3,6 +3,8 @@ import { createFacilityHud } from './ui/facilityHud.js';
 import './ui/facilityHud.css';
 import './ui/jungleTheme.css';
 import './ui/egyptTheme.css';
+import './ui/wideScreen.css';
+import { followScreen } from './ui/wideScreen.js';
 import { State, GameState, createSessionState } from './core/gameState.js';
 import { InputManager, interactionBindings } from './core/input.js';
 import { CHARACTERS } from './entities/player/characters.js';
@@ -19,6 +21,7 @@ import { createTipLayer } from './ui/tipLayer.js';
 import { bindCraftingInput } from './ui/craftingInput.js';
 import { preloadCraftAssets } from './shared/crafting/assetGeometry.js';
 
+followScreen(document.querySelector('#app'));
 gameplayAudio.initialize(window);
 homepageMusic.initialize(window);
 
@@ -217,12 +220,7 @@ function renderGame(elapsed) {
   stage.draw(
     ctx,
     debug,
-    interactionBindings(
-      input.assignments,
-      stage.weaponOwner ?? stage.blaster?.owner,
-      input.padSessions,
-      stage.gauntletOwner,
-    ),
+    interactionBindings(input.assignments, input.padSessions, stage.gauntletOwner),
   );
   ui.followEnding(stage, canvas);
   hud.update(elapsed);

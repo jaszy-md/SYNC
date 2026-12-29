@@ -18,6 +18,7 @@ import { createAnimatedWorldBackground } from './animatedWorldBackground.js';
 import { systemMenuView } from './screens/systemMenuScreen.js';
 import { homepageMusic as defaultHomepageMusic } from '../core/audio.js';
 import { getStageBriefing } from './stageBriefings.js';
+import { pageZoom } from './wideScreen.js';
 import { egyptIntroView, animateEgyptIntro, destinationView } from './screens/egyptIntroScreen.js';
 
 const stageTransitions = {
@@ -462,6 +463,7 @@ export function createUI({
       ['A / D', 'W', 'S', 'E'],
       ['← / →', '↑', '↓', 'Enter'],
     ];
+    const gamepadRow = ['Stick / D-pad', 'A / ✕', 'B / ○ of stick omlaag', 'X / □ / Y'];
     let rows =
       controlsTab === 'keyboard'
         ? inputMethods(input.assignments).map((method, player) =>
@@ -472,16 +474,7 @@ export function createUI({
                 ]
               : null,
           )
-        : [
-            ['Stick / D-pad', 'A / ✕', 'B / ○', jungle ? 'X / □ / Y' : 'X / □'],
-            [
-              'Stick / D-pad',
-              'A / ✕',
-              'B / ○',
-              getStage()?.blaster?.owner === 1 ? 'LB / L1 / L' : 'X / □ / Y',
-              'X / □ / Y of RT / R2 / ZR',
-            ],
-          ];
+        : [gamepadRow, [...gamepadRow, 'RT / R2 / ZR']];
     if (egypt)
       rows =
         controlsTab === 'keyboard'
@@ -494,16 +487,7 @@ export function createUI({
                   ]
                 : null,
             )
-          : [
-              [
-                'Stick / D-pad',
-                'A / ✕',
-                'B / ○',
-                'X / □ / Y, met wapen LB / L1 / L',
-                'X / □ / Y of RT / R2 / ZR',
-                'X / □ / Y of RT / R2 / ZR',
-              ],
-            ].flatMap((row) => [row, row]);
+          : [0, 1].map(() => [...gamepadRow, 'RT / R2 / ZR', 'RT / R2 / ZR']);
     screen.innerHTML = controlsView(
       jungle ? rows.map((keys) => keys?.slice(0, 4)) : rows,
       controlsTab,
@@ -550,14 +534,19 @@ export function createUI({
   function positionDeviceSelect() {
     if (!editingSelect) return;
     const { node, list } = editingSelect;
-    const rect = node.getBoundingClientRect();
-    list.style.width = `${Math.min(rect.width, innerWidth - 16)}px`;
-    list.style.left = `${Math.max(8, Math.min(rect.left, innerWidth - list.offsetWidth - 8))}px`;
-    const below = innerHeight - rect.bottom - 12;
-    const above = rect.top - 12;
+    const zoom = pageZoom(),
+      page = node.getBoundingClientRect(),
+      pageWidth = innerWidth / zoom,
+      left = page.left / zoom,
+      top = page.top / zoom,
+      bottom = page.bottom / zoom;
+    list.style.width = `${Math.min(page.width / zoom, pageWidth - 16)}px`;
+    list.style.left = `${Math.max(8, Math.min(left, pageWidth - list.offsetWidth - 8))}px`;
+    const below = innerHeight / zoom - bottom - 12;
+    const above = top - 12;
     const openBelow = below >= Math.min(list.scrollHeight, 220) || below >= above;
     list.style.maxHeight = `${Math.max(40, Math.min(220, openBelow ? below : above))}px`;
-    list.style.top = `${openBelow ? rect.bottom + 6 : Math.max(8, rect.top - list.offsetHeight - 6)}px`;
+    list.style.top = `${openBelow ? bottom + 6 : Math.max(8, top - list.offsetHeight - 6)}px`;
   }
   function moveDeviceOption(step) {
     const editing = editingSelect;

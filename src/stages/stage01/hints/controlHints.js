@@ -1,4 +1,13 @@
+import { near } from '../../../core/physics/collision.js';
 import { drawControlHints } from '../../../ui/controlHints.js';
+
+const WAIT = { state: 'waiting', waitFor: 'partner' };
+// The open portal only starts with both players in front of it.
+const atPortal = (stage, player) =>
+  stage.phase === 'EXIT' &&
+  stage.door.state !== 'LOCKED' &&
+  stage.exit.contains(player) &&
+  near(player, stage.door, 40);
 
 export function getStage01ControlHints(stage, bindings) {
   if (stage.complete || stage.exitAnimation) return [];
@@ -14,10 +23,15 @@ export function getStage01ControlHints(stage, bindings) {
     )
       targets.push(target);
     if (stage.canOperateWinch(player)) targets.push(stage.winch);
+    const together = [];
     if (stage.phase === 'CHARGE')
-      targets.push(...stage.chargePads.filter((pad) => pad.isPressedBy(player)));
-    if (stage.canExit() && stage.door.canOpen(stage.players)) targets.push(stage.door);
-    return [...new Set(targets)].map((object) => ({ player, object, binding }));
+      together.push(...stage.chargePads.filter((pad) => pad.isPressedBy(player)));
+    if (atPortal(stage, player)) together.push(stage.door);
+    const ready = stage.energyPuzzle.canCharge() || stage.players.every((p) => atPortal(stage, p));
+    return [
+      ...[...new Set(targets)].map((object) => ({ player, object, binding })),
+      ...together.map((object) => ({ player, object, binding, ...(ready ? {} : WAIT) })),
+    ];
   });
 }
 

@@ -11,40 +11,36 @@ export const KEYBOARD = [
 export const GAMEPAD_INTERACT = { button: 2, label: 'X' };
 export const SHOOT_KEY = 'KeyF';
 export const SHOOT_KEYS = ['KeyF', 'ControlRight'];
-export const GAMEPAD_SHOOT = { button: 2, trigger: 7, interact: 4 };
+// Firing the staff, the blaster or the gauntlet: only the right trigger.
+export const GAMEPAD_SHOOT = { button: 7, label: 'RT' };
+// Stick down crouches. It has to point clearly down, so walking diagonally never crouches; once
+// crouched it may roll sideways, which lets a player crawl with the stick alone.
+const STICK_CROUCH = { start: 0.6, stop: 0.4, steep: 1.5 };
 
 export function controllerButtons(id = '') {
-  if (/nintendo|switch|057e/i.test(id))
-    return { west: 'Y', trigger: 'ZR', interact: 'L', jump: 'B' };
+  if (/nintendo|switch|057e/i.test(id)) return { west: 'Y', trigger: 'ZR', jump: 'B' };
   if (/playstation|dualshock|dualsense|sony|054c/i.test(id))
-    return { west: '□', trigger: 'R2', interact: 'L1', jump: '✕' };
-  if (/xbox|xinput|045e/i.test(id)) return { west: 'X', trigger: 'RT', interact: 'LB', jump: 'A' };
-  return { west: 'X', trigger: 'rechter trigger', interact: 'LB', jump: 'A', unknown: true };
+    return { west: '□', trigger: 'R2', jump: '✕' };
+  if (/xbox|xinput|045e/i.test(id)) return { west: 'X', trigger: 'RT', jump: 'A' };
+  return { west: 'X', trigger: 'rechter trigger', jump: 'A', unknown: true };
 }
 
 export function shootInstruction(method = { type: 'keyboard', layout: 1 }) {
   if (method.type === 'keyboard')
     return `Oh ja! Met ${method.layout === 0 ? 'F' : 'Ctrl'} kan ik schieten!`;
-  const labels = controllerButtons(method.controllerId);
-  return `Oh ja! Met ${labels.unknown ? 'X-knop of rechter trigger' : `${labels.west} of ${labels.trigger}`} kan ik schieten!`;
+  return `Oh ja! Met ${controllerButtons(method.controllerId).trigger} kan ik schieten!`;
 }
 
 // The relic gauntlet of Stage 3 has its own button: Q or right Ctrl, and on a controller the
-// same buttons that fire the staff.
+// same trigger that fires the staff.
 export const GAUNTLET_KEYS = ['KeyQ', 'ControlRight'];
 export function gauntletInstruction(method = { type: 'keyboard', layout: 1 }) {
   if (method.type === 'keyboard')
     return `Sterk! Met ${method.layout === 0 ? 'Q' : 'Ctrl'} schiet ik een straal. Vasthouden tilt stenen op.`;
-  const labels = controllerButtons(method.controllerId);
-  return `Sterk! Met ${labels.unknown ? 'X-knop of rechter trigger' : `${labels.west} of ${labels.trigger}`} schiet ik een straal. Vasthouden tilt stenen op.`;
+  return `Sterk! Met ${controllerButtons(method.controllerId).trigger} schiet ik een straal. Vasthouden tilt stenen op.`;
 }
 
-export function interactionBindings(
-  assignments,
-  weaponOwner = null,
-  sessions = new Map(),
-  gauntletOwner = null,
-) {
+export function interactionBindings(assignments, sessions = new Map(), gauntletOwner = null) {
   const methods = inputMethods(assignments);
   // With two controllers both players can see the same button: dots tell whose it is.
   const dotted = methods.every(({ type }) => type === 'controller');
@@ -53,8 +49,10 @@ export function interactionBindings(
       const buttons = controllerButtons(sessions.get(method.index)?.id);
       return {
         kind: 'controller',
-        label: [weaponOwner, gauntletOwner].includes(player) ? buttons.interact : buttons.west,
-        ...(player === gauntletOwner ? { gauntletLabel: buttons.west } : {}),
+        label: buttons.west,
+        ...(player === gauntletOwner
+          ? { gauntletLabel: buttons.unknown ? GAMEPAD_SHOOT.label : buttons.trigger }
+          : {}),
         ...(dotted ? { dots: player + 1 } : {}),
         moveLabel: 'Stick / D-pad',
         jumpLabel: buttons.jump,
@@ -96,6 +94,7 @@ export class InputManager {
     this.previousPads = new Map();
     this.previousUI = new Map();
     this.previousCraftPads = new Map();
+    this.stickCrouch = [false, false];
     this.assignments = [null, null];
     this.padSessions = new Map();
     this.nextPadSession = 0;
@@ -269,6 +268,13 @@ export class InputManager {
       },
     };
   }
+  stickCrouches(player, pad) {
+    const x = Math.abs(pad?.axes[0] ?? 0),
+      y = pad?.axes[1] ?? 0,
+      { start, stop, steep } = STICK_CROUCH;
+    this.stickCrouch[player] = this.stickCrouch[player] ? y > stop : y > start && y > x * steep;
+    return this.stickCrouch[player];
+  }
   sample(weaponOwner = null, gauntletOwner = null) {
     const pads = this.pads();
     const active = this.isGameplayActive() && !this.textInputFocused;
@@ -285,14 +291,14 @@ export class InputManager {
       const previous = this.previousPads.get(index) ?? [];
       const armed = index === weaponOwner;
       const gloved = index === gauntletOwner;
-      const interactButton = armed || gloved ? GAMEPAD_SHOOT.interact : GAMEPAD_INTERACT.button;
+      const interactButton = GAMEPAD_INTERACT.button;
       this.previousPads.set(index, buttons);
       const axis = pad?.axes[0] ?? 0;
       const padMove = Math.abs(axis) > 0.22 ? axis : (buttons[15] ? 1 : 0) - (buttons[14] ? 1 : 0);
       return {
         move: Math.max(-1, Math.min(1, Number(held('right')) - Number(held('left')) + padMove)),
         jump: pressed('jump') || !!(buttons[0] && !previous[0]),
-        crouch: held('crouch') || !!buttons[1] || !!buttons[13],
+        crouch: this.stickCrouches(index, pad) || held('crouch') || !!buttons[1] || !!buttons[13],
         // Held up (jump key, d-pad up or stick up) for continuous controls such as a winch.
         up: held('jump') || !!buttons[12] || (pad?.axes[1] ?? 0) < -0.5,
         interact: pressed('interact') || !!(buttons[interactButton] && !previous[interactButton]),
@@ -301,15 +307,13 @@ export class InputManager {
           active &&
           armed &&
           ((!!mapping && this.pressed.has(SHOOT_KEYS[method.layout])) ||
-            !!(buttons[GAMEPAD_SHOOT.button] && !previous[GAMEPAD_SHOOT.button]) ||
-            !!(buttons[GAMEPAD_SHOOT.trigger] && !previous[GAMEPAD_SHOOT.trigger])),
+            !!(buttons[GAMEPAD_SHOOT.button] && !previous[GAMEPAD_SHOOT.button])),
         ...(gloved
           ? {
               gauntletHeld:
                 active &&
                 ((!!mapping && this.keys.has(GAUNTLET_KEYS[method.layout])) ||
-                  !!buttons[GAMEPAD_SHOOT.button] ||
-                  !!buttons[GAMEPAD_SHOOT.trigger]),
+                  !!buttons[GAMEPAD_SHOOT.button]),
             }
           : {}),
       };
@@ -322,5 +326,6 @@ export class InputManager {
     this.keys.clear();
     this.pressed.clear();
     this.previousPads.clear();
+    this.stickCrouch.fill(false);
   }
 }
